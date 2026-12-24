@@ -110,6 +110,8 @@ func _on_button(id: String) -> void:
 			start_bench("user://speed.json", false)
 
 func start_bench(out: String, quit_after: bool) -> void:
+	if _bench != null:
+		return
 	_day_runs = false
 	_follow = -1
 	_bench = SpeedTest.new(self, out, quit_after)
@@ -192,7 +194,7 @@ func _draw_shots() -> void:
 		_shots.set_instance_transform(i, Transform3D(Basis.looking_at(to - from).scaled_local(Vector3(1, 1, from.distance_to(to) * 0.4)), from.lerp(to, 0.6)))
 
 func _take_shot(file: String, view: String) -> void:
-	hud.visible = false
+	hud.visible = view == "hud"
 	if view in ["walls", "night"]:
 		set_scene(EnemyPaths.Rule.BEELINE, false)
 	_day_runs = false

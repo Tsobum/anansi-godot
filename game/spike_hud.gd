@@ -5,7 +5,7 @@ signal pressed(id: String)
 
 const BUTTONS: Array[Array] = [
 	["rule", "Maze / open town"], ["squads", "300 / 480 units"], ["time", "Time of day"],
-	["realm", "Realm"], ["town", "Town"], ["follow", "Next hero"], ["bench", "Run speed test"]]
+	["realm", "Realm"], ["town", "Town"], ["follow", "Next hero"]]
 
 var _stats := Label.new()
 var _panel := PanelContainer.new()
@@ -13,6 +13,8 @@ var _report := Label.new()
 var _last := ""
 
 func _ready() -> void:
+	get_window().size_changed.connect(_fit)
+	_fit()
 	var box := VBoxContainer.new()
 	box.position = Vector2(12, 10)
 	box.add_theme_constant_override("separation", 8)
@@ -20,17 +22,18 @@ func _ready() -> void:
 	_stats.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_stats.add_theme_constant_override("outline_size", 6)
 	box.add_child(_stats)
+	# everything at the top: a window taller than the screen hides its bottom edge
+	var start := _button("bench", "RUN SPEED TEST  (or press T)")
+	start.custom_minimum_size = Vector2(330, 56)
+	start.add_theme_font_size_override("font_size", 20)
+	start.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+	start.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(start)
 	var bar := HFlowContainer.new()
-	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_KEEP_SIZE, 12)
-	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(bar)
+	bar.custom_minimum_size = Vector2(600, 0)
+	box.add_child(bar)
 	for b in BUTTONS:
-		var btn := Button.new()
-		btn.text = b[1]
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(0, 44)
-		btn.pressed.connect(func() -> void: pressed.emit(b[0]))
-		bar.add_child(btn)
+		bar.add_child(_button(b[0], b[1]))
 	_panel.visible = false
 	var col := VBoxContainer.new()
 	_panel.add_child(col)
@@ -46,6 +49,25 @@ func _ready() -> void:
 	close.pressed.connect(func() -> void: _panel.visible = false)
 	row.add_child(close)
 	box.add_child(_panel)
+
+## Phones held upright: bigger controls.
+func _fit() -> void:
+	var w := get_window()
+	var f := 2.0 if w.size.y > w.size.x else 1.0
+	if w.content_scale_factor != f:
+		w.content_scale_factor = f
+
+func _button(id: String, text: String) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = Vector2(0, 40)
+	btn.pressed.connect(func() -> void: pressed.emit(id))
+	return btn
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T:
+		pressed.emit("bench")
 
 func show_stats(g: Node3D) -> void:
 	if Engine.get_process_frames() % 15 != 0:
