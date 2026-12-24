@@ -1,0 +1,88 @@
+[
+ {
+  "group": "Weapon master",
+  "kind": "weapon",
+  "allowed_types": "Shield, One-handed Sword, One-handed Mace / Flail, Dagger, Two-handed Weapon, Katana, Fist Weapons",
+  "dual_wield": false
+ },
+ {
+  "group": "Heavy",
+  "kind": "weapon",
+  "allowed_types": "Shield, One-handed Sword, One-handed Mace / Flail, Two-handed Weapon",
+  "dual_wield": false
+ },
+ {
+  "group": "Ranger",
+  "kind": "weapon",
+  "allowed_types": "Shield, One-handed Sword, One-handed Mace / Flail, Two-handed Weapon, Bow",
+  "dual_wield": false
+ },
+ {
+  "group": "Staff",
+  "kind": "weapon",
+  "allowed_types": "Staff",
+  "dual_wield": false
+ },
+ {
+  "group": "Staff and mace",
+  "kind": "weapon",
+  "allowed_types": "One-handed Mace / Flail, Staff",
+  "dual_wield": false
+ },
+ {
+  "group": "Dual blades",
+  "kind": "weapon",
+  "allowed_types": "One-handed Sword, Dagger",
+  "dual_wield": true
+ },
+ {
+  "group": "Katana",
+  "kind": "weapon",
+  "allowed_types": "Katana",
+  "dual_wield": true
+ },
+ {
+  "group": "Fist",
+  "kind": "weapon",
+  "allowed_types": "Fist Weapons",
+  "dual_wield": false
+ },
+ {
+  "group": "Bard",
+  "kind": "weapon",
+  "allowed_types": "One-handed Sword, Dagger, Instrument",
+  "dual_wield": true
+ },
+ {
+  "group": "Pirate",
+  "kind": "weapon",
+  "allowed_types": "One-handed Sword, Dagger, Pistol",
+  "dual_wield": true
+ },
+ {
+  "group": "Archer",
+  "kind": "weapon",
+  "allowed_types": "Bow",
+  "dual_wield": false
+ },
+ {
+  "group": "Plate",
+  "kind": "armor",
+  "allowed_types": "Plate Armor, Chain Mail, Leather Armor, Robes (Cloth)"
+ },
+ {
+  "group": "Chainmail",
+  "kind": "armor",
+  "allowed_types": "Chain Mail, Leather Armor, Robes (Cloth)"
+ },
+ {
+  "group": "Leather",
+  "kind": "armor",
+  "allowed_types": "Leather Armor, Robes (Cloth)"
+ },
+ {
+  "group": "Cloth",
+  "kind": "armor",
+  "allowed_types": "Robes (Cloth)"
+ }
+]

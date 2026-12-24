@@ -1,0 +1,68 @@
+[
+ {
+  "id": "int_tier_feral",
+  "int_min": 2,
+  "int_max": 4,
+  "tier_label": "Feral / Instinctive",
+  "optimal_rate": 0.1,
+  "non_optimal_rate": 0.9,
+  "combo_lookahead": false,
+  "tie_break_mode": "hash_seeded",
+  "notes": "~90% non-optimal choice; picks valid safe fallback (allow_as_suboptimal=TRUE) without self-sabotage"
+ },
+ {
+  "id": "int_tier_dim",
+  "int_min": 5,
+  "int_max": 7,
+  "tier_label": "Dim / Reactive",
+  "optimal_rate": 0.3,
+  "non_optimal_rate": 0.7,
+  "combo_lookahead": false,
+  "tie_break_mode": "hash_seeded",
+  "notes": "~70% non-optimal choice; reacts to obvious hits/heals occasionally, falls back safely otherwise"
+ },
+ {
+  "id": "int_tier_average",
+  "int_min": 8,
+  "int_max": 10,
+  "tier_label": "Average / Trained",
+  "optimal_rate": 0.6,
+  "non_optimal_rate": 0.4,
+  "combo_lookahead": false,
+  "tie_break_mode": "priority_order",
+  "notes": "~60% optimal choice; reliably opens with buffs and uses core role skills more often than not"
+ },
+ {
+  "id": "int_tier_very_int",
+  "int_min": 11,
+  "int_max": 12,
+  "tier_label": "Very Intelligent",
+  "optimal_rate": 0.85,
+  "non_optimal_rate": 0.15,
+  "combo_lookahead": false,
+  "tie_break_mode": "priority_order",
+  "notes": "High optimal rate (85%) with rare deterministic slips (15%) limited to 2nd-best valid safe action"
+ },
+ {
+  "id": "int_tier_high_int",
+  "int_min": 13,
+  "int_max": 14,
+  "tier_label": "Highly Intelligent",
+  "optimal_rate": 1,
+  "non_optimal_rate": 0,
+  "combo_lookahead": false,
+  "tie_break_mode": "score_then_priority",
+  "notes": "100% optimal: always picks highest-scoring valid action for current battle state"
+ },
+ {
+  "id": "int_tier_exceptional",
+  "int_min": 15,
+  "int_max": 18,
+  "tier_label": "Exceptionally Intelligent",
+  "optimal_rate": 1,
+  "non_optimal_rate": 0,
+  "combo_lookahead": true,
+  "tie_break_mode": "combo_then_efficiency",
+  "notes": "100% optimal + combo lookahead (e.g. mot_use 3 CC -> 2 AoE) & efficiency tie-breaking (covers INT 15-16 and 3d6 17-18)"
+ }
+]

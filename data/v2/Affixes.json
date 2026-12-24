@@ -1,0 +1,62 @@
+[
+ {
+  "affix": "of Might: attack +%",
+  "allowed_on": "weapons, accessories",
+  "tier1_pct": "5-10",
+  "tier2_pct": "8-16",
+  "tier3_pct": "12-24"
+ },
+ {
+  "affix": "Sturdy: armor +%",
+  "allowed_on": "armor, shields, accessories",
+  "tier1_pct": "5-10",
+  "tier2_pct": "8-16",
+  "tier3_pct": "12-24"
+ },
+ {
+  "affix": "of the Bear: max HP +%",
+  "allowed_on": "armor, accessories",
+  "tier1_pct": "4-8",
+  "tier2_pct": "6-12",
+  "tier3_pct": "9-18"
+ },
+ {
+  "affix": "Swift: attack speed +%",
+  "allowed_on": "weapons, accessories",
+  "tier1_pct": "4-8",
+  "tier2_pct": "6-12",
+  "tier3_pct": "9-15",
+  "notes": "Never below the 0.35 s attack floor."
+ },
+ {
+  "affix": "Keen: crit chance +%",
+  "allowed_on": "weapons, accessories",
+  "tier1_pct": "2-4",
+  "tier2_pct": "3-6",
+  "tier3_pct": "4-8",
+  "notes": "Works once the crit system exists (Continental)."
+ },
+ {
+  "affix": "Elemental: adds Fire / Frost / Lightning / Holy / Shadow / Poison / Arcane damage, % of weapon damage",
+  "allowed_on": "weapons",
+  "tier1_pct": "5-10",
+  "tier2_pct": "8-16",
+  "tier3_pct": "12-24",
+  "notes": "One type per affix; Frost = cold."
+ },
+ {
+  "affix": "Warding: resist one damage type %",
+  "allowed_on": "armor, shields, accessories",
+  "tier1_pct": "5-10",
+  "tier2_pct": "8-14",
+  "tier3_pct": "10-18",
+  "notes": "All' resist only on Unique/Legendary. Total resist cap per type 60%."
+ },
+ {
+  "affix": "Blessed: healing done +%",
+  "allowed_on": "any item worn by a healer (Cleric, Paladin, Druid)",
+  "tier1_pct": "5-10",
+  "tier2_pct": "8-16",
+  "tier3_pct": "12-24"
+ }
+]
