@@ -14,6 +14,7 @@ Godot **4.8** stable, GDScript, Compatibility renderer. Steam PC first. The earl
 - Wheel/pinch = zoom from realm to hero, drag = pan, right-drag or two-finger turn = rotate, WASD/QE.
 - "Maze / open town" swaps the enemy rule: Skirmish maze, or Permanent beeline-and-raze with walls and automatic roads.
 - "Run speed test" (top left, or T) plays 10 fixed views in about 65 seconds and shows fps per view; "Copy result" copies it.
+- In a browser, phone included: https://tsobum.github.io/anansi-godot/
 - Headless machines: `Anansi.exe -- --bench --out=speed.json`.
 
 `sim/stress_*.gd` and `game/spike*` are throwaway; `rng`, `master_data`, `flow_field`, `town`, `enemy_paths`, `auto_roads`, `terrain` and `squads` are meant to stay.

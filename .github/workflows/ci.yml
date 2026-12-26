@@ -49,3 +49,17 @@ jobs:
         with: { name: anansi-windows, path: build/windows, retention-days: 7 }
       - uses: actions/upload-artifact@v4
         with: { name: anansi-web, path: build/web, retention-days: 7 }
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with: { path: build/web }
+  # The web test build: https://tsobum.github.io/anansi-godot/
+  pages:
+    needs: test-and-export
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    concurrency: { group: pages }
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy
