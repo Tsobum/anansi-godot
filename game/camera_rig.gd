@@ -2,7 +2,7 @@ class_name CameraRig
 extends Camera3D
 ## Realm view down to following one hero. Mouse (wheel, drag, right-drag to turn), WASD/QE, and touch (drag, pinch).
 
-const NEAR_D := 5.0
+const NEAR_D := 10.0 ## closer than this the pixel sprites turn blocky
 const FAR_D := 125.0
 
 var focus := Vector3(50, 0, 50)

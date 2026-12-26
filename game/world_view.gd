@@ -30,6 +30,8 @@ func _init() -> void:
 	we.environment = env
 	add_child(we)
 	sun.shadow_enabled = true
+	sun.shadow_normal_bias = 3.0 # no stripes on small ledges such as battlements
+	sun.shadow_bias = 0.15
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 

@@ -98,7 +98,7 @@ func _on_button(id: String) -> void:
 			world.set_clock(world.clock + 0.125)
 		"follow":
 			_follow = (_follow + 1) % HEROES
-			rig.zoom_to(8.0)
+			rig.zoom_to(13.0)
 		"realm":
 			_follow = -1
 			rig.zoom_to(110.0)
@@ -131,7 +131,7 @@ func look(view: String) -> void:
 		"realm": rig.zoom_to(118.0, true)
 		"hero":
 			_follow = 4
-			rig.zoom_to(9.0, true)
+			rig.zoom_to(13.0, true)
 		"walls":
 			rig.focus = Vector3(SIZE * 0.5 - 17, 0, SIZE * 0.5 + 6)
 			rig.zoom_to(22.0, true)

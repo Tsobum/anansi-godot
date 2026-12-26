@@ -13,7 +13,7 @@ Godot **4.8** stable, GDScript, Compatibility renderer. Steam PC first. The earl
 100x100 3D map, 40 heroes, 300 units (or 480, every hero at the cap), 150 raiders and a boss that never run out.
 - Wheel/pinch = zoom from realm to hero, drag = pan, right-drag or two-finger turn = rotate, WASD/QE.
 - "Maze / open town" swaps the enemy rule: Skirmish maze, or Permanent beeline-and-raze with walls and automatic roads.
-- "Run speed test" (top left, or T) plays 10 fixed views in about 65 seconds and shows fps per view; "Copy result" copies it.
+- "Run speed test" (top left, or T) plays 10 fixed views in about 70 seconds and shows fps per view; "Copy result" copies it.
 - In a browser, phone included: https://tsobum.github.io/anansi-godot/
 - Headless machines: `Anansi.exe -- --bench --out=speed.json`.
 

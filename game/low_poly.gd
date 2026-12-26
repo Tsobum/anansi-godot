@@ -62,8 +62,8 @@ static func house() -> ArrayMesh:
 	var lp := LowPoly.new()
 	lp.box(Vector3(-0.42, -0.6, -0.42), Vector3(0.42, 0.08, 0.42), Color(0.45, 0.44, 0.43))
 	lp.box(Vector3(-0.38, 0.08, -0.38), Vector3(0.38, 0.62, 0.38), wall)
-	for x: float in [-0.38, 0.33]:
-		for z: float in [-0.39, 0.34]:
+	for x: float in [-0.395, 0.345]: # stands proud of the wall on every side, or the faces flicker
+		for z: float in [-0.395, 0.345]:
 			lp.box(Vector3(x, 0.08, z), Vector3(x + 0.05, 0.62, z + 0.05), beam)
 	lp.box(Vector3(-0.07, 0.08, 0.37), Vector3(0.07, 0.38, 0.40), beam)
 	for x: float in [-0.27, 0.17]:
