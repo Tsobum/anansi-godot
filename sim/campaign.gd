@@ -6,6 +6,7 @@ extends RefCounted
 const FIRST_RAID := 14
 const RAID_EVERY := 14
 const OVERTIME := 180.0 ## a raid longer than this stops the economy until it ends
+const HOME := 16 ## tiles from the centre to the fog in cycle 1; the balance is made for this distance
 const LANES: Array[String] = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"]
 
 var data: MasterData
@@ -66,25 +67,27 @@ func _init(data_: MasterData, seed_value: int, size := 32) -> void:
 	field = Raid.new(data, town, heroes, rng)
 	field.result = Raid.Result.STOPPED
 	field.on_win = _spoils
+	field.reach = known_tiles() * Raid.TILE
 	_tick_sec = data.tuning("TICK_SECONDS")
 
 ## A fresh town: a Plot and a Fighter house, a Fighter and a Cleric, wild trees, one rock for a Mine.
-static func new_game(data_: MasterData, seed_value: int) -> Campaign:
-	var c := Campaign.new(data_, seed_value)
+static func new_game(data_: MasterData, seed_value: int, size := 32) -> Campaign:
+	var c := Campaign.new(data_, seed_value, size)
+	var o := Vector2i.ONE * (size / 2 - 16)
 	var all := LANES.duplicate()
 	for i in 3:
 		c.lanes.append(all.pop_at(c.rng.range_i(0, all.size() - 1)))
 	c.next_lane = c.lanes[c.rng.range_i(0, 2)]
-	c.rocks = [Vector2i(10, 12)]
+	c.rocks = [Vector2i(10, 12) + o]
 	for start: Array in [["farm", Vector2i(12, 16)], ["fighter_house", Vector2i(16, 11)]]:
-		var b := c._place(start[0], start[1])
+		var b := c._place(start[0], start[1] + o)
 		b.built = true
 		b.tutorial = true
 		b.free = true
 	var tries := 0
 	while c.field.trees.size() < 22 and tries < 400:
 		tries += 1
-		var t := Vector2i(c.rng.range_i(2, 29), c.rng.range_i(2, 29))
+		var t := Vector2i(c.rng.range_i(2, 29), c.rng.range_i(2, 29)) + o
 		if c.why_not("tree", t) == "" and not t in c.rocks and not c._on_lane(t):
 			c.field.trees.append(c._middle(t))
 	for cls: String in ["fighter", "cleric"]:
@@ -93,6 +96,14 @@ static func new_game(data_: MasterData, seed_value: int) -> Campaign:
 		c.tavern.append(c._visitor())
 	c.quests.refill()
 	return c
+
+## How far the land is known: the fog moves back in cycles 2 and 3, then stays.
+func known_tiles() -> int:
+	return mini(town.n / 2, HOME + 3 * clampi(cycle - 1, 0, 2))
+
+func known(area: Rect2i) -> bool:
+	var k := known_tiles()
+	return Rect2i(town.n / 2 - k, town.n / 2 - k, 2 * k, 2 * k).encloses(area)
 
 func event(what: String, more := {}) -> void:
 	more["what"] = what
@@ -528,6 +539,8 @@ func why_not(id: String, at: Vector2i) -> String:
 	var area := Rect2i(at, footprint(id))
 	if not Rect2i(0, 0, town.n, town.n).encloses(area):
 		return "outside"
+	if not known(area):
+		return "fog"
 	if area.intersects(Rect2i(town.n / 2 - 2, town.n / 2 - 2, 4, 4)):
 		return "monolith"
 	var mine: bool = data.row("Buildings", id).placement == "rock_node"
@@ -620,7 +633,7 @@ func demolish(b: Town.Building) -> bool:
 func move(b: Town.Building, to: Vector2i) -> bool:
 	if in_raid() or not b.alive or data.row("Buildings", b.id).placement == "rock_node":
 		return false
-	if Rect2i(to, b.rect.size).intersects(Rect2i(town.n / 2 - 2, town.n / 2 - 2, 4, 4)) or to in rocks or field.trees.any(func(t: Vector2) -> bool: return Rect2i(to, b.rect.size).has_point(_tile(t))):
+	if not known(Rect2i(to, b.rect.size)) or Rect2i(to, b.rect.size).intersects(Rect2i(town.n / 2 - 2, town.n / 2 - 2, 4, 4)) or to in rocks or field.trees.any(func(t: Vector2) -> bool: return Rect2i(to, b.rect.size).has_point(_tile(t))):
 		return false
 	return town.move(b, to)
 
@@ -782,6 +795,7 @@ func continue_cycle(path := "") -> Hero:
 	cycle += 1
 	cycle_bosses = 0
 	field.set_cycle(cycle)
+	field.reach = known_tiles() * Raid.TILE
 	if path != "":
 		paths[cycle] = path
 	return _gifted(path)

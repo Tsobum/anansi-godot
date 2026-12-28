@@ -198,7 +198,7 @@ static func _gale(raid: Raid, b: Raider, foes: Array[Hero]) -> void:
 		var to := raid.free_spot(0, 0, land)
 		if edge:
 			var a := atan2(h.y - b.y, h.x - b.x)
-			var far := raid.half - 40.0
+			var far := raid.reach - 40.0
 			to = raid.free_spot(clampf(cos(a) * far, -far, far), clampf(sin(a) * far, -far, far), land)
 			h.slowed = throws.duration_sec
 		raid.throw(h, to[0], to[1])

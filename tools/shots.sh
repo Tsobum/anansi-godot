@@ -1,7 +1,24 @@
 #!/usr/bin/env bash
-# Screenshots of every view. Usage: tools/shots.sh <folder>
+# Screenshots of the game. Usage: tools/shots.sh <folder> [name ...]   (names: see below; "spike-*" are the speed test's views)
 cd "$(dirname "$0")/.."
-for v in realm town hero night walls; do
-  xvfb-run -a -s "-screen 0 1280x800x24" timeout 100 "${GODOT:-godot}" --audio-driver Dummy --resolution 1280x800 -- "--shot=$1/$v.png" "--view=$v" 2>&1 | grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR'
+out=$1; shift
+shot() { # name, screen, scene, options
+  xvfb-run -a -s "-screen 0 $2x24" timeout 100 "${GODOT:-godot}" --audio-driver Dummy --resolution "$2" $3 -- "--shot=$out/$1.png" "${@:4}" 2>&1 | grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|res:.*[0-9]\)' | head -8
+}
+all="start town raid boss phone phone-build phone-quest place wheel spike-realm"
+for n in ${@:-$all}; do
+  case $n in
+    start) shot $n 1280x720 "" --scene=start ;;
+    town) shot $n 1280x720 "" --scene=town --zoom=34 ;;
+    raid) shot $n 1280x720 "" --scene=raid --zoom=24 ;;
+    boss) shot $n 1280x720 "" --scene=boss --zoom=22 ;;
+    phone) shot $n 540x1170 "" --scene=town --zoom=30 ;;
+    phone-build) shot $n 540x1170 "" --scene=town --page=build ;;
+    phone-quest) shot $n 540x1170 "" --scene=town --page=quest ;;
+    place) shot $n 540x1170 "" --scene=town --place=inn --routes ;;
+    wheel) shot $n 540x1170 "" --scene=town --page=wheel ;;
+    spike-*) shot $n 1280x800 res://game/spike.tscn --view="${n#spike-}" ;;
+  esac &
+  [ "$(jobs -r | wc -l)" -ge 3 ] && wait -n
 done
-exit 0
+wait

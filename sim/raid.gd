@@ -37,6 +37,7 @@ var armed := false
 var events: Array[Dictionary] = [] ## what happened, for the view: {what, x, y, ...}; the view empties it
 
 var half: float
+var reach: float ## from the centre to the edge of the known land: raids come out of the fog there
 var cycle := 1
 var growth_cycle := 1 ## "per cycle" effects stop growing at cycle 10
 var gear_tier := 1.0 ## strength of this cycle's gear; shooting buildings scale with it
@@ -82,6 +83,7 @@ func _init(data_: MasterData, town_: Town, heroes_: Array[Hero], rng_: SimRng, r
 	heroes = heroes_
 	set_cycle(cycle_)
 	half = town.n * TILE * 0.5
+	reach = half
 	paths = EnemyPaths.new(town, EnemyPaths.Rule.MAZE, float(data.tuning("BREACH_DUR_PER_TILE")))
 	paths.follow_wear = true
 	for h in heroes:
@@ -146,8 +148,8 @@ func start(wave_: int, dir: String) -> void:
 		r.base_speed = float(row.spd) * pow(float(data.tuning("ENDLESS_RAIDER_SPD")), endless)
 		r.base_armor = Hero._round(float(row.armor) * pow(float(data.tuning("ENDLESS_RAIDER_ARMOR")), endless))
 		var spread := (i - (n - 1) / 2.0) * 24.0
-		r.x = v[0] * (half + 10.0) - v[1] * spread
-		r.y = v[1] * (half + 10.0) + v[0] * spread
+		r.x = v[0] * (reach + 10.0) - v[1] * spread
+		r.y = v[1] * (reach + 10.0) + v[0] * spread
 		r.join(horde)
 		raiders.append(r)
 
@@ -233,8 +235,8 @@ func call_boss() -> void:
 	if row.id == "waffy":
 		var hide := params(abil.ab_boss_waffy_resist)
 		boss.resist = minf(float(hide.resist_cap), float(hide.resist_base) + float(hide.resist_per_cycle) * (cycle - 1))
-	boss.x = v[0] * half
-	boss.y = v[1] * half
+	boss.x = v[0] * reach
+	boss.y = v[1] * reach
 	boss.ability_cd = float(abil.ab_boss_summon_swarm.first_cast_sec) if row.id in ["goblin_king", "ops"] else float(abil.ab_boss_boa_petrify.first_cast_sec) if row.id == "boa" else 3.5
 	boss.second_cd = BossKits.first_second_cd(self, row.id)
 	boss.touch()
@@ -847,7 +849,7 @@ func freeze(who: Array[Hero], seconds: float, fail: float) -> void:
 
 ## A walkable spot near (tx, ty), at least so far from the Monolith.
 func free_spot(tx: float, ty: float, from_centre: float) -> Array[float]:
-	var edge := half - 40.0
+	var edge := reach - 40.0
 	for i in 25:
 		var a := rng.next() * PI * 2.0
 		var d := from_centre + rng.next() * 160.0

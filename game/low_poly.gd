@@ -123,10 +123,23 @@ static func tree() -> ArrayMesh:
 	lp.pyramid(Vector3(0, 0.75, 0), 0.36, 0.75, Color(1.1, 1.1, 1.1), TINT, 6)
 	return lp.mesh()
 
+## Pale stone, copper bands and glowing green crystals.
 static func monolith() -> ArrayMesh:
 	var lp := LowPoly.new()
-	lp.box(Vector3(-1.0, -0.6, -1.0), Vector3(1.0, 0.25, 1.0), Color(0.40, 0.40, 0.44))
-	lp.box(Vector3(-0.45, 0.25, -0.28), Vector3(0.45, 3.6, 0.28), Color(0.16, 0.17, 0.24))
-	for i in 4:
-		lp.box(Vector3(-0.10, 0.8 + i * 0.65, 0.27), Vector3(0.10, 1.15 + i * 0.65, 0.30), Color(0.85, 0.65, 0.25), GLOW)
+	var stone := Color(0.80, 0.78, 0.72)
+	var copper := Color(0.72, 0.42, 0.26)
+	lp.box(Vector3(-0.95, -0.6, -0.95), Vector3(0.95, 0.12, 0.95), Color(0.52, 0.51, 0.50))
+	lp.box(Vector3(-0.66, 0.12, -0.66), Vector3(0.66, 0.30, 0.66), stone.darkened(0.12))
+	for i in 3: # narrower toward the top
+		var r := 0.36 - 0.07 * i
+		lp.box(Vector3(-r, 0.30 + i * 0.85, -r), Vector3(r, 1.15 + i * 0.85, r), stone.lightened(0.05 * i))
+		lp.box(Vector3(-r - 0.03, 1.06 + i * 0.85, -r - 0.03), Vector3(r + 0.03, 1.15 + i * 0.85, r + 0.03), copper)
+	for z: float in [-0.46, 0.40]: # pipes
+		for x: float in [-0.46, 0.40]:
+			lp.box(Vector3(x, 0.30, z), Vector3(x + 0.06, 0.95, z + 0.06), copper)
+	for i in 3:
+		var r := 0.37 - 0.07 * i
+		lp.box(Vector3(-0.07, 0.50 + i * 0.85, r - 0.02), Vector3(0.07, 0.86 + i * 0.85, r + 0.02), Color(0.30, 0.95, 0.60), GLOW)
+		lp.box(Vector3(r - 0.02, 0.50 + i * 0.85, -0.07), Vector3(r + 0.02, 0.86 + i * 0.85, 0.07), Color(0.30, 0.95, 0.60), GLOW)
+	lp.pyramid(Vector3(0, 2.85, 0), 0.20, 0.55, Color(0.35, 1.0, 0.66), GLOW, 5)
 	return lp.mesh()

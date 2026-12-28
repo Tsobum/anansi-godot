@@ -40,7 +40,7 @@ func show_battle(b: StressBattle) -> void:
 
 func _make_sheet(key: String, ids: PackedInt32Array) -> Sheet:
 	var m: Dictionary = _meta[key]
-	var tex: Texture2D = load(ATLAS + key + ".webp")
+	var tex := Crowd.sheet_texture(key)
 	var px := tex.get_size()
 	var s := Sheet.new()
 	s.ids = ids

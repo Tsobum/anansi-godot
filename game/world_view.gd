@@ -103,7 +103,7 @@ func _make_land(seed_value: int) -> void:
 					var c := Vector3(x + 1, h[(y + 1) * w + x + 1], y + 1)
 					var d := Vector3(x, h[(y + 1) * w + x], y + 1)
 					var steep := maxf(maxf(a.y, b.y), maxf(c.y, d.y)) - minf(minf(a.y, b.y), minf(c.y, d.y))
-					var g := Color(0.30, 0.44, 0.19).lerp(Color(0.44, 0.50, 0.22), tone.get_noise_2d(x, y) + 0.5)
+					var g := Color(0.37, 0.46, 0.27).lerp(Color(0.47, 0.51, 0.31), tone.get_noise_2d(x, y) + 0.5)
 					g = g.lerp(Color(0.46, 0.44, 0.40), smoothstep(0.32, 0.6, steep))
 					lp.tri(a, b, c, g).tri(a, c, d, g.darkened(0.03))
 			var mi := MeshInstance3D.new()

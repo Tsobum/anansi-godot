@@ -1,6 +1,6 @@
 ---
 name: godot-rules
-description: Work on the rules of the Godot build of Anansi (sim/, tests/, data/) - heroes, stats, races, jobs, buffs, gear, raids, bosses, class abilities, economy - and keep it identical to the HTML game. Use it for any change in sim/, a failing parity test, porting an HTML rule, adding a race/class/boss/ability, syncing data, or measuring speed.
+description: Work on the Godot build of Anansi - the game screen (game/, UI, 3D models, camera, input) and the rules (sim/, tests/, data/) - heroes, stats, races, jobs, buffs, gear, raids, bosses, class abilities, economy - and keep it identical to the HTML game. Use it for any change in sim/, a failing parity test, porting an HTML rule, adding a race/class/boss/ability, syncing data, or measuring speed.
 ---
 
 # Godot rules
@@ -29,9 +29,13 @@ Cloud sessions start without Godot: the steps in `.github/workflows/ci.yml` down
 | The game around the raids: clock, ticks, Tavern, building, ranks, cycles | `sim/campaign.gd` |
 | Fortune wheel | `sim/wheel.gd` |
 | Income, upkeep, population / quests / gear, workshops, drops | `sim/ledger.gd` / `sim/quests.gd` / `sim/armoury.gd` |
+| The game screen, orders, input | `game/play.gd` |
+| Land, fog, buildings in 3D | `game/town_view.gd`, `game/building_models.gd` |
+| Fighters, shots, words | `game/crowd.gd` |
+| Panels and their texts | `game/ui/pages.gd` (frame: `hud.gd`) |
 | Pathing, breaching | `sim/flow_field.gd`, `sim/enemy_paths.gd`, `sim/town.gd` |
 
-`sim/stress_*.gd` and `game/spike*` are the throwaway speed test.
+`sim/stress_*.gd`, `game/spike*`, `figures.gd` are the throwaway speed test.
 
 ## Bonuses are data
 
@@ -48,6 +52,12 @@ A race, job, buff or item bonus is text: `DEX+2; dodge+5%; damage+10%; immune:sl
 - `Campaign.sheet_rules` (on in the game) makes loot and jobs follow the sheet; the HTML game has older rules, so the comparison tests turn it off, like `real_sizes`.
 - The recorders put a few HTML oddities right first (strolling heroes, the off-grid Mine rock, late unit HP); each is commented there.
 - A new rule that the HTML game doesn't have gets its own test, not a parity test.
+
+## The screen
+
+- The view reads the campaign and gives it orders; it never changes it any other way. Strolling between raids is only drawn.
+- After a UI change: `tools/test.sh -gselect=test_play`, then `tools/shots.sh <folder> phone raid` and look at the pictures. For the web build, export it and tap through it in a phone-sized Chromium (`--use-angle=swiftshader`): a wrapped label counts as very tall until its width is known, which only showed there.
+- Orders from the menus go through `play.order()`, so that events are told and the open page is redrawn.
 
 ## Traps
 

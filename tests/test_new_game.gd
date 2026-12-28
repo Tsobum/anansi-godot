@@ -258,3 +258,21 @@ func test_jobs_follow_the_sheet() -> void:
 	assert_true(c.can_learn(by.thief, "thieves_guild"))
 	assert_false(c.can_learn(by.pirate, "thieves_guild"), "a signature job")
 	assert_false(c.can_learn(by.fighter, "air_docks"))
+
+func test_bigger_map_with_fog_plays_like_the_small_one() -> void:
+	for s in 6:
+		var c := Campaign.new_game(data, 300 + s, 60)
+		assert_eq(c.known_tiles(), 16)
+		assert_eq(c.field.reach, 512.0)
+		assert_eq(c.why_not("farm", Vector2i(3, 30)), "fog")
+		assert_true(c.known(Rect2i(c.rocks[0], Vector2i.ONE)))
+		var guard := 0
+		while c.raids_survived == 0 and not c.over and guard < 12000:
+			c.frame(0.05)
+			guard += 1
+		assert_eq(c.raids_survived, 1)
+	var big := Campaign.new_game(data, 1, 60)
+	big.cycle = 3
+	assert_eq(big.known_tiles(), 22)
+	big.cycle = 9
+	assert_eq(big.known_tiles(), 22, "endless cycles add no land")

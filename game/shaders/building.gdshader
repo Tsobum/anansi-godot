@@ -9,8 +9,9 @@ void vertex() { tint = INSTANCE_CUSTOM.rgb; }
 void fragment() {
 	bool window = COLOR.a > 0.25 && COLOR.a < 0.75;
 	vec3 c = COLOR.a >= 0.75 ? COLOR.rgb * tint : COLOR.rgb;
-	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.78);
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.70);
 	ALBEDO = pow(c, vec3(1.6)); // palette is written in screen colours
-	if (window) { EMISSION = vec3(1.0, 0.62, 0.22) * night * 1.6; }
+	bool crystal = max(COLOR.r, max(COLOR.g, COLOR.b)) > 0.6; // bright ones are gems and embers, dark ones are window panes
+	if (window) { EMISSION = crystal ? ALBEDO * (0.45 + night) : vec3(1.0, 0.62, 0.22) * night * 1.6; }
 	ROUGHNESS = 1.0;
 }

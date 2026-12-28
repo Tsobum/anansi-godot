@@ -8,6 +8,6 @@ void vertex() { at = VERTEX.xz; }
 
 void fragment() {
 	float r = smoothstep(0.35, 0.6, texture(roads, at / tiles).r);
-	ALBEDO = pow(mix(COLOR.rgb, vec3(0.47, 0.37, 0.25), r), vec3(1.6)); // palette is written in screen colours
+	ALBEDO = pow(mix(COLOR.rgb, vec3(0.55, 0.48, 0.38), r), vec3(1.6)); // palette is written in screen colours
 	ROUGHNESS = 1.0;
 }

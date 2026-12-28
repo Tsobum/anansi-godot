@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
 
 func _on_button(id: String) -> void:
 	match id:
+		"game":
+			get_tree().change_scene_to_file("res://game/play.tscn")
 		"rule":
 			rule = EnemyPaths.Rule.BEELINE if rule == EnemyPaths.Rule.MAZE else EnemyPaths.Rule.MAZE
 			restart()

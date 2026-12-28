@@ -1,0 +1,574 @@
+extends Node3D
+## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...]
+
+const STEP := 0.05
+const SIZE := 60
+const SPEEDS: Array[int] = [1, 2, 4]
+const CLASS_TEXT := {
+	"paladin": "Fights up front and heals with a touch. Opens the Reliquary.", "red_wizard": "Throws a Frozen Orb, then a Fireball. Opens the Elemental Nexus.",
+	"astrologer": "Shields nearby heroes and copies the strongest fighter around. Opens the Prism Array, which links your towers.",
+	"forest_ranger": "Bow from afar, sword up close, with Magic Missile and Web.", "fire_ranger": "Resists fire and calls a giant scorpion.", "arctic_ranger": "Can never be frozen. Once a raid, a dire wolf joins the fight.",
+	"assassin": "A critical hit slays any weaker raider on the spot.", "pirate": "Fights with cutlass and pistol, and calls in airships.", "druid": "Slows raiders with a cyclone, turns into a bear up close and raises fallen heroes."}
+
+var data := MasterData.new(false)
+var campaign: Campaign
+var view: TownView
+var crowd: Crowd
+var rig := CameraRig.new()
+var hud := Hud.new()
+var paused := false
+var speed := 1
+var boss_name := "The boss"
+
+var _acc := 0.0
+var _seed := 0
+var _placing := "" ## building id, or "move"
+var _moving: Town.Building
+var _spot := Vector2i(-1, -1)
+var _routes := false
+var _follow: Hero
+var _press := Vector2.INF
+var _dragged := false
+var _pictures := {}
+var _numbers := 0.0
+
+func _ready() -> void:
+	rig.fov = 38.0
+	rig.nearest = 9.0
+	rig.farthest = 62.0
+	add_child(rig)
+	add_child(hud)
+	hud.setup(self)
+	_begin(randi() & 0x7FFFFFFF)
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=")
+		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if args.has("shot"):
+		_take_shot(args)
+	else:
+		hud.ask("Welcome to the Ventura", "Raiders are on their way to your Monolith. Build a farm for food, hire a hero at the Tavern and send a party on a quest.\n\nTap anything on the map to see what it does.", [["Begin", Callable()]])
+
+func new_game() -> void:
+	_begin(randi() & 0x7FFFFFFF)
+
+func _begin(seed_value: int) -> void:
+	_seed = seed_value
+	for n: Node in [view, crowd]:
+		if n != null:
+			n.queue_free()
+	campaign = Campaign.new_game(data, seed_value, SIZE)
+	view = TownView.new()
+	add_child(view)
+	view.show_campaign(campaign, seed_value)
+	crowd = Crowd.new()
+	add_child(crowd)
+	crowd.setup(campaign, view)
+	rig.limit = SIZE
+	rig.focus = Vector3(SIZE * 0.5, 0, SIZE * 0.5 + 1.0)
+	rig.zoom_to(26.0, true)
+	paused = false
+	_acc = 0.0
+	_follow = null
+	_routes = false
+	hud.close()
+	hud.show_numbers()
+
+# ---------- time ----------
+
+func _process(delta: float) -> void:
+	if not paused and not hud.busy() and not campaign.over:
+		_acc = minf(_acc + delta * speed, 0.4) # never spiral after a hitch
+		while _acc >= STEP:
+			_acc -= STEP
+			campaign.frame(STEP)
+			_field_events()
+			if campaign.events.size() > 0:
+				_town_events()
+	view.refresh()
+	crowd.yaw = rig.yaw
+	crowd.draw(delta if not paused and not hud.busy() else 0.0)
+	if _follow != null:
+		if _follow in campaign.heroes and _follow.status != Hero.Status.QUESTING:
+			var p := crowd.where(_follow)
+			rig.focus = rig.focus.lerp(Vector3(p.x, view.ground(p), p.y), 1.0 - exp(-6.0 * delta))
+		else:
+			_follow = null
+	view.set_clock(0.30 + 0.34 * fposmod((campaign.ticks + campaign.clock / 14.0) / 20.0, 1.0)) # a season is one long day; nights come with G4's art
+	_numbers -= delta
+	if _numbers <= 0.0:
+		_numbers = 0.25
+		hud.show_numbers()
+
+func toggle_pause() -> void:
+	paused = not paused
+	hud.show_numbers()
+
+func next_speed() -> void:
+	speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
+	hud.show_numbers()
+
+# ---------- orders ----------
+
+func order(what: String, with: Variant = null) -> void:
+	match what:
+		"hire":
+			if campaign.hire(with):
+				hud.toast("%s joins you." % with.name, Look.GOOD)
+		"upgrade":
+			campaign.upgrade(with)
+		"demolish":
+			campaign.demolish(with)
+			hud.close()
+		"assign":
+			campaign.assign(with[0], with[1])
+		"sanctuary":
+			campaign.sanctuary()
+		"potion":
+			if campaign.use_potion():
+				hud.toast("Every hero in the fight is healed.", Look.GOOD)
+		"send":
+			if campaign.quests.send(with[0], with[1], with[2]):
+				hud.toast("The party has left: %s." % with[0].name)
+				hud.open("quests")
+		"send_all":
+			var sent := 0
+			for q: Dictionary in campaign.quests.board.duplicate():
+				var party := campaign.quests.best_party(q)
+				if campaign.food >= int(q.food_cost) and campaign.quests.report(q, party).chance >= 60 and campaign.quests.send(q, party):
+					sent += 1
+			hud.toast("%d %s sent out." % [sent, "party" if sent == 1 else "parties"] if sent > 0 else "No free party is strong enough for these quests.")
+	after_order()
+
+func after_order() -> void:
+	_town_events()
+	_field_events()
+	view.refresh()
+	hud.show_numbers()
+	hud.rebuild()
+	if _routes:
+		view.show_routes(true)
+
+# ---------- what happened ----------
+
+func _town_events() -> void:
+	if hud.spinning():
+		return # kept until the wheel stands still
+	var list := campaign.events.duplicate()
+	campaign.events.clear()
+	var redraw := false
+	for e in list:
+		redraw = true
+		match e.what:
+			"built":
+				hud.toast("%s is ready." % hud.pages.name_of(e.building), Look.GOOD)
+			"upgraded":
+				hud.toast("Now a %s." % hud.pages.name_of(e.building), Look.GOOD)
+			"collapsed":
+				hud.toast("A %s has collapsed." % campaign.data.row("Buildings", e.building.id).name_l1, Look.BAD)
+			"famine":
+				hud.toast("Famine! Build farms, or your people will starve.", Look.BAD)
+			"starved":
+				hud.toast("%s has starved to death." % e.hero.name, Look.BAD)
+			"job":
+				hud.toast("%s has learned the work of a %s." % [e.hero.name, e.hero.job], Look.GOOD)
+			"rock":
+				hud.toast("A new Rock Node: you can build one more Mine.", Look.SPUN)
+			"blessed":
+				hud.toast("Satos Blessings: your heroes are stronger for one minute!", Look.SPUN)
+			"raid":
+				hud.toast("Raid %d comes from the %s!" % [e.wave, e.lane], Look.BAD)
+				boss_name = "The boss"
+			"raid_won":
+				hud.toast("Raid beaten: +%s gold.%s" % [Look.num(e.gold), _loot(e.loot)], Look.GOOD)
+			"sanctuary":
+				hud.toast("Sanctuary! The raiders are gone.", Look.SPUN)
+			"quest":
+				if e.won and Quests.is_stronghold(e.quest):
+					hud.ask("%s has fallen" % e.quest.name, "Your heroes razed the stronghold and bring home %s.%s" % [hud.pages.reward(e.quest), _loot(e.loot)], [["Well done", Callable()]])
+				elif e.won:
+					hud.toast("Quest done: %s. +%s gold.%s" % [e.quest.name, Look.num(e.quest.reward_gold), _loot(e.loot)], Look.GOOD)
+				else:
+					hud.toast("Quest failed: %s. The party is back, wounded." % e.quest.name, Look.BAD)
+			"weatherman":
+				hud.ask("The Weatherman steps in", "As your tower falls, a storm sweeps the raiders away and mends your town to half its strength. This happens only once.", [["Thank the sky", Callable()]])
+			"rank":
+				var text := "Your town has made you %s.\n\n+%s gold and +%s food." % [e.rank.name, Look.num(e.rank.reward_gold), Look.num(e.rank.reward_food)]
+				if e.hero != null:
+					text += "\n%s, a %s, joins you for free." % [e.hero.name, Pages.class_label(e.hero)]
+				if int(e.rank.order) == 3:
+					text += "\n\nFrom now on, raids end with a boss."
+				hud.ask("You are now %s" % e.rank.name, text, [["Onward", Callable()]])
+				if e.pick_subclass:
+					_ask_class("Choose your path", "This choice stays for the whole game. A free hero of this class joins you.", ["paladin", "red_wizard", "astrologer"], func(id: String) -> void: campaign.choose_subclass(id))
+			"cycle_won":
+				_cycle_won()
+			"game_over":
+				hud.ask("The Monolith has fallen", "You survived %d raids and reached the rank of %s." % [campaign.raids_survived, campaign.title()], [["Start a new game", func() -> void: new_game()]])
+	if redraw and hud.page != "":
+		hud.rebuild()
+
+func _ask_class(head: String, text: String, ids: Array[String], act: Callable) -> void:
+	var choices: Array[Array] = []
+	for id in ids:
+		choices.append([data.row("Classes", id).name, func() -> void:
+			act.call(id)
+			after_order(), id, CLASS_TEXT[id]])
+	hud.ask(head, text, choices)
+
+func _cycle_won() -> void:
+	var next := campaign.cycle + 1
+	var go := func() -> void:
+		if next == 2 or next == 3:
+			var ids: Array[String] = ["forest_ranger", "fire_ranger", "arctic_ranger"]
+			if next == 3:
+				ids = ["assassin", "pirate", "druid"]
+			_ask_class("Choose who joins you", "A Gifted hero of this class comes at once, and more will visit the Tavern.", ids, func(id: String) -> void: campaign.continue_cycle(id))
+		else:
+			campaign.continue_cycle()
+			after_order()
+	hud.ask("Victory! Cycle %d is won" % campaign.cycle, "Everything stays: heroes, buildings, gear and gold.%s The raids grow stronger, and so do you." % (" The fog moves back and shows new land." if next <= 3 else ""), [["Continue playing", go], ["Start a new game", func() -> void: new_game()]])
+
+func _loot(loot: Array) -> String:
+	var out := ""
+	for l: Variant in loot:
+		if l is String:
+			out += " And a potion."
+		elif l is Array and l.size() == 2:
+			out += _item(l[0], l[1])
+	if loot.size() == 2 and loot[0] is Item: # a contract's own item
+		out = _item(loot[0], loot[1])
+	return out
+
+func _item(it: Item, who: Hero) -> String:
+	var row := data.row("Equipment", it.unique if it.unique != "" else it.family)
+	return " %s goes to %s." % [row.name, who.name] if who != null else " %s was sold." % row.name
+
+func _field_events() -> void:
+	var words := 0
+	for e: Dictionary in campaign.field.events:
+		var at := view.to_world(e.x, e.y)
+		match e.what:
+			"arrow":
+				crowd.shoot(at + Vector3(0, 0.9, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(1.0, 0.92, 0.7))
+			"bolt":
+				crowd.shoot(at + Vector3(0, 1.2, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(0.62, 0.80, 1.0), 1.6)
+			"tower":
+				crowd.shoot(at + Vector3(0, 1.6 + 0.4 * e.tier, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(1.0, 0.86, 0.5) if e.tier == 1 else Color(0.55, 0.88, 1.0), 1.8)
+			"bomb", "boulder":
+				crowd.shoot(at + Vector3(0, 7, 0), at, Color(1.0, 0.6, 0.3), 3.0)
+			"boss_arrives":
+				boss_name = e.name
+				hud.toast("%s has come!" % e.name, Look.BAD)
+			"razed":
+				hud.toast("Raiders have broken through!", Look.BAD)
+			"hero_down":
+				hud.toast("%s has fallen." % e.hero.name, Look.BAD)
+			"killed":
+				crowd.say("×", at, Color(1, 1, 1, 0.8), 20)
+			_:
+				if WORDS.has(e.what) and words < 6:
+					words += 1
+					crowd.say(WORDS[e.what][0], at, WORDS[e.what][1])
+	campaign.field.events.clear()
+
+const WORDS := {"level_up": ["Level up!", Color("ffe08a")], "heal": ["Healed", Color("9fe08a")], "revived": ["Back up!", Color("9fe08a")], "crit": ["Critical!", Color("ffcf5a")], "dodged": ["Dodged", Color("cfe6ff")],
+	"immune": ["Immune", Color("cfe6ff")], "stunned": ["Stunned", Color("ffb08a")], "paralyzed": ["Paralysed", Color("ffb08a")], "frozen": ["Frozen", Color("a8e4ff")], "charm": ["Charmed", Color("ffa8e0")], "taunt": ["Taunt!", Color("ffcf5a")],
+	"backstab": ["Backstab!", Color("ffcf5a")], "assassinated": ["Assassinated!", Color("ff9a8a")], "breach": ["Breaking through!", Color("ff8f78")], "cure": ["Cured", Color("9fe08a")], "summon": ["More of them!", Color("ff8f78")],
+	"avatar": ["Avatar!", Color("ffe08a")], "rebirth": ["Reborn!", Color("ffe08a")], "deathward": ["Saved from death", Color("9fe08a")], "slain": ["Slain", Color("ff8f78")], "bear_form": ["Bear form!", Color("c8a070")]}
+
+# ---------- looking around ----------
+
+func show_hero(h: Hero) -> void:
+	crowd.picked = h
+	hud.open("hero", h)
+	if h.status != Hero.Status.QUESTING:
+		var p := crowd.where(h)
+		rig.focus = Vector3(p.x, 0, p.y)
+
+func follow(h: Hero) -> void:
+	_follow = h
+	hud.close()
+	crowd.picked = h
+	rig.zoom_to(12.0)
+
+func toggle_routes() -> void:
+	_routes = not _routes
+	view.show_routes(_routes)
+	if _routes:
+		hud.toast("Dots show the way raiders will walk. Red: they are shut out and will break through.")
+
+func _ground_at(screen: Vector2) -> Vector2:
+	var from := rig.project_ray_origin(screen)
+	var dir := rig.project_ray_normal(screen)
+	var t := -from.y / dir.y
+	for i in 3: # a few steps toward the real height of the land
+		var p := from + dir * t
+		t = (view.ground(Vector2(p.x, p.z)) - from.y) / dir.y
+	return Vector2(from.x + dir.x * t, from.z + dir.z * t)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT: # a finger arrives here too, as a pretend mouse
+		if e.pressed:
+			_press = e.position
+			_dragged = false
+		elif _press != Vector2.INF:
+			_press = Vector2.INF
+			if not _dragged:
+				_tap(e.position, e.device == InputEvent.DEVICE_ID_EMULATION)
+	elif e is InputEventMouseMotion:
+		if _press != Vector2.INF and e.position.distance_to(_press) > 10.0:
+			_dragged = true
+			_follow = null
+		elif _placing != "" and e.device != InputEvent.DEVICE_ID_EMULATION and _press == Vector2.INF:
+			_aim(e.position)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_SPACE:
+				toggle_pause()
+			KEY_1, KEY_2, KEY_3:
+				speed = SPEEDS[e.keycode - KEY_1]
+				hud.show_numbers()
+			KEY_R:
+				toggle_routes()
+			KEY_ESCAPE:
+				if _placing != "":
+					stop_placing()
+				elif hud.page != "":
+					hud.close()
+				else:
+					hud.open("menu")
+			KEY_B, KEY_T, KEY_H, KEY_J:
+				hud.open({KEY_B: "build", KEY_T: "tavern", KEY_H: "heroes", KEY_J: "quests"}[e.keycode])
+
+func _tap(at: Vector2, finger: bool) -> void:
+	if _placing != "":
+		var before := _spot
+		_aim(at)
+		if not finger or before == _spot: # a second tap on the same spot builds
+			confirm_place()
+		return
+	var p := _ground_at(at)
+	var h := crowd.hero_near(p + Vector2(0.25, 0.25)) # people are taller than the ground they stand on
+	if h != null:
+		show_hero(h)
+		return
+	var tile := Vector2i(p.floor())
+	var b := campaign.town.building_at(tile)
+	if b != null:
+		hud.open("building", b)
+		return
+	for i in 4:
+		var camps := campaign.quests.strongholds()
+		if view.camp_at(i).distance_to(p) < 3.0 and int(camps[i].min_rank) <= campaign.rank and not camps[i].id in campaign.razed:
+			hud.open("quest", camps[i])
+			return
+	if tile in campaign.rocks:
+		hud.toast("A Rock Node. Build a Mine here for gold.")
+	elif not campaign.known(Rect2i(tile, Vector2i.ONE)):
+		hud.toast("Unknown land. The fog moves back when you win a cycle.")
+	else:
+		hud.close()
+
+# ---------- building ----------
+
+func start_build(id: String) -> void:
+	hud.close()
+	_placing = id
+	_first_spot(id)
+
+func start_move(b: Town.Building) -> void:
+	hud.close()
+	_placing = "move"
+	_moving = b
+	_spot = b.rect.position
+	_show_spot()
+
+## Starts with a place that fits, near what the player is looking at.
+func _first_spot(id: String) -> void:
+	var want := Vector2(rig.focus.x, rig.focus.z)
+	var best := INF
+	_spot = Vector2i(want.floor())
+	for y in SIZE:
+		for x in SIZE:
+			var gap := (Vector2(x, y) + Vector2(campaign.footprint(id)) * 0.5).distance_to(want)
+			if gap < best and campaign.why_not(id, Vector2i(x, y)) == "":
+				best = gap
+				_spot = Vector2i(x, y)
+	_show_spot()
+
+func _size() -> Vector2i:
+	return _moving.rect.size if _placing == "move" else campaign.footprint(_placing)
+
+func _aim(screen: Vector2) -> void:
+	var p := _ground_at(screen) - Vector2(_size() - Vector2i.ONE) * 0.5
+	var spot := Vector2i(p.floor())
+	if _placing != "move" and data.row("Buildings", _placing).placement == "rock_node":
+		for r in campaign.rocks:
+			if Vector2(r).distance_to(p) < 2.5:
+				spot = r
+	if spot != _spot:
+		_spot = spot
+		_show_spot()
+
+func _why() -> String:
+	if _placing != "move":
+		return campaign.why_not(_placing, _spot)
+	if _spot == _moving.rect.position:
+		return "same"
+	# as if the building were not there
+	var area := Rect2i(_spot, _size())
+	campaign.town._mark(_moving, -1)
+	var why := campaign.why_not(_moving.id, _spot)
+	campaign.town._mark(_moving, _moving.idx)
+	return why if area.size == campaign.footprint(_moving.id) else "outside"
+
+const WHY := {"": "", "same": "Tap its new place", "outside": "Outside the map", "fog": "Unknown land", "monolith": "Too close to the Monolith", "needs_rock": "A Mine needs a Rock Node", "rock": "Only a Mine can stand here", "occupied": "Something stands here", "tree": "A Wild Tree grows here"}
+
+func _show_spot() -> void:
+	var why := _why()
+	var id := _moving.id if _placing == "move" else _placing
+	view.show_ghost(id, _spot, _size(), why == "")
+	var name_: String = data.row("Buildings", id).name_l1
+	hud.show_placing("%s. %s" % [name_, WHY[why] if why != "" else "Tap the map to choose a place."], "Move here" if _placing == "move" else "Build here", why == "")
+
+func confirm_place() -> void:
+	if _placing == "" or _why() != "":
+		return
+	if _placing == "move":
+		campaign.move(_moving, _spot)
+		stop_placing()
+	else:
+		var id := _placing
+		if campaign.build(id, _spot) == null:
+			return
+		if campaign.gold >= campaign.cost(id) and Input.is_key_pressed(KEY_SHIFT):
+			_first_spot(id)
+		else:
+			stop_placing()
+	after_order()
+
+func stop_placing() -> void:
+	_placing = ""
+	_moving = null
+	if view != null:
+		view.hide_ghost()
+	hud.hide_placing()
+
+# ---------- little pictures of the buildings for the list ----------
+
+func model_picture(id: String) -> Texture2D:
+	if _pictures.has(id):
+		return _pictures[id]
+	var size := campaign.footprint(id)
+	var port := SubViewport.new()
+	port.size = Vector2i(112, 112)
+	port.transparent_bg = true
+	port.own_world_3d = true
+	port.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(port)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = true
+	mm.mesh = BuildingModels.mesh(id, 1, size)
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D())
+	mm.set_instance_color(0, Color.WHITE)
+	mm.set_instance_custom_data(0, BuildingModels.roof(id, data.row("Buildings", id).category))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = view._mat
+	port.add_child(node)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-48, 20, 0)
+	light.light_energy = 2.0
+	port.add_child(light)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.75, 0.78, 0.88)
+	env.environment.ambient_light_energy = 1.1
+	port.add_child(env)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = maxf(1.7, size.x * 1.45)
+	port.add_child(cam)
+	var mid := Vector3(0, 0.28 + 0.12 * size.x, 0)
+	cam.look_at_from_position(mid + Vector3(5, 5, 5), mid)
+	_pictures[id] = port.get_texture()
+	return _pictures[id]
+
+# ---------- screenshots ----------
+
+func _take_shot(args: Dictionary) -> void:
+	_begin(7)
+	var scene: String = args.get("scene", "start")
+	if scene != "start":
+		_sample_town(scene)
+	if args.has("page"):
+		hud.open(args.page, campaign.town.buildings[int(args.get("of", "2"))] if args.page == "building" else campaign.heroes[0] if args.page == "hero" else campaign.quests.board[1] if args.page == "quest" else null)
+	if args.has("place"):
+		start_build(args.place)
+	if args.has("routes"):
+		toggle_routes()
+	if args.has("zoom"):
+		rig.zoom_to(float(args.zoom), true)
+	for i in 12:
+		await get_tree().process_frame
+	paused = true
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(args.shot)
+	get_tree().quit()
+
+func _sample_town(scene: String) -> void:
+	var c := campaign
+	c.gold = 900000
+	c.food = 3000
+	c.rank = 4 if scene != "gallery" else 8
+	c.subclass = "astrologer"
+	c.paths = {2: "fire_ranger", 3: "druid"}
+	var ids: Array[String] = []
+	for row: Dictionary in data.rows("Buildings"):
+		if row.in_game and row.placement != "rock_node" and row.id != "tree":
+			ids.append(row.id)
+	var rng := SimRng.new(4)
+	var mid := Vector2.ONE * SIZE * 0.5
+	for id in ids + ["tower", "tower", "farm", "farm", "tower", "fighter_house", "mage_house", "cleric_house"]:
+		var best := Vector2i(-1, -1)
+		var score := INF
+		for i in 500:
+			var t := Vector2i(rng.range_i(15, 43), rng.range_i(15, 43))
+			var s := Vector2(t).distance_to(mid) + rng.next() * 5.0
+			if s < score and c.why_not(id, t) == "" and c.town.can_place(Rect2i(t - Vector2i.ONE, c.footprint(id) + Vector2i(2, 2))) and view._lanes[t.y * SIZE + t.x] == 0:
+				score = s
+				best = t
+		if best.x >= 0:
+			var b := c._place(id, best)
+			b.built = true
+			b.level = [1, 4, 7][rng.range_i(0, 2)]
+	for i in 12:
+		var h := HeroFactory.roll(data, c.rng, ["fighter", "cleric", "mage", "archer", "thief", "paladin", "astrologer", "fire_ranger", "red_wizard", "druid", "pirate", "assassin"][i])
+		h.level = 9 + i % 5
+		h.units = 4 + i * 2
+		c._join(h)
+		h.refresh()
+		h.hp = h.max_hp
+	if scene == "raid" or scene == "boss":
+		c.wave = 7
+		c.bosses_beaten = 3
+		if scene == "boss":
+			c.start_raid()
+			c.field.raiders.clear()
+			c.field.call_boss()
+		else:
+			c.start_raid()
+		for i in 200 if scene == "raid" else 150:
+			c.frame(STEP)
+			if not c.in_raid():
+				break
+			_field_events()
+			crowd.draw(STEP)
+	c.events.clear()

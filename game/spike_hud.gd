@@ -4,6 +4,7 @@ extends CanvasLayer
 signal pressed(id: String)
 
 const BUTTONS: Array[Array] = [
+	["game", "Back to the game"],
 	["rule", "Maze / open town"], ["squads", "300 / 480 units"], ["time", "Time of day"],
 	["realm", "Realm"], ["town", "Town"], ["follow", "Next hero"]]
 

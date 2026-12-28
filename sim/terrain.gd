@@ -5,7 +5,7 @@ extends RefCounted
 var n: int
 var corner: PackedFloat32Array ## (n+1)^2 corner heights
 
-func _init(size: int, seed_value: int, hill := 4.5) -> void:
+func _init(size: int, seed_value: int, hill := 4.5, flat := 0.30) -> void:
 	n = size
 	corner.resize((n + 1) * (n + 1))
 	var noise := FastNoiseLite.new()
@@ -16,7 +16,7 @@ func _init(size: int, seed_value: int, hill := 4.5) -> void:
 	var c := n * 0.5
 	for y in n + 1:
 		for x in n + 1:
-			var far := smoothstep(0.30, 0.95, Vector2(x - c, y - c).length() / c)
+			var far := smoothstep(flat, 0.95, Vector2(x - c, y - c).length() / c)
 			corner[y * (n + 1) + x] = (noise.get_noise_2d(x, y) * 0.5 + 0.35) * hill * far
 
 func height_at(x: float, y: float) -> float:

@@ -9,6 +9,8 @@ var focus := Vector3(50, 0, 50)
 var distance := 42.0
 var yaw := PI * 0.25
 var limit := 100.0
+var nearest := NEAR_D
+var farthest := FAR_D
 
 var _want := 42.0
 var _touches := {}
@@ -19,7 +21,7 @@ func _ready() -> void:
 	far = 400.0
 
 func zoom_to(d: float, now := false) -> void:
-	_want = clampf(d, NEAR_D, FAR_D)
+	_want = clampf(d, nearest, farthest)
 	if now:
 		distance = _want
 
