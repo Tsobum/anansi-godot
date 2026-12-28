@@ -29,6 +29,8 @@ var time := 0.0
 var result := Result.RUNNING
 var party := EffectPool.new() ## shared by every hero: auras, town bonuses
 var horde := EffectPool.new() ## shared by every raider
+var html_pack_bug := false ## HTML v0.14.h-j freeze the Dire Wolves' pack bonus at the first step; only for the comparison test
+var food := true ## no food = no revives
 var events: Array[Dictionary] = [] ## what happened, for the view: {what, x, y, ...}; the view empties it
 
 var _half: float
@@ -56,7 +58,7 @@ func _init(data_: MasterData, town_: Town, heroes_: Array[Hero], rng_: SimRng, r
 	for h in heroes:
 		h.join(party)
 	for id: String in ["ab_fighter_taunt_guard", "ab_mage_chain_bolt", "ab_archer_volley", "ab_thief_backstab", "ab_cleric_heal_ward",
-			"ab_cleric_charm", "ab_cleric_cure_poison", "ab_bld_tower_shot", "ab_bld_barracks_shot", "ab_bld_university_bolt"]:
+			"ab_cleric_charm", "ab_cleric_cure_poison", "ab_cleric_revive", "ab_bld_tower_shot", "ab_bld_barracks_shot", "ab_bld_university_bolt"]:
 		_ab[id] = data.row("Abilities", id)
 	_tower = MasterData.params(_ab.ab_bld_tower_shot)
 	_charm = MasterData.params(_ab.ab_cleric_charm)
@@ -175,6 +177,35 @@ func _win() -> void:
 		h.cc = ""
 		h.cc_time = 0.0
 		h.target = null
+	_cleric_revives(false)
+
+## Level 9+ Clerics bring fallen heroes back, highest level first. In a raid each needs a rest afterwards;
+## when the raid is over every one of them revives one hero at once.
+func _cleric_revives(in_raid: bool) -> void:
+	if not food:
+		return
+	var rule := MasterData.params(_ab.ab_cleric_revive)
+	var fallen: Array[Hero] = []
+	for h in heroes:
+		if h.status == Hero.Status.SLEEPING:
+			var at := fallen.size()
+			while at > 0 and fallen[at - 1].level < h.level:
+				at -= 1
+			fallen.insert(at, h)
+	for c in heroes:
+		if fallen.is_empty():
+			return
+		if c.base_class != "cleric" or c.level < int(rule.min_level) or c.status != Hero.Status.ACTIVE or (in_raid and c.revive_ticks > 0):
+			continue
+		var h: Hero = fallen.pop_front()
+		h.revive(0.75)
+		if in_raid:
+			h.x = c.x + (rng.next() - 0.5) * 24.0
+			h.y = c.y + (rng.next() - 0.5) * 24.0
+			c.revive_ticks = int(rule.cooldown_ticks)
+		else:
+			c.revive_ticks = 1
+		_event("revived", h.x, h.y, {"hero": h})
 
 func _xp(h: Hero, amount: float) -> void:
 	if h.gain_xp(amount):
@@ -307,6 +338,7 @@ func _ability(h: Hero, foe: Raider, foes: Array[Raider], dps: float) -> void:
 			for r in foes:
 				if _d(r.x, r.y, h.x, h.y) < float(ab.radius_px):
 					r.taunted_by = h
+					r.taunt_time = data.tuning("TAUNT_SEC")
 			_event("taunt", h.x, h.y)
 		"mage":
 			var ab: Dictionary = _ab.ab_mage_chain_bolt
@@ -420,6 +452,7 @@ func give_buff(ability_id: String, to: Array) -> void:
 # ---------- buildings that shoot ----------
 
 func _buildings(dt: float) -> void:
+	_cleric_revives(true)
 	var foes := _hostiles() # as they stand now; later shots may still hit one that just fell
 	for b in town.buildings:
 		if not b.alive:
@@ -477,7 +510,7 @@ func _traits(dt: float) -> void:
 		var t := r.trait_
 		if t.has("regen"):
 			r.hp = minf(r.max_hp, r.hp + r.max_hp * float(t.regen) * dt)
-		if t.has("pack"):
+		if t.has("pack") and not (html_pack_bug and time > dt * 1.5):
 			var with_pack := false
 			for o in raiders:
 				if o != r and o.hp > 0.0 and o.kind == r.kind and _d(o.x, o.y, r.x, r.y) < 70.0:
@@ -544,7 +577,13 @@ func _raider(r: Raider, dt: float) -> void:
 		r.charm_immune -= dt
 	if r.charmed > 0.0 and _charmed(r, dt):
 		return
+	if r.taunt_time > 0.0:
+		r.taunt_time -= dt
+		if r.taunt_time <= 0.0:
+			r.taunted_by = null
 	var prey: Hero = r.taunted_by if r.taunted_by in _active else null
+	if prey != null and _d(prey.x, prey.y, r.x, r.y) > float(data.tuning("TAUNT_MAX_DIST")):
+		prey = null # too far: keep walking the maze
 	if prey == null:
 		for h in _active:
 			if _d(h.x, h.y, r.x, r.y) < CHASE_PX:

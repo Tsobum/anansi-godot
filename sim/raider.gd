@@ -25,6 +25,7 @@ var slow := 0.0
 var charmed := 0.0
 var charm_immune := 0.0
 var taunted_by: Hero
+var taunt_time := 0.0
 var stuck := 0.0
 var route_time := 0.0
 var breaching: Town.Building

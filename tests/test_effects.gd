@@ -18,10 +18,10 @@ func test_races_change_scores_and_stats() -> void:
 	var human := _fighter()
 	var elf := _fighter("elf")
 	assert_eq(elf.score[1], 15)
-	assert_eq(elf.max_hp, roundi(140 * 0.975))
+	assert_eq(elf.max_hp, roundi(140 * 0.975) + 2)
 	assert_true(elf.has_flag("immune:sleep"))
 	var dwarf := _fighter("dwarf")
-	assert_eq(dwarf.max_hp, roundi(roundi(140 * 1.05) * 1.1))
+	assert_eq(dwarf.max_hp, roundi((roundi(140 * 1.05) + 2) * 1.1))
 	assert_almost_eq(dwarf.move_speed, 0.9, 1e-9)
 	var halfling := _fighter("halfling")
 	assert_almost_eq(halfling.dodge, human.dodge + 0.05, 1e-9)
@@ -61,11 +61,11 @@ func test_max_hp_buff_gives_and_takes_hp_fairly() -> void:
 	var h := _fighter()
 	h.own.add(Effect.new(Effect.Stat.MAX_HP, Effect.Op.ADD, 50, Effect.Kind.ABILITY, "x", 5.0))
 	h.refresh()
-	assert_eq(h.hp, 190.0)
+	assert_eq(h.hp, 192.0)
 	h.hp = 20.0
 	h.own.tick(5.0)
 	h.refresh()
-	assert_eq([h.hp, h.max_hp], [20.0, 140])
+	assert_eq([h.hp, h.max_hp], [20.0, 142])
 
 func test_an_aura_is_stored_once_and_reaches_everyone() -> void:
 	var aura := EffectPool.new()
@@ -124,3 +124,18 @@ func test_constant_buffs_on_40_heroes_stay_within_budget() -> void:
 	times.sort()
 	gut.p("40 heroes, 3 new buffs each per step: %.2f ms per step" % times[100])
 	assert_lt(times[100], 8.0, "a step is 50 ms; heroes' stats may take 8 at most, even on a slow machine")
+
+func test_dire_wolves_gain_and_lose_their_pack_bonus() -> void:
+	var raid := Raid.new(data, Town.new(32), [] as Array[Hero], SimRng.new(1), 2)
+	raid.start(1, "North")
+	for r in raid.raiders:
+		r.kind = "dire_wolf"
+	raid.arm()
+	raid.step(0.05)
+	var wolf := raid.raiders[0]
+	assert_eq(wolf.atk, float(roundi(wolf.base_atk * 1.2)))
+	for r in raid.raiders.slice(1):
+		r.hp = 0.0
+	raid.step(0.05)
+	raid.step(0.05)
+	assert_eq(wolf.atk, wolf.base_atk)

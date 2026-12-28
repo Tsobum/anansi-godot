@@ -23,6 +23,10 @@ var units := 1: ## the hero included
 	set(v):
 		units = v
 		touch()
+var cycle := 1: ## the campaign's cycle: squads grow with it
+	set(v):
+		cycle = v
+		touch()
 var job := ""
 var hire_cost := 0
 var hp := 0.0
@@ -50,6 +54,7 @@ var xp_rate := 1.0
 var x := 0.0
 var y := 0.0
 var ability_cd := 0.0
+var revive_ticks := 0 ## game ticks until this Cleric can revive again in a raid
 var cc := ""
 var cc_time := 0.0
 var poison_ward := 0.0
@@ -181,7 +186,8 @@ func _recount() -> void:
 	# HP: class and CON at every level, CON compounding, gear, effects
 	var rolled := _round(float(_c.base_hp) * con) + (level - 1) * _round(float(_c.hp_per_level) * con)
 	var compound := _round(base_hp * (_compound(Effect.Stat.CON) - 1.0))
-	var new_max := maxi(1, _round(_final(Effect.Stat.MAX_HP, rolled + compound + gear_hp)))
+	var unit_hp := _round(_t("UNIT_HP_PER_CYCLE") * minf(cycle, _t("UNIT_CMD_CYCLE_CAP")) * units)
+	var new_max := maxi(1, _round(_final(Effect.Stat.MAX_HP, rolled + compound + gear_hp + unit_hp)))
 	if max_hp > 0:
 		hp = hp + new_max - max_hp if new_max > max_hp and status != Status.SLEEPING else minf(hp, new_max)
 	max_hp = new_max
@@ -208,7 +214,15 @@ func _recount() -> void:
 	move_speed = maxf(0.0, _final(Effect.Stat.MOVE_SPEED, 1.0))
 	attack_range = _final(Effect.Stat.RANGE, float(_c.attack_range_px))
 	xp_rate = _final(Effect.Stat.XP, 1.0)
-	command = command_in_cycle(1)
+	command = command_in_cycle(cycle)
+
+## Back on their feet with at least the owner's minimum share of HP.
+func revive(share: float) -> void:
+	status = Status.ACTIVE
+	refresh()
+	hp = _round(max_hp * maxf(share, _t("REVIVE_MIN_HP")))
+	cc = ""
+	cc_time = 0.0
 
 ## Units this hero can lead (Public Bath and Keep bonuses come with the economy).
 func command_in_cycle(cycle: int) -> int:

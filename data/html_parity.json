@@ -108,7 +108,11 @@
   "RAIDER_MELEE_PX": 34,
   "HERO_COMBAT_SHARE": 0.42,
   "XP_RATE": 0.55,
-  "XP_PER_LEVEL": 75
+  "XP_PER_LEVEL": 75,
+  "TAUNT_SEC": 4,
+  "TAUNT_MAX_DIST": 200,
+  "REVIVE_MIN_HP": 0.7,
+  "UNIT_HP_PER_CYCLE": 1.5
  },
  "raiders": {
   "raider": {
@@ -270,5 +274,6 @@
   "breach_x1_5": [
    "half_giant"
   ]
- }
+ },
+ "_version": "HTML v0.14.j"
 }

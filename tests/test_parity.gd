@@ -62,6 +62,7 @@ func _raid(r: Dictionary) -> Raid:
 		heroes.append(_hero(h))
 	var raid := Raid.new(data, town, heroes, SimRng.new(int(r.rng)), int(r.rank))
 	raid.monolith = r.monolith
+	raid.html_pack_bug = true
 	for t: Array in r.trees:
 		raid.trees.append(Vector2(t[0], t[1]))
 	raid.start(int(r.wave), r.dir)
