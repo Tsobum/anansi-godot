@@ -45,7 +45,7 @@ var bosses_beaten := 0
 var boss_slot := 0 ## 0-6: which of the cycle's bosses comes after the wave
 var boss: Raider
 var boss_came := false
-var roster: Array[Dictionary] = [] ## the wave as it arrived (Mind Dark Resurrected calls it again)
+var roster: Array[Dictionary] = [] ## the wave as it arrived (Dark Lich Resurrected calls it again)
 var used := {} ## once-per-raid moves already spent
 var avatar_done := false
 var contract := 0.0 ## the boss loses a share of its HP per second

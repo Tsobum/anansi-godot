@@ -69,7 +69,7 @@ static func tick(raid: Raid, b: Raider, dt: float) -> void:
 		"gored":
 			if b.second_cd <= 0.0:
 				_lullaby(raid, b, up)
-		"mind_dark_r":
+		"dark_lich_r":
 			_dead_march(raid, b)
 
 static func first_second_cd(raid: Raid, id: String) -> float:

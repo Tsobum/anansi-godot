@@ -9,7 +9,7 @@ static func lineup(data: MasterData, cycle: int) -> Array:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.slot) < int(b.slot))
 	return out
 
-## slot 0-6. Cycles 1-3 have their own bosses; after that random ones, with Mind Dark or Artur last. Cycle 10 ends with a tougher Elder.
+## slot 0-6. Cycles 1-3 have their own bosses; after that random ones, with Dark Lich or Artur last. Cycle 10 ends with a tougher Elder.
 static func pick(data: MasterData, rng: SimRng, cycle: int, slot: int) -> Dictionary:
 	if cycle <= 3:
 		return lineup(data, cycle)[slot]

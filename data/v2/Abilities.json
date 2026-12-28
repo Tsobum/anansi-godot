@@ -1317,7 +1317,7 @@
   "id": "ab_boss_mdr_waves",
   "name": "Endless Legion",
   "owner_type": "boss",
-  "owner_id": "mind_dark_r",
+  "owner_id": "dark_lich_r",
   "in_game": true,
   "trigger": "hp_threshold",
   "effect": "summon_waves",
