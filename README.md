@@ -17,12 +17,12 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `game/ui/` `hud.gd` is the frame (upright phone or wide screen), `pages.gd` the panels, `look.gd` the theme, `wheel_disc.gd` the wheel.
 - The map is 80x80, the strongholds in its corners; 32x32 is known in cycle 1 and the fog moves back 3 tiles a side in cycles 2 and 3 (`Campaign.known_tiles`). Raids come out of the fog.
 - `tests/test_play.gd` plays the screen without a display. `tools/shots.sh <folder> [names]` takes screenshots.
-- Not in yet: saving, sound, nights, art by an artist.
+- Not in yet: music, nights, art by an artist.
 
 ## G2 rules
 - **Done:** heroes, gear numbers, the effect system, whole raids (wave, then boss), all 21 bosses, all classes and fighting buildings; and the game around them: gold and food, building and upgrading, the Tavern, jobs, training, workshops, quests, strongholds, loot, ranks, subclass and path picks, cycles.
 - `sim/campaign.gd` is one game: `Campaign.new_game(data, seed)`, then `frame(dt)` and orders such as `build`, `upgrade`, `hire`, `assign`, `quests.send`. It keeps one `Raid` (`sim/raid.gd`) as its battlefield.
-- The wheel's rules are in `sim/wheel.gd`. Still open: saving, building levels between 1, 4 and 7. Cycle 10's last boss still fights like a Frost Giant.
+- The wheel's rules are in `sim/wheel.gd`. Still open: building levels between 1, 4 and 7. Cycle 10's last boss still fights like a Frost Giant.
 - **Same as the HTML game (v0.14.k):** `tests/test_parity.gd` compares 280 heroes, 41 raids and 59 boss fights step by step; `tests/test_campaign.gd` replays 12 whole recorded games order by order. Record again with `tools/make_combat_fixture.js` and `tools/make_campaign_fixture.js`.
 - **Numbers** come from `data/v2`. `data/html_parity.json` holds what the sheet has no place for (the raid recipe, prices of quest items) and the few values that still differ from the HTML game.
 - **Effects** (`sim/effect.gd`): races, classes, jobs, gear, abilities and buildings all add bonuses the same way, written as data: `DEX+2; dodge+5%; damage+10%; immune:sleep`. Same kind adds, different kinds multiply. A recast refreshes and never stacks with itself. Race bonuses can't lift a new hero above the score cap.
