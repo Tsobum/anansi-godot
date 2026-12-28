@@ -1,0 +1,51 @@
+---
+name: godot-rules
+description: Work on the rules of the Godot build of Anansi (sim/, tests/, data/) - heroes, stats, races, jobs, buffs, gear, raids, bosses, class abilities, economy - and keep it identical to the HTML game. Use it for any change in sim/, a failing parity test, porting an HTML rule, adding a race/class/boss/ability, syncing data, or measuring speed.
+---
+
+# Godot rules
+
+## Commands
+
+```bash
+tools/test.sh                          # everything, about 30 s (fetches GUT the first time)
+tools/test.sh -gselect=test_effects    # one file
+godot --headless -s tools/raid_speed.gd   # cost of a step
+tools/shots.sh <folder>                # screenshots of the test scene (needs xvfb)
+tools/sync_data.sh                     # data/v2 from the ../anansi repo
+```
+
+Cloud sessions start without Godot: the steps in `.github/workflows/ci.yml` download it from GitHub releases (godotengine.org is blocked). Put a `timeout` in front of your own debug scripts: after a script error a SceneTree script keeps running forever.
+
+## Where things are
+
+| Change | File |
+|---|---|
+| Stats, levels, gear on a hero | `sim/hero.gd` (`_recount`), `sim/item.gd` |
+| Bonuses of any kind | `sim/effect.gd`, `sim/effect_pool.gd`, `sim/stat_holder.gd` |
+| A step of a raid, damage, healing, shooting buildings | `sim/raid.gd` |
+| Boss choice and strength / boss moves | `sim/boss_book.gd` / `sim/boss_kits.gd` |
+| Subclass and path class moves | `sim/path_kits.gd` |
+| Pathing, breaching | `sim/flow_field.gd`, `sim/enemy_paths.gd`, `sim/town.gd` |
+
+`sim/stress_*.gd` and `game/spike*` are the throwaway speed test.
+
+## Bonuses are data
+
+A race, job, buff or item bonus is text: `DEX+2; dodge+5%; damage+10%; immune:sleep`. Same kind adds, different kinds multiply; a recast refreshes and never stacks with itself. Stats are recounted once per step at most, only after a change. So add a line of data, not a special case. Races are read from `data/v2/Races.json` as soon as it exists; Jobs and Classes may have an `effects` column. Names are listed in `Effect.NAMES`.
+
+## Same as the HTML game
+
+`tests/test_parity.gd` replays fights recorded from the real HTML game and compares positions, HP and the number of dice rolls every few seconds. Until the port is finished, a mismatch is a bug here, not a tolerance to widen.
+
+- **HTML rules changed?** `NODE_PATH=<playwright> node tools/make_combat_fixture.js ../anansi/dist/index.html`, run the tests, port what differs. `git log -p` on the HTML `src/` shows what changed.
+- **Finding a mismatch:** the test names the first second that differs. Print the same quantity per step on both sides (HP, then attack, then single hits) and look at the first step where they part. Guessing from the final result takes far longer.
+- **Usual causes:** order of dice rolls (some HTML draws are only for ids and animation; they are marked), `Vector2` and `Packed*32Array` being 32-bit (use plain floats), an unstable sort (use `Raid.ranked`), a timer that ticks one step early, a stat read before `refresh()`.
+- `html_atk_bug` in `raid.gd` copies a known HTML bug for the comparison only. Leave it off in the game.
+- A new rule that the HTML game doesn't have gets its own test, not a parity test.
+
+## Traps
+
+- A MultiMesh without `use_colors` draws vertex colours black in this renderer.
+- Setting a hero field that stats depend on needs `touch()`; `level`, `units` and `cycle` do it themselves.
+- Iterating `raiders` while bosses append to it is intended: newcomers act in the same step, as in the HTML game.
