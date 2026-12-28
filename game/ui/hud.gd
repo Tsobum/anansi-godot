@@ -401,6 +401,8 @@ func _show_strip(c: Campaign) -> void:
 	_raid_bar.visible = fight
 	_monolith.visible = fight
 	var text := "Paused. " if play.paused else ""
+	if play.testing:
+		text = "Test town: %d pictures per second. " % Engine.get_frames_per_second() + text
 	if fight:
 		var f := c.field
 		_heal.text = " Heal All (%d)" % c.potions

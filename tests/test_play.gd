@@ -249,3 +249,24 @@ func test_the_town_is_saved_and_comes_back() -> void:
 	again.campaign.over = true
 	again.save()
 	assert_false(FileAccess.file_exists("user://test_town.json"), "a lost town is not loaded again")
+
+func test_finished_models_and_the_test_town() -> void:
+	var c: Campaign = play.campaign
+	c.gold = 4321
+	play.save()
+	play.test_town(40)
+	assert_true(play.testing)
+	assert_gt(play.campaign.town.living().filter(func(b: Town.Building) -> bool: return b.id == "public_bath" and b.tier() == 3).size(), 10)
+	var near := BuildingModels.mesh("public_bath", 3, Vector2i(2, 2))
+	assert_true(BuildingArt.is_art(near))
+	assert_lte(near.get_aabb().size.x, 2.0, "it stays on its plot")
+	assert_false(BuildingArt.is_art(BuildingModels.mesh("public_bath", 1, Vector2i(2, 2))))
+	play.view.refresh()
+	for d: Array in [[10.0, near], [40.0, near.get_meta("mid")]]:
+		play.rig.zoom_to(d[0], true)
+		play.view._process(0.0)
+		assert_eq(play.view._art[near].mesh, d[1])
+	play.order("order_nobody_knows")
+	play.leave_test_town()
+	assert_false(play.testing)
+	assert_eq(play.campaign.gold, 4321, "the own town is back")

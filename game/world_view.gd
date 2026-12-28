@@ -178,7 +178,7 @@ func _batch(mesh: Mesh, n: int) -> MultiMesh:
 		mm.set_instance_color(i, Color.WHITE)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = _mat
+	node.material_override = null if BuildingArt.is_art(mesh) else _mat
 	add_child(node)
 	return mm
 

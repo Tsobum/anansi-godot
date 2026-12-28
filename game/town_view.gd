@@ -17,6 +17,7 @@ var _lanes := PackedInt32Array()
 var _camps: Array[Node3D] = []
 var _route: MultiMeshInstance3D
 var _signs: Array[Label3D] = []
+var _art := {} ## finished model -> its MultiMesh
 var _ghost := MeshInstance3D.new()
 var _ghost_tiles := MeshInstance3D.new()
 
@@ -69,6 +70,7 @@ func refresh() -> void:
 func _process(_delta: float) -> void:
 	if campaign == null:
 		return
+	_choose_detail()
 	bars.begin()
 	for b in _town.buildings:
 		if not b.alive:
@@ -81,6 +83,18 @@ func _process(_delta: float) -> void:
 		elif b.durability < b.max_durability * 0.98:
 			bars.add(Vector3(c.x, ground(c) + high, c.y), b.durability / b.max_durability, Color(0.95, 0.45, 0.20), 1.1)
 	bars.done()
+
+## Finished models have a near and a lighter version; the camera's distance decides.
+func _choose_detail() -> void:
+	var cam := get_viewport().get_camera_3d() as CameraRig
+	if cam == null:
+		return
+	var close := cam.distance < BuildingArt.NEAR
+	for near: ArrayMesh in _art:
+		var want: ArrayMesh = near if close else near.get_meta("mid")
+		var mm: MultiMesh = _art[near]
+		if mm.mesh != want:
+			mm.mesh = want
 
 func _lay_lanes() -> void:
 	_lanes.resize(_town.n * _town.n)
@@ -111,6 +125,7 @@ func _place_everything() -> void:
 	for node in _batches:
 		node.queue_free()
 	_batches.clear()
+	_art.clear()
 	var groups := {} ## mesh -> [[transform, tint]]
 	var put := func(mesh: Mesh, at: Vector2, tint: Color, turn := 0.0, size := 1.0) -> void:
 		if not groups.has(mesh):
@@ -138,6 +153,8 @@ func _place_everything() -> void:
 	for mesh: Mesh in groups:
 		var list: Array = groups[mesh]
 		var mm := _batch(mesh, list.size())
+		if BuildingArt.is_art(mesh):
+			_art[mesh] = mm
 		for i in list.size():
 			mm.set_instance_transform(i, list[i][0])
 			mm.set_instance_custom_data(i, list[i][1])

@@ -596,7 +596,11 @@ func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: two fingers, right mouse button, or Q and E\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
 	box.add_child(Look.label("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], 17, Look.SPUN, true))
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
-	box.add_child(Look.button("Speed test", func() -> void: hud.play.get_tree().change_scene_to_file("res://game/spike.tscn")))
+	if hud.play.testing:
+		box.add_child(Look.button("Back to my town", func() -> void: hud.play.leave_test_town(), true))
+		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
+	else:
+		box.add_child(Look.button("See the new Public Bath in a test town", func() -> void: hud.play.test_town()))
 	box.add_child(Look.button("Sound: on" if hud.play.sfx.on else "Sound: off", func() -> void:
 		hud.play.sfx.on = not hud.play.sfx.on
 		hud.rebuild()))

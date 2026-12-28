@@ -37,6 +37,7 @@ var _numbers := 0.0
 var sfx := Sfx.new()
 var save_path := "user://town.json"
 var _saved_tick := -1
+var testing := false ## the test town: nothing is saved
 
 func _ready() -> void:
 	rig.fov = 38.0
@@ -58,7 +59,39 @@ func _ready() -> void:
 	else:
 		new_game()
 
+## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
+func test_town(baths := 1) -> void:
+	save()
+	testing = true
+	_show(Campaign.new_game(data, 7, SIZE), 7)
+	_sample_town("town")
+	var c := campaign
+	var rng := SimRng.new(9)
+	var size := c.footprint("public_bath")
+	for i in 6000:
+		if c.town.living().filter(func(b: Town.Building) -> bool: return b.id == "public_bath").size() >= baths:
+			break
+		var t := Vector2i(rng.range_i(24, 54), rng.range_i(24, 54))
+		if c.why_not("public_bath", t) == "":
+			c.chop(Rect2i(t, size))
+			c._place("public_bath", t).built = true
+	for b in c.town.living():
+		if b.id == "public_bath":
+			b.level = 7
+			if rig.focus.x == SIZE * 0.5:
+				rig.focus = Vector3(b.centre().x, view.ground(b.centre()), b.centre().y)
+	c.town.changed()
+	rig.zoom_to(12.0 if baths == 1 else 34.0, true)
+	hud.show_numbers()
+	hud.toast("Test town. Menu: back to your own town.", Look.SPUN)
+
+func leave_test_town() -> void:
+	testing = false
+	if not _load():
+		new_game()
+
 func new_game() -> void:
+	testing = false
 	_begin(randi() & 0x7FFFFFFF)
 	hud.banner("Welcome to the Ventura", "Raiders are on their way to your Monolith. Build a Plot for food, hire a hero at the Tavern and send a party on a quest. Tap anything on the map to see what it does.", 20.0)
 
@@ -94,7 +127,7 @@ func _show(c: Campaign, seed_value: int) -> void:
 
 ## Between raids, once a tick and after every order.
 func save() -> void:
-	if save_path == "" or campaign.in_raid():
+	if save_path == "" or testing or campaign.in_raid():
 		return
 	if campaign.over:
 		DirAccess.remove_absolute(save_path)
@@ -553,7 +586,7 @@ func model_picture(id: String) -> Texture2D:
 	mm.set_instance_custom_data(0, BuildingModels.roof(id, data.row("Buildings", id).category))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = view._mat
+	node.material_override = null if BuildingArt.is_art(mm.mesh) else view._mat
 	port.add_child(node)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-48, 20, 0)

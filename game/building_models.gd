@@ -1,7 +1,8 @@
 class_name BuildingModels
 extends RefCounted
 ## One simple 3D model per building, made from boxes, roofs and cones. It grows with its tier (1, 2, 3): same building,
-## more of it. To be replaced by an artist's models later; everything else only asks for mesh(id, tier, footprint).
+## more of it. Finished models (BuildingArt) replace
+## them one by one; everything else only asks for mesh(id, tier, footprint).
 
 const WOOD := Color(0.42, 0.29, 0.18)
 const PLASTER := Color(0.80, 0.72, 0.57)
@@ -23,6 +24,9 @@ const ROOF := {
 static var _made := {}
 
 static func mesh(id: String, tier: int, size: Vector2i) -> ArrayMesh:
+	var art := BuildingArt.mesh(id, tier)
+	if art != null:
+		return art
 	var key := "%s%d_%dx%d" % [id, tier, size.x, size.y]
 	if not _made.has(key):
 		var m := BuildingModels.new()
