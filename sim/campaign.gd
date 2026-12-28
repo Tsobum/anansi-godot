@@ -658,6 +658,13 @@ func score() -> int:
 func ranks() -> Array:
 	return data.rows("Progression").filter(func(r: Dictionary) -> bool: return r.kind == "rank")
 
+## Baron to Emperor in cycle 1, then one title per cycle. short: for places with little room.
+func title(short := false) -> String:
+	if cycle <= 1:
+		return ranks()[rank].name
+	var all: Array = data.tuning("CYCLE_TITLES")
+	return all[mini(cycle - 2, all.size() - 1)][int(short)]
+
 func _check_rank() -> void:
 	var all := ranks()
 	var s := score()

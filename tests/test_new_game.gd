@@ -113,3 +113,17 @@ func test_hungry_towns_hire_nobody() -> void:
 	assert_true(c.hire(c.tavern[0]))
 	assert_eq(c.gold, 5000 - price)
 	assert_eq(c.heroes.size(), 3)
+
+func test_titles() -> void:
+	var c := Campaign.new_game(data, 11)
+	assert_eq(c.title(), "Baron")
+	c.rank = 8
+	assert_eq(c.title(), "Emperor")
+	var seen: Array[String] = []
+	for n in range(2, 12):
+		c.cycle = n
+		seen.append(c.title())
+	assert_eq(seen[0], "Seer Emperor")
+	assert_eq(seen.slice(6), ["Archmagi Emperor", "Alderman", "Councillor", "Councillor"] as Array[String])
+	c.cycle = 8
+	assert_eq(c.title(true), "Amagi E")

@@ -37,7 +37,7 @@
   "min_rank": 0,
   "ai_int": 9,
   "traits": "nimble_swarm;chaotic_summon",
-  "notes": "Fast swarm raider. When summoned by Goblin Champion, NEVER targets center/Monolith—chaotically attacks nearby heroes or buildings."
+  "notes": "Fast swarm raider. When summoned by Goblin King, NEVER targets center/Monolith—chaotically attacks nearby heroes or buildings."
  },
  {
   "id": "giant_ant",

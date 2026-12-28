@@ -382,7 +382,7 @@
   "params": "knockback_px=0; slow_pct=0; minion_power=1; minion_hp=95; minion_hp_per_rank=25; minion_atk=14; minion_atk_per_rank=3; minion_armor=5; minion_speed=48",
   "min_int": 5,
   "priority": 70,
-  "notes": "Goblin Champion opening/pressure summon: calls 2-10 Goblins (Monsters.goblin) that never target the center/Monolith."
+  "notes": "Goblin King opening/pressure summon: calls 2-10 Goblins (Monsters.goblin) that never target the center/Monolith."
  },
  {
   "id": "ab_boss_sweeping_cleave",

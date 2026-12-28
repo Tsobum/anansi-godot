@@ -893,5 +893,48 @@
   "group": "Heroes: class and subclass abilities",
   "unit": "fraction",
   "note": "Druid: Protection from Elements, damage taken"
+ },
+ {
+  "key": "CYCLE_TITLES",
+  "value": [
+   [
+    "Seer Emperor",
+    "Seer E"
+   ],
+   [
+    "Magi Emperor",
+    "Magi"
+   ],
+   [
+    "Sorceror Emperor",
+    "Sorc E"
+   ],
+   [
+    "Enchanter Emperor",
+    "Enchant E"
+   ],
+   [
+    "Warlock Emperor",
+    "Warlock E"
+   ],
+   [
+    "Wizard Emperor",
+    "Wizard E"
+   ],
+   [
+    "Archmagi Emperor",
+    "Amagi E"
+   ],
+   [
+    "Alderman",
+    "Alderman"
+   ],
+   [
+    "Councillor",
+    "Councillor"
+   ]
+  ],
+  "group": "Progression and timers",
+  "note": "owner 2026-12-28: rank titles of cycles 2-10 as [long, short]; cycle 10's stays from there on"
  }
 ]
