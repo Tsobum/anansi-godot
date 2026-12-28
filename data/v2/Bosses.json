@@ -109,7 +109,7 @@
  },
  {
   "id": "lich",
-  "name": "Mind Dark",
+  "name": "Dark Lich",
   "cycle": 1,
   "slot": 7,
   "base_hp": 6600,
@@ -348,8 +348,8 @@
   "design_notes": "Freeze 5.5 s +50% of base per cast (resets on death), capped at 15 s; heroes already frozen are immune (no stacking)."
  },
  {
-  "id": "mind_dark_r",
-  "name": "Mind Dark Resurrected",
+  "id": "dark_lich_r",
+  "name": "Dark Lich Resurrected",
   "cycle": 3,
   "slot": 7,
   "base_template": "lich",
@@ -362,7 +362,7 @@
   "shout": "Death was only a pause.",
   "tests_player_on": "Everything",
   "card_text": "Calls raider waves as he weakens!",
-  "design_notes": "As Mind Dark + a raider wave at 70%, 50% and 20% HP, each 25% of the raid's size (owner 2026-12-22: reduced, was 50%)."
+  "design_notes": "As Dark Lich + a raider wave at 70%, 50% and 20% HP, each 25% of the raid's size (owner 2026-12-22: reduced, was 50%)."
  },
  {
   "id": "tarasque",
