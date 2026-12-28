@@ -8,7 +8,7 @@ const PRIZES := {"gold": ["Gold", "Gold for the treasury."], "food": ["Food", "F
 	"tree": ["Wild Tree", "A Wild Tree grows. A Forester's Camp can claim it."], "repair": ["Repair all", "Every building is restored to full strength."], "quests": ["Finish quests", "Every ongoing quest succeeds at once."],
 	"potions": ["Alchemist Surplus", "Healing Potions: each one heals all heroes in a raid."], "godspeed": ["Godspeed", "All ongoing quests are at once half their length closer to done."], "masonry": ["Masonry Surplus", "A random building of tier 1 or 2 is upgraded for free, at once."],
 	"satos": ["Satos Blessings", "Your heroes start the next raid stronger, for one minute."], "beer": ["Beer Festival", "A new Tavern line-up with at least one of the special classes you have chosen."],
-	"sanctuary": ["Sanctuary", "One more Sanctuary charge: it banishes a raid."], "mine": ["Extra Mine", "Jackpot: a new Rock Node appears, so you can build one more Mine."]}
+	"sanctuary": ["Sanctuary", "One more Sanctuary charge: safety for one raid."], "mine": ["Extra Mine", "Jackpot: a new Rock Node appears, so you can build one more Mine."]}
 
 var hud: Hud
 var c: Campaign:

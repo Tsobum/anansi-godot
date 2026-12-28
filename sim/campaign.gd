@@ -691,7 +691,7 @@ func _plan_raid() -> void:
 	scouted = scouted_next
 	scouted_next = false
 
-## Banishes the raid: no reward, and it doesn't count as survived.
+## Safety for one raid: it ends immediately without a reward, doesn't count as survived, and the next raid's timer starts.
 func sanctuary() -> bool:
 	if not in_raid() or charges <= 0:
 		return false
