@@ -2,6 +2,7 @@ class_name Look
 extends RefCounted
 ## The game's dress: dark bark, a thin gold thread, Alegreya. One theme for every screen, and small helpers to build them.
 
+const LETTERS := 1.18 ## owner: the letters were too small; one place to size them all
 const NIGHT := Color("15120e")
 const BARK := Color("201a14")
 const LOOM := Color("2a2219")
@@ -19,7 +20,7 @@ static func theme() -> Theme:
 		return _theme
 	var t := Theme.new()
 	t.default_font = preload("res://assets/fonts/sans400.woff2")
-	t.default_font_size = 16
+	t.default_font_size = 19
 	t.set_color("font_color", "Label", TEXT)
 	for type: String in ["Button", "CheckBox"]:
 		t.set_font("font", type, preload("res://assets/fonts/sans700.woff2"))
@@ -62,7 +63,7 @@ static func gold_button(b: Button) -> Button:
 static func label(text: String, size := 16, col := TEXT, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", roundi(size * LETTERS))
 	l.add_theme_color_override("font_color", col)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -131,6 +132,15 @@ static func entry(pic: TextureRect, head: String, sub: String, right: Array[Cont
 	for l in words.get_children():
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
+
+## For places with little room: 12,300 -> 12.3k
+static func brief(v: float) -> String:
+	return num(v) if absf(v) < 10000.0 else "%.1fk" % (v / 1000.0) if absf(v) < 1000000.0 else "%.1fM" % (v / 1000000.0)
+
+## "0:42", "3:05"
+static func time(seconds: float) -> String:
+	var s := maxi(0, ceili(seconds))
+	return "%d:%02d" % [s / 60, s % 60]
 
 static func num(v: float) -> String:
 	var s := str(absi(int(v)))

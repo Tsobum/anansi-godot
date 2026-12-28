@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, shadows_disabled;
-// Health and progress bars that face the camera. INSTANCE_CUSTOM: rgb = colour, a = how full
+// Health and progress bars that face the camera. INSTANCE_CUSTOM: rgb = colour, a = how full. The instance's x scale is the width.
 varying flat vec4 bar;
 
 void vertex() {
 	bar = INSTANCE_CUSTOM;
-	vec3 right = normalize(INV_VIEW_MATRIX[0].xyz), up = normalize(INV_VIEW_MATRIX[1].xyz);
-	VERTEX = right * VERTEX.x + up * VERTEX.y;
+	// turn first, then stretch along the screen: the other way round slants wide bars
+	float wide = length(MODEL_MATRIX[0].xyz);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * wide, INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 }
 
 void fragment() {

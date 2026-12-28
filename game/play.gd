@@ -3,7 +3,9 @@ extends Node3D
 ## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...]
 
 const STEP := 0.05
-const SIZE := 60
+const SIZE := 80
+const RAID_PACE := 0.6 ## raids are shown slower than they are reckoned, so the eye can follow; the rules stay the same
+const VIEW_YAW := 0.42 ## North nearly up, turned a little so buildings show two sides
 const SPEEDS: Array[int] = [1, 2, 4]
 const CLASS_TEXT := {
 	"paladin": "Fights up front and heals with a touch. Opens the Reliquary.", "red_wizard": "Throws a Frozen Orb, then a Fireball. Opens the Elemental Nexus.",
@@ -32,33 +34,43 @@ var _press := Vector2.INF
 var _dragged := false
 var _pictures := {}
 var _numbers := 0.0
+var sfx := Sfx.new()
+var save_path := "user://town.json"
+var _saved_tick := -1
 
 func _ready() -> void:
 	rig.fov = 38.0
 	rig.nearest = 9.0
 	rig.farthest = 62.0
 	add_child(rig)
+	add_child(sfx)
 	add_child(hud)
 	hud.setup(self)
-	_begin(randi() & 0x7FFFFFFF)
 	var args := {}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	if args.has("shot"):
+		save_path = ""
 		_take_shot(args)
+	elif _load():
+		hud.banner("Welcome back", "Your town is as you left it.", 5.0)
 	else:
-		hud.ask("Welcome to the Ventura", "Raiders are on their way to your Monolith. Build a farm for food, hire a hero at the Tavern and send a party on a quest.\n\nTap anything on the map to see what it does.", [["Begin", Callable()]])
+		new_game()
 
 func new_game() -> void:
 	_begin(randi() & 0x7FFFFFFF)
+	hud.banner("Welcome to the Ventura", "Raiders are on their way to your Monolith. Build a Plot for food, hire a hero at the Tavern and send a party on a quest. Tap anything on the map to see what it does.", 20.0)
 
 func _begin(seed_value: int) -> void:
+	_show(Campaign.new_game(data, seed_value, SIZE), seed_value)
+
+func _show(c: Campaign, seed_value: int) -> void:
 	_seed = seed_value
 	for n: Node in [view, crowd]:
 		if n != null:
 			n.queue_free()
-	campaign = Campaign.new_game(data, seed_value, SIZE)
+	campaign = c
 	view = TownView.new()
 	add_child(view)
 	view.show_campaign(campaign, seed_value)
@@ -67,32 +79,68 @@ func _begin(seed_value: int) -> void:
 	crowd.setup(campaign, view)
 	rig.limit = SIZE
 	rig.focus = Vector3(SIZE * 0.5, 0, SIZE * 0.5 + 1.0)
-	rig.zoom_to(26.0, true)
+	rig.yaw = VIEW_YAW
+	rig.zoom_to(24.0, true)
 	paused = false
 	_acc = 0.0
 	_follow = null
 	_routes = false
+	_saved_tick = c.ticks
 	hud.close()
 	hud.show_numbers()
+	hud.update_badges()
+
+# ---------- saving ----------
+
+## Between raids, once a tick and after every order.
+func save() -> void:
+	if save_path == "" or campaign.in_raid():
+		return
+	if campaign.over:
+		DirAccess.remove_absolute(save_path)
+		return
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"seed": _seed, "town": SaveGame.pack(campaign)}, "", false, true))
+
+func _load() -> bool:
+	if save_path == "" or not FileAccess.file_exists(save_path):
+		return false
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not d is Dictionary or not d.has("town"):
+		return false
+	var c := SaveGame.unpack(data, d.town)
+	if c == null or c.over or c.town.n != SIZE:
+		return false
+	_show(c, int(d.seed))
+	if c.won: # it was closed before the choice was made
+		_cycle_won()
+	elif c.rank >= 5 and c.subclass == "":
+		_ask_path()
+	return true
 
 # ---------- time ----------
 
 func _process(delta: float) -> void:
 	if not paused and not hud.busy() and not campaign.over:
-		_acc = minf(_acc + delta * speed, 0.4) # never spiral after a hitch
+		_acc = minf(_acc + delta * speed * (RAID_PACE if campaign.in_raid() else 1.0), 0.4) # never spiral after a hitch
 		while _acc >= STEP:
 			_acc -= STEP
 			campaign.frame(STEP)
 			_field_events()
 			if campaign.events.size() > 0:
 				_town_events()
+		if campaign.ticks != _saved_tick and not campaign.in_raid():
+			_saved_tick = campaign.ticks
+			save()
 	view.refresh()
+	hud._compass.show_state(rig.yaw, campaign.lanes, campaign.next_lane if campaign.in_raid() or campaign.scouted else "")
 	crowd.yaw = rig.yaw
 	crowd.draw(delta if not paused and not hud.busy() else 0.0)
 	if _follow != null:
 		if _follow in campaign.heroes and _follow.status != Hero.Status.QUESTING:
 			var p := crowd.where(_follow)
-			rig.focus = rig.focus.lerp(Vector3(p.x, view.ground(p), p.y), 1.0 - exp(-6.0 * delta))
+			rig.go_to(Vector3(p.x, view.ground(p), p.y))
 		else:
 			_follow = null
 	view.set_clock(0.30 + 0.34 * fposmod((campaign.ticks + campaign.clock / 14.0) / 20.0, 1.0)) # a season is one long day; nights come with G4's art
@@ -132,6 +180,10 @@ func order(what: String, with: Variant = null) -> void:
 			if campaign.quests.send(with[0], with[1], with[2]):
 				hud.toast("The party has left: %s." % with[0].name)
 				hud.open("quests")
+		"chop":
+			campaign.chop(Rect2i(with, Vector2i.ONE))
+			hud.close()
+			hud.toast("The tree is down.")
 		"send_all":
 			var sent := 0
 			for q: Dictionary in campaign.quests.board.duplicate():
@@ -147,8 +199,10 @@ func after_order() -> void:
 	view.refresh()
 	hud.show_numbers()
 	hud.rebuild()
+	hud.update_badges()
 	if _routes:
 		view.show_routes(true)
+	save()
 
 # ---------- what happened ----------
 
@@ -178,36 +232,48 @@ func _town_events() -> void:
 			"blessed":
 				hud.toast("Satos Blessings: your heroes are stronger for one minute!", Look.SPUN)
 			"raid":
-				hud.toast("Raid %d comes from the %s!" % [e.wave, e.lane], Look.BAD)
+				hud.toast("Raid from the %s!" % e.lane, Look.BAD)
+				sfx.play("alarm")
+				view.mark_danger(e.lane)
 				boss_name = "The boss"
 			"raid_won":
 				hud.toast("Raid beaten: +%s gold.%s" % [Look.num(e.gold), _loot(e.loot)], Look.GOOD)
+				sfx.play("chime")
+				view.mark_danger("")
 			"sanctuary":
 				hud.toast("Sanctuary: the raid is over and the timer for the next one has started.", Look.SPUN)
+				view.mark_danger("")
 			"quest":
 				if e.won and Quests.is_stronghold(e.quest):
-					hud.ask("%s has fallen" % e.quest.name, "Your heroes razed the stronghold and bring home %s.%s" % [hud.pages.reward(e.quest), _loot(e.loot)], [["Well done", Callable()]])
+					hud.banner("%s has fallen" % e.quest.name, "Your heroes razed the stronghold and bring home %s.%s" % [hud.pages.reward(e.quest), _loot(e.loot)])
+					sfx.play("chime")
 				elif e.won:
 					hud.toast("Quest done: %s. +%s gold.%s" % [e.quest.name, Look.num(e.quest.reward_gold), _loot(e.loot)], Look.GOOD)
 				else:
 					hud.toast("Quest failed: %s. The party is back, wounded." % e.quest.name, Look.BAD)
 			"weatherman":
-				hud.ask("The Weatherman steps in", "As your tower falls, a storm sweeps the raiders away and mends your town to half its strength. This happens only once.", [["Thank the sky", Callable()]])
+				hud.banner("The Weatherman steps in", "As your tower falls, a storm sweeps the raiders away and mends your town to half its strength. This happens only once.")
+				view.mark_danger("")
 			"rank":
 				var text := "Your town has made you %s.\n\n+%s gold and +%s food." % [e.rank.name, Look.num(e.rank.reward_gold), Look.num(e.rank.reward_food)]
 				if e.hero != null:
 					text += "\n%s, a %s, joins you for free." % [e.hero.name, Pages.class_label(e.hero)]
 				if int(e.rank.order) == 3:
 					text += "\n\nFrom now on, raids end with a boss."
-				hud.ask("You are now %s" % e.rank.name, text, [["Onward", Callable()]])
+				hud.banner("You are now %s" % e.rank.name, text)
+				sfx.play("chime")
 				if e.pick_subclass:
-					_ask_class("Choose your path", "This choice stays for the whole game. A free hero of this class joins you.", ["paladin", "red_wizard", "astrologer"], func(id: String) -> void: campaign.choose_subclass(id))
+					_ask_path()
 			"cycle_won":
 				_cycle_won()
 			"game_over":
 				hud.ask("The Monolith has fallen", "You survived %d raids and reached the rank of %s." % [campaign.raids_survived, campaign.title()], [["Start a new game", func() -> void: new_game()]])
-	if redraw and hud.page != "":
+	if redraw:
 		hud.rebuild()
+		hud.update_badges()
+
+func _ask_path() -> void:
+	_ask_class("Choose your path", "This choice stays for the whole game. A free hero of this class joins you.", ["paladin", "red_wizard", "astrologer"], func(id: String) -> void: campaign.choose_subclass(id))
 
 func _ask_class(head: String, text: String, ids: Array[String], act: Callable) -> void:
 	var choices: Array[Array] = []
@@ -285,7 +351,7 @@ func show_hero(h: Hero) -> void:
 	hud.open("hero", h)
 	if h.status != Hero.Status.QUESTING:
 		var p := crowd.where(h)
-		rig.focus = Vector3(p.x, 0, p.y)
+		rig.go_to(Vector3(p.x, 0, p.y))
 
 func follow(h: Hero) -> void:
 	_follow = h
@@ -315,7 +381,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			_dragged = false
 		elif _press != Vector2.INF:
 			_press = Vector2.INF
-			if not _dragged:
+			if not _dragged and not rig.gesture:
 				_tap(e.position, e.device == InputEvent.DEVICE_ID_EMULATION)
 	elif e is InputEventMouseMotion:
 		if _press != Vector2.INF and e.position.distance_to(_press) > 10.0:
@@ -355,7 +421,9 @@ func _tap(at: Vector2, finger: bool) -> void:
 		show_hero(h)
 		return
 	var tile := Vector2i(p.floor())
-	var b := campaign.town.building_at(tile)
+	var b := view.building_on_ray(rig.project_ray_origin(at), rig.project_ray_normal(at))
+	if b == null:
+		b = campaign.town.building_at(tile)
 	if b != null:
 		hud.open("building", b)
 		return
@@ -363,6 +431,11 @@ func _tap(at: Vector2, finger: bool) -> void:
 		var camps := campaign.quests.strongholds()
 		if view.camp_at(i).distance_to(p) < 3.0 and int(camps[i].min_rank) <= campaign.rank and not camps[i].id in campaign.razed:
 			hud.open("quest", camps[i])
+			return
+	for around: Vector2 in [Vector2.ZERO, Vector2(0.5, 0.6), Vector2(-0.3, 0.6)]: # a tree is taller than its tile
+		var t := Vector2i((p + around).floor())
+		if campaign.trees_on(Rect2i(t, Vector2i.ONE)) > 0:
+			hud.open("wild", t)
 			return
 	if tile in campaign.rocks:
 		hud.toast("A Rock Node. Build a Mine here for gold.")
@@ -402,8 +475,8 @@ func _size() -> Vector2i:
 	return _moving.rect.size if _placing == "move" else campaign.footprint(_placing)
 
 func _aim(screen: Vector2) -> void:
-	var p := _ground_at(screen) - Vector2(_size() - Vector2i.ONE) * 0.5
-	var spot := Vector2i(p.floor())
+	var p := _ground_at(screen) - Vector2(_size()) * 0.5 # the finger holds the middle of the building
+	var spot := Vector2i(p.round())
 	if _placing != "move" and data.row("Buildings", _placing).placement == "rock_node":
 		for r in campaign.rocks:
 			if Vector2(r).distance_to(p) < 2.5:
@@ -431,7 +504,8 @@ func _show_spot() -> void:
 	var id := _moving.id if _placing == "move" else _placing
 	view.show_ghost(id, _spot, _size(), why == "")
 	var name_: String = data.row("Buildings", id).name_l1
-	hud.show_placing("%s. %s" % [name_, WHY[why] if why != "" else "Tap the map to choose a place."], "Move here" if _placing == "move" else "Build here", why == "")
+	var fells := campaign.trees_on(Rect2i(_spot, _size()))
+	hud.show_placing("%s. %s" % [name_, WHY[why] if why != "" else "Tap the map to choose a place." if fells == 0 else "%d %s will be cut down." % [fells, "tree" if fells == 1 else "trees"]], "Move here" if _placing == "move" else "Build here", why == "")
 
 func confirm_place() -> void:
 	if _placing == "" or _why() != "":
@@ -540,12 +614,13 @@ func _sample_town(scene: String) -> void:
 		var best := Vector2i(-1, -1)
 		var score := INF
 		for i in 500:
-			var t := Vector2i(rng.range_i(15, 43), rng.range_i(15, 43))
+			var t := Vector2i(rng.range_i(25, 53), rng.range_i(25, 53))
 			var s := Vector2(t).distance_to(mid) + rng.next() * 5.0
 			if s < score and c.why_not(id, t) == "" and c.town.can_place(Rect2i(t - Vector2i.ONE, c.footprint(id) + Vector2i(2, 2))) and view._lanes[t.y * SIZE + t.x] == 0:
 				score = s
 				best = t
 		if best.x >= 0:
+			c.chop(Rect2i(best, c.footprint(id)))
 			var b := c._place(id, best)
 			b.built = true
 			b.level = [1, 4, 7][rng.range_i(0, 2)]

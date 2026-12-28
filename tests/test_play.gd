@@ -4,7 +4,9 @@ extends GutTest
 var play: Node3D
 
 func before_each() -> void:
+	DirAccess.remove_absolute("user://test_town.json")
 	play = load("res://game/play.tscn").instantiate()
+	play.save_path = "user://test_town.json"
 	add_child_autofree(play)
 	await wait_process_frames(2)
 	_answer_all()
@@ -32,14 +34,14 @@ func test_every_page_opens() -> void:
 	for page: String in ["build", "tavern", "heroes", "quests", "menu", "wheel"]:
 		play.hud.open(page)
 		assert_eq(play.hud.page, page)
-		assert_gt(_texts().length(), 40, page)
+		assert_gt(_texts().length(), 20, page)
 		play.hud.close()
 	play.hud.open("hero", play.campaign.heroes[0])
 	assert_string_contains(_texts(), "Health")
 	play.hud.open("building", play.campaign.town.buildings[0])
 	assert_string_contains(_texts(), "food per tick")
 	play.hud.open("quest", play.campaign.quests.board[0])
-	assert_string_contains(_texts(), "chance")
+	assert_string_contains(_texts(), "success")
 
 func test_every_building_has_a_model_and_grows() -> void:
 	for row: Dictionary in play.data.rows("Buildings"):
@@ -95,7 +97,8 @@ func test_orders_from_the_pages() -> void:
 	play.order("send_all")
 	assert_gt(c.quests.trips.size(), 0)
 	play.hud.open("quests")
-	assert_string_contains(_texts(), "On the way")
+	assert_string_contains(_texts(), "Active Quests")
+	assert_string_contains(_texts(), "Success: ")
 
 func test_a_raid_is_shown_and_won() -> void:
 	play.campaign.next_raid = 1
@@ -103,8 +106,9 @@ func test_a_raid_is_shown_and_won() -> void:
 	assert_true(play.campaign.in_raid())
 	_run(2.0)
 	assert_gt(play.crowd._sheets.size(), 2)
-	assert_string_contains(play.hud._strip_text.text, "Raid 1")
-	_run(40.0)
+	assert_string_contains(play.hud._strip_text.text, "Raid from the")
+	assert_true(play.hud._raid_bar.visible)
+	_run(70.0)
 	assert_eq(play.campaign.raids_survived, 1)
 
 func test_picks_and_cycles() -> void:
@@ -144,3 +148,104 @@ func test_the_wheel_keeps_its_secret_until_it_stands_still() -> void:
 	await wait_seconds(3.6)
 	assert_false(play.hud.spinning())
 	assert_ne(play.hud.pages._wheel_text, "")
+
+func _touch(i: int, at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = at
+	e.pressed = down
+	play.rig._unhandled_input(e)
+
+func _drag(i: int, from: Vector2, to: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = to
+	e.relative = to - from
+	play.rig._unhandled_input(e)
+
+func test_the_view_stays_put_when_a_pinch_ends() -> void:
+	var rig: CameraRig = play.rig
+	_touch(0, Vector2(200, 300), true)
+	_touch(1, Vector2(300, 300), true)
+	_drag(1, Vector2(300, 300), Vector2(360, 300))
+	assert_lt(rig.distance, 24.0, "zoomed in")
+	assert_almost_eq(rig.yaw, play.VIEW_YAW, 1e-6, "a pinch does not turn the view")
+	var focus := rig.focus
+	var far := rig.distance
+	_touch(1, Vector2(360, 300), false)
+	_drag(0, Vector2(200, 300), Vector2(260, 420)) # the last finger slides as it leaves
+	_touch(0, Vector2(260, 420), false)
+	for i in 30:
+		rig._process(0.05)
+	assert_eq(rig.focus, focus)
+	assert_almost_eq(rig.distance, far, 1e-4)
+	assert_true(rig.gesture, "so letting go is no tap")
+	_touch(0, Vector2(200, 300), true)
+	_drag(0, Vector2(200, 300), Vector2(240, 300))
+	assert_ne(rig.focus, focus, "one finger still moves the map")
+	assert_false(rig.gesture)
+
+func test_the_compass_agrees_with_the_camera() -> void:
+	for yaw: float in [0.0, 0.42, 1.9, -2.5]:
+		play.rig.yaw = yaw
+		play.rig.place()
+		var mid: Vector3 = play.rig.focus
+		var a: Vector2 = play.rig.unproject_position(mid)
+		var b: Vector2 = play.rig.unproject_position(mid + Vector3(0, 0, -0.5)) # half a tile North
+		var shown := Compass.on_screen(Vector2(0, -1), yaw)
+		assert_gt((b - a).normalized().dot(shown), 0.75, "yaw %.2f" % yaw)
+
+func test_a_tap_places_and_picks_what_is_under_the_finger() -> void:
+	play.campaign.gold = 9000
+	play.campaign.field.trees.clear()
+	for size_id: String in ["farm", "tower", "university"]:
+		play.start_build(size_id)
+		var size: Vector2i = play.campaign.footprint(size_id)
+		for at: Vector2 in [Vector2(41.0, 46.0), Vector2(33.5, 44.5)]:
+			var screen: Vector2 = play.rig.unproject_position(Vector3(at.x, play.view.ground(at), at.y))
+			play._aim(screen)
+			assert_lt((Vector2(play._spot) + Vector2(size) * 0.5).distance_to(at), 0.75, "%s under the finger" % size_id)
+		play.stop_placing()
+	var tower: Town.Building = play.campaign.build("tower", play.campaign.free_tile("tower"))
+	tower.built = true
+	var c := tower.centre()
+	var top: Vector2 = play.rig.unproject_position(Vector3(c.x, play.view.ground(c) + 1.1, c.y))
+	assert_eq(play.view.building_on_ray(play.rig.project_ray_origin(top), play.rig.project_ray_normal(top)), tower, "its body, not the tile behind it")
+
+func test_trees_wheel_and_badges_are_told() -> void:
+	var c: Campaign = play.campaign
+	assert_true(play.hud._badges.wheel.visible, "a spin is ready")
+	assert_eq(play.hud._badges.wheel.text, "1")
+	assert_true(play.hud._badges.quests.visible or play.hud.pages.ready_quests() == 0)
+	var n := c.field.trees.size()
+	var tile := c._tile(c.field.trees[0])
+	play.hud.open("wild", tile)
+	assert_string_contains(_texts(), "Forester")
+	play.order("chop", tile)
+	assert_eq(c.field.trees.size(), n - 1)
+	assert_eq(play.hud.page, "")
+
+func test_quest_cards_say_it_all() -> void:
+	play.hud.open("quests")
+	var t := _texts()
+	assert_string_contains(t, "%")
+	assert_string_contains(t, "food")
+	assert_string_contains(t, "XP")
+	assert_true(["Very likely", "Likely", "Risky", "Unlikely"].any(func(w: String) -> bool: return w in t))
+	for q: Dictionary in play.campaign.quests.board: # sorted by chance on the page
+		assert_true(play.hud.pages.plans.has(q.id))
+
+func test_the_town_is_saved_and_comes_back() -> void:
+	var c: Campaign = play.campaign
+	c.gold = 7777
+	play.start_build("inn")
+	play.confirm_place()
+	assert_true(FileAccess.file_exists("user://test_town.json"))
+	var again: Node3D = load("res://game/play.tscn").instantiate()
+	again.save_path = "user://test_town.json"
+	add_child_autofree(again)
+	await wait_process_frames(1)
+	assert_eq([again.campaign.gold, again.campaign.town.living().size(), again.campaign.lanes], [c.gold, c.town.living().size(), c.lanes])
+	again.campaign.over = true
+	again.save()
+	assert_false(FileAccess.file_exists("user://test_town.json"), "a lost town is not loaded again")

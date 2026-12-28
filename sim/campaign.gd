@@ -6,6 +6,8 @@ extends RefCounted
 const FIRST_RAID := 14
 const RAID_EVERY := 14
 const OVERTIME := 180.0 ## a raid longer than this stops the economy until it ends
+const WILD_TREES := 12 ## fewer than the HTML game's 22: owner, trees block building sites and claimed ones feed the town
+const STROLL := 24.0 ## px per second
 const HOME := 16 ## tiles from the centre to the fog in cycle 1; the balance is made for this distance
 const LANES: Array[String] = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"]
 
@@ -21,6 +23,7 @@ var tavern: Array[Hero] = []
 var tavern_due: Array[int] = [] ## ticks until each empty place gets a visitor
 var rocks: Array[Vector2i] = []
 var lanes: Array[String] = [] ## roads the raids may come by
+var strolls := true ## heroes walk about town between raids; off in the comparison tests, where they stand still
 var sheet_rules := true ## loot and jobs by the sheet; false = as in the HTML game (comparison tests)
 var real_sizes := true ## footprints from the sheet; false = one tile each, as in the HTML game
 
@@ -55,6 +58,9 @@ var blessed := false ## Satos Blessings wait for the next raid
 var rocks_owed := 0 ## won Mine rocks that found no free tile yet
 var events: Array[Dictionary] = []
 
+var _walks := {} ## hero -> [where to, seconds to stand still]
+var _steps := SimRng.new(1) ## dice for strolling only, so it never changes what else happens
+
 var _tick_sec: float
 
 func _init(data_: MasterData, seed_value: int, size := 32) -> void:
@@ -85,10 +91,10 @@ static func new_game(data_: MasterData, seed_value: int, size := 32) -> Campaign
 		b.tutorial = true
 		b.free = true
 	var tries := 0
-	while c.field.trees.size() < 22 and tries < 400:
+	while c.field.trees.size() < WILD_TREES and tries < 400:
 		tries += 1
 		var t := Vector2i(c.rng.range_i(2, 29), c.rng.range_i(2, 29)) + o
-		if c.why_not("tree", t) == "" and not t in c.rocks and not c._on_lane(t):
+		if c.why_not("tree", t) == "" and c.trees_on(Rect2i(t, Vector2i.ONE)) == 0 and not t in c.rocks and not c._on_lane(t):
 			c.field.trees.append(c._middle(t))
 	for cls: String in ["fighter", "cleric"]:
 		c._join(HeroFactory.roll(data_, c.rng, cls, "human", true))
@@ -155,6 +161,8 @@ func frame(dt: float) -> void:
 			event("game_over")
 	else:
 		field.calm(dt)
+		if strolls:
+			_stroll(dt)
 
 func _construction(dt: float) -> void:
 	for b in town.buildings:
@@ -180,6 +188,40 @@ func finish_upgrade(b: Town.Building) -> void:
 	event("upgraded", {"building": b})
 	_town_changed()
 	_check_rank()
+
+## From tile to free tile, near the building a hero runs or the Monolith. A raid starts from where they stand.
+func _stroll(dt: float) -> void:
+	for h in heroes:
+		if h.status != Hero.Status.ACTIVE:
+			_walks.erase(h)
+			continue
+		if not _walks.has(h):
+			_walks[h] = [Vector2(h.x, h.y), _steps.range_f(0.0, 3.0)]
+		var walk: Array = _walks[h]
+		if walk[1] > 0.0:
+			walk[1] -= dt
+			continue
+		var gap: Vector2 = walk[0] - Vector2(h.x, h.y)
+		if gap.length() > 1.0:
+			var step := gap.limit_length(STROLL * dt)
+			h.x += step.x
+			h.y += step.y
+			continue
+		var job := managed_by(h)
+		var home := Vector2(0, 84) if job == null else _centre(job) + Vector2(0, (job.rect.size.y * 0.5 + 0.6) * Raid.TILE)
+		var here := _tile(Vector2(h.x, h.y))
+		var best := INF
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var t := here + d
+			if not known(Rect2i(t, Vector2i.ONE)) or town.in_core(t) or (town.building_at(t) != null and town.building_at(t).blocks()):
+				continue
+			var p := _middle(t) + Vector2(_steps.range_f(-9.0, 9.0), _steps.range_f(-9.0, 9.0))
+			var far := maxf(0.0, p.distance_to(home) - 80.0) + _steps.range_f(0.0, 60.0)
+			if far < best:
+				best = far
+				walk[0] = p
+		if _steps.next() < 0.4:
+			walk[1] = _steps.range_f(1.0, 5.0)
 
 func _town_changed() -> void:
 	town.changed()
@@ -271,6 +313,7 @@ func _claim_tree() -> void:
 				var b := _place("tree", _tile(field.trees[i]))
 				field.trees.remove_at(i)
 				b.built = true
+				b.free = sheet_rules # it cost nothing, so chopping it pays nothing
 				b.max_durability = 15.0
 				b.durability = 15.0
 				event("grove", {"building": b})
@@ -550,9 +593,18 @@ func why_not(id: String, at: Vector2i) -> String:
 		return "rock"
 	if not town.can_place(area):
 		return "occupied"
-	if field.trees.any(func(t: Vector2) -> bool: return area.has_point(_tile(t))):
-		return "tree"
+	if not sheet_rules and trees_on(area) > 0:
+		return "tree" # as in the HTML game; here building clears them
 	return ""
+
+func trees_on(area: Rect2i) -> int:
+	return field.trees.filter(func(t: Vector2) -> bool: return area.has_point(_tile(t))).size()
+
+## Owner: wild trees may be cut down. It costs nothing and brings nothing. Returns how many fell.
+func chop(area: Rect2i) -> int:
+	var before := field.trees.size()
+	field.trees = field.trees.filter(func(t: Vector2) -> bool: return not area.has_point(_tile(t)))
+	return before - field.trees.size()
 
 func _place(id: String, at: Vector2i) -> Town.Building:
 	var row := data.row("Buildings", id)
@@ -568,6 +620,7 @@ func build(id: String, at: Vector2i) -> Town.Building:
 		return null
 	gold -= price
 	rng.next() # HTML: id
+	chop(Rect2i(at, footprint(id)))
 	var b := _place(id, at)
 	b.free = price == 0
 	_check_rank()
@@ -603,7 +656,7 @@ func free_tile(id: String, near := 11.0) -> Vector2i:
 	for y in town.n:
 		for x in town.n:
 			var t := Vector2i(x, y)
-			if t in rocks or _on_lane(t) or why_not(id, t) != "":
+			if t in rocks or _on_lane(t) or why_not(id, t) != "" or trees_on(Rect2i(t, Vector2i.ONE)) > 0:
 				continue
 			(close if _middle(t).length() < near * Raid.TILE else far).append(t)
 	var list := far if close.is_empty() else close
@@ -633,9 +686,12 @@ func demolish(b: Town.Building) -> bool:
 func move(b: Town.Building, to: Vector2i) -> bool:
 	if in_raid() or not b.alive or data.row("Buildings", b.id).placement == "rock_node":
 		return false
-	if not known(Rect2i(to, b.rect.size)) or Rect2i(to, b.rect.size).intersects(Rect2i(town.n / 2 - 2, town.n / 2 - 2, 4, 4)) or to in rocks or field.trees.any(func(t: Vector2) -> bool: return Rect2i(to, b.rect.size).has_point(_tile(t))):
+	if not known(Rect2i(to, b.rect.size)) or Rect2i(to, b.rect.size).intersects(Rect2i(town.n / 2 - 2, town.n / 2 - 2, 4, 4)) or to in rocks:
 		return false
-	return town.move(b, to)
+	if not town.move(b, to):
+		return false
+	chop(b.rect)
+	return true
 
 ## h = null: nobody runs it any more.
 func assign(b: Town.Building, h: Hero) -> void:

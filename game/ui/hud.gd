@@ -3,7 +3,7 @@ extends CanvasLayer
 ## The frame around the game: numbers on top, four tabs below, one panel for whatever is open (a sheet from below on an
 ## upright phone, a column on the right on a wide screen), messages and dialogs. The pages themselves are in pages.gd.
 
-const TABS: Array[Array] = [["build", "Build"], ["tavern", "Tavern"], ["heroes", "Heroes"], ["quests", "Quests"]]
+const TABS: Array[Array] = [["build", "Build", "B"], ["tavern", "Tavern", "T"], ["heroes", "Heroes", "H"], ["quests", "Quests", "J"]]
 
 var play: Node ## the game screen (play.gd)
 var pages: Pages
@@ -15,13 +15,13 @@ var _top := PanelContainer.new()
 var _pills := {}
 var _strip := PanelContainer.new()
 var _strip_text := Look.label("", 15, Look.TEXT, true)
-var _strip_buttons := HBoxContainer.new()
 var _side := VBoxContainer.new()
 var _wheel: Button
 var _dock := HBoxContainer.new()
 var _tabs := {}
 var _panel := PanelContainer.new()
 var _head := Label.new()
+var _head_bar: Control
 var _scroll := ScrollContainer.new()
 var _content := VBoxContainer.new()
 var _toasts := VBoxContainer.new()
@@ -36,7 +36,14 @@ var _menu: Button
 var _route: Button
 var _controls: Array[Button] = []
 var _wide := true
-var _strip_kind := ""
+var _compass := Compass.new()
+var _badges := {} ## tab or "wheel" -> the small number on it
+var _raid_bar := HBoxContainer.new()
+var _heal: Button
+var _safe: Button
+var _monolith := ProgressBar.new()
+var _spin_ready := false
+var _wheel_pulse: Tween
 
 func setup(p: Node) -> void:
 	play = p
@@ -51,6 +58,7 @@ func setup(p: Node) -> void:
 	_make_dock()
 	_make_panel()
 	_make_placing()
+	_make_raid_bar()
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.add_theme_constant_override("separation", 4)
 	_root.add_child(_toasts)
@@ -79,7 +87,7 @@ func _make_top() -> void:
 		words.add_theme_constant_override("separation", -5)
 		var big := Look.label("", 16, Look.SPUN)
 		big.add_theme_font_override("font", preload("res://assets/fonts/sans700.woff2"))
-		var small := Look.label("", 13, Look.SOFT)
+		var small := Look.label("", 14, Look.SOFT)
 		words.add_child(big)
 		words.add_child(small)
 		pill.add_child(words)
@@ -98,23 +106,75 @@ func _make_top() -> void:
 
 func _make_strip() -> void:
 	_strip.add_theme_stylebox_override("panel", Look.box(Color(Look.BARK, 0.92), Color(Look.THREAD, 0.35), 4, 10, 4))
-	var row := HBoxContainer.new()
-	_strip.add_child(row)
-	_strip_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 3)
+	_strip.add_child(col)
 	_strip_text.max_lines_visible = 3
-	row.add_child(_strip_text)
-	row.add_child(_strip_buttons)
+	col.add_child(_strip_text)
+	_monolith.show_percentage = false
+	_monolith.custom_minimum_size.y = 12
+	_monolith.add_theme_stylebox_override("background", Look.box(Look.NIGHT, Color(Look.THREAD, 0.4), 3, 0, 0))
+	_monolith.add_theme_stylebox_override("fill", Look.box(Color("4fd08a"), Color.TRANSPARENT, 3, 0, 0))
+	_monolith.visible = false
+	col.add_child(_monolith)
 	_root.add_child(_strip)
 
 func _make_side() -> void:
+	_side.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_compass.tapped.connect(func() -> void: play.rig.face(0.0))
+	_side.add_child(_compass)
 	_wheel = Look.icon_button("wheel", func() -> void: open("wheel"), "Fortune Wheel")
-	_wheel.custom_minimum_size = Vector2(52, 52)
+	_wheel.custom_minimum_size = Vector2(62, 62)
+	for state: String in ["normal", "hover", "pressed"]:
+		_wheel.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	_side.add_child(_wheel)
+	_badges["wheel"] = _badge(_wheel)
 	_route = Look.icon_button("route", func() -> void: play.toggle_routes(), "Show the way raiders will take (R)")
 	_route.custom_minimum_size = Vector2(52, 52)
+	for b: Button in [_wheel, _route]:
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_side.add_child(_route)
 	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_side)
+
+## A small number in the corner of a button: something here is worth a look.
+func _badge(on: Control) -> Label:
+	var l := Look.label("", 14, Look.NIGHT)
+	l.add_theme_font_override("font", preload("res://assets/fonts/sans700.woff2"))
+	l.add_theme_stylebox_override("normal", Look.box(Look.SPUN, Look.NIGHT, 11, 7, 0))
+	l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	l.offset_top = 2
+	l.offset_right = -2
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	on.add_child(l)
+	return l
+
+func _mark(id: String, text: String) -> void:
+	_badges[id].text = text
+	_badges[id].visible = text != ""
+
+## Only during a raid. Heal All is the everyday one; Sanctuary costs the raid's reward, so it stands apart and asks first.
+func _make_raid_bar() -> void:
+	_heal = Look.button("", func() -> void: play.order("potion"), true)
+	_heal.icon = load("res://assets/ui/prize_potions.svg")
+	_safe = Look.button("", func() -> void:
+		ask("Use Sanctuary?", "It grants safety for this raid: the raid ends immediately and the timer for the next one starts.\n\nYou get no gold, experience or loot for this raid, and it does not count as survived.", [["Use Sanctuary", func() -> void: play.order("sanctuary")], ["Keep fighting", Callable()]]))
+	_safe.icon = load("res://assets/ui/prize_sanctuary.svg")
+	for b: Button in [_heal, _safe]:
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 30)
+		b.custom_minimum_size = Vector2(150, 54)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_raid_bar.add_child(_heal)
+	_raid_bar.add_child(gap)
+	_raid_bar.add_child(_safe)
+	_raid_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_raid_bar.visible = false
+	_root.add_child(_raid_bar)
 
 func _make_dock() -> void:
 	_dock.add_theme_constant_override("separation", 0)
@@ -127,15 +187,18 @@ func _make_dock() -> void:
 		b.add_theme_font_override("font", preload("res://assets/fonts/sc700.woff2"))
 		b.add_theme_font_size_override("font_size", 16)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(80, 64)
+		b.custom_minimum_size = Vector2(80, 72)
 		_dock.add_child(b)
+		b.tooltip_text = "%s (%s)" % [t[1], t[2]]
 		_tabs[t[0]] = b
+		_badges[t[0]] = _badge(b)
 	_root.add_child(_dock)
 
 func _make_panel() -> void:
 	var col := VBoxContainer.new()
 	_panel.add_child(col)
 	var bar := HBoxContainer.new()
+	_head_bar = bar
 	_head = Look.title("", 23)
 	_head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -171,7 +234,7 @@ func _fit() -> void:
 	var tall := px.y > px.x
 	var touch := DisplayServer.is_touchscreen_available()
 	# the stretch mode makes 1280x720 fit; the factor then sets how many points the short side gets
-	var f := 1280.0 / 430.0 if tall else 720.0 / 430.0 if touch and px.x > px.y * 1.5 else 1.0
+	var f := 1280.0 / 412.0 if tall else 720.0 / 412.0 if touch and px.x > px.y * 1.5 else 1.0
 	if absf(win.content_scale_factor - f) > 0.01:
 		win.content_scale_factor = f
 	_wide = not tall
@@ -179,6 +242,7 @@ func _fit() -> void:
 	for i in _controls.size():
 		var b := _controls[i]
 		b.custom_minimum_size = Vector2(44, 44) if _wide else Vector2(52, 48)
+		b.size_flags_horizontal = Control.SIZE_FILL if _wide else Control.SIZE_SHRINK_END
 		var home: Node = _top.get_child(0) if _wide else _side
 		if b.get_parent() != home:
 			b.reparent(home, false)
@@ -193,22 +257,32 @@ func _lay_out() -> void:
 		(_pills[k][0] as Label).get_parent().get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL if not _wide else Control.SIZE_FILL
 		(_pills[k][0] as Label).get_parent().custom_minimum_size.x = 0.0 if not _wide else 120.0
 	var y := _top.get_combined_minimum_size().y + 6.0
-	_dock.size = Vector2(dock_w, 64)
-	_dock.position = Vector2(0.0 if not _wide else 8.0, s.y - 64.0 - (0.0 if not _wide else 8.0))
+	const DOCK := 72.0
+	_dock.size = Vector2(dock_w, DOCK)
+	_dock.position = Vector2(0.0 if not _wide else 8.0, s.y - DOCK - (0.0 if not _wide else 8.0))
 	if _wide:
-		_panel.size = Vector2(400, s.y - y - 8)
-		_panel.position = Vector2(s.x - 408, y)
+		_panel.size = Vector2(430, s.y - y - 8)
+		_panel.position = Vector2(s.x - 438, y)
 		_strip.size = Vector2(420, 0)
 	else:
-		_panel.size = Vector2(s.x, s.y * 0.56)
-		_panel.position = Vector2(0, s.y - 64.0 - _panel.size.y)
+		_panel.size = Vector2(s.x, s.y * (0.70 if page in ["quests", "quest"] else 0.60))
+		_panel.position = Vector2(0, s.y - DOCK - _panel.size.y)
 		_strip.size = Vector2(s.x - 12, 0)
+	if page == "wheel":
+		_panel.size = Vector2(minf(s.x, 400.0), 470)
+		_panel.position = Vector2((s.x - _panel.size.x) * 0.5, s.y - (DOCK if not _wide else 0.0) - _panel.size.y - 6.0)
 	_strip.position = Vector2(6, y)
 	_wheel.visible = _wide or not _panel.visible
+	var docked := _wide and _panel.visible and page != "wheel"
 	_route.visible = _wide or not _panel.visible
-	_side.position = Vector2(s.x - 58.0, y + 56.0) if not _wide or not _panel.visible else Vector2(s.x - 470.0, y)
-	_toasts.position = Vector2(8, y + 56.0)
-	_toasts.size = Vector2(minf(440.0, s.x - 74.0), 0)
+	var small := not _wide and _panel.visible # little map left above the sheet: only the compass, pause and speed
+	_menu.visible = not small
+	_side.reset_size()
+	_side.position = Vector2(s.x - 90.0 - (438.0 if docked else 0.0), y + (0.0 if _wide else _strip.get_combined_minimum_size().y + 6.0))
+	_raid_bar.size = Vector2(dock_w - 12.0, 54)
+	_raid_bar.position = Vector2(_dock.position.x + 6.0, (_panel.position.y if not _wide and _panel.visible else _dock.position.y) - 62.0)
+	_toasts.position = Vector2(8, y + _strip.get_combined_minimum_size().y + 6.0)
+	_toasts.size = Vector2(minf(440.0, s.x - 106.0), 0)
 	_place.size = Vector2(minf(520.0, s.x), 0)
 	_place.position = Vector2(0.0 if not _wide else 8.0, _dock.position.y - _place.get_combined_minimum_size().y - 6.0)
 
@@ -217,8 +291,8 @@ func insets_changed() -> void:
 
 ## The part of the screen the map can be seen in, as a share: where a followed hero should stand.
 func covers(at: Vector2) -> bool:
-	for c: Control in [_top, _strip, _dock, _panel, _place, _side]:
-		if c.visible and c.get_global_rect().has_point(at) and c != _side:
+	for c: Control in [_top, _strip, _dock, _panel, _place]:
+		if c.visible and c.get_global_rect().has_point(at):
 			return true
 	return _shade.visible
 
@@ -229,13 +303,25 @@ func open(what: String, subject: Variant = null) -> void:
 		close()
 		return
 	play.stop_placing()
+	for t in _toasts.get_children(): # read news must not lie over the page
+		if t.has_meta("banner"):
+			t.queue_free()
 	page = what
 	about = subject
 	_panel.visible = true
+	# the wheel hangs over the map without a box or a title
+	if what == "wheel":
+		_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		_panel.remove_theme_stylebox_override("panel")
+	_head_bar.visible = what != "wheel"
 	_scroll.scroll_vertical = 0
 	pages.opened()
 	rebuild()
 	_lay_out()
+
+func to_top() -> void:
+	_scroll.scroll_vertical = 0
 
 func close() -> void:
 	page = ""
@@ -258,6 +344,7 @@ func rebuild() -> void:
 		_content.remove_child(c)
 		c.queue_free()
 	_head.text = pages.fill(page, about, _content)
+	_head.add_theme_font_size_override("font_size", 27 if _head.text.length() < 20 else 22)
 	if page == "": # the page closed itself: what it showed is gone
 		return
 	_scroll.set_deferred("scroll_vertical", at)
@@ -269,13 +356,27 @@ func show_numbers() -> void:
 		return
 	var c: Campaign = play.campaign
 	var books := c.ledger()
-	_pill("gold", Look.num(c.gold), Look.signed(books.gold), books.gold < 0)
-	_pill("food", "%s/%s" % [Look.num(c.food), Look.num(books.food_cap)], Look.signed(books.food - books.upkeep), books.food < books.upkeep)
+	_pill("gold", Look.brief(c.gold), Look.signed(books.gold), books.gold < 0)
+	var full := c.food >= books.food_cap
+	_pill("food", Look.brief(c.food), "of %s, %s" % [Look.brief(books.food_cap), "full" if full else Look.signed(books.food - books.upkeep)], books.food < books.upkeep or full)
 	_pill("people", "%d/%d" % [books.pop_used, books.pop_cap], "%d heroes" % c.heroes.size(), books.pop_used >= books.pop_cap)
 	_pill("rank", c.title(true), "%d/4 razed" % c.razed.size())
 	_pause.icon = load("res://assets/ui/%s.svg" % ("play" if play.paused else "pause"))
 	_speed.text = "%dx" % play.speed
-	_wheel.modulate = Color.WHITE if c.wheel.spins_left() > 0 else Color(0.6, 0.6, 0.6)
+	_compass.show_state(play.rig.yaw, c.lanes, c.next_lane if c.in_raid() or c.scouted else "")
+	var spins := c.wheel.spins_left()
+	_mark("wheel", str(spins) if spins > 0 else "")
+	_wheel.modulate = Color.WHITE if spins > 0 else Color(0.62, 0.62, 0.62)
+	if (spins > 0) != _spin_ready:
+		_spin_ready = spins > 0
+		if _wheel_pulse != null:
+			_wheel_pulse.kill()
+		_wheel.self_modulate = Color.WHITE
+		if _spin_ready:
+			toast("The Fortune Wheel is ready: %d free %s." % [spins, "spin" if spins == 1 else "spins"], Look.SPUN)
+			_wheel_pulse = create_tween().set_loops()
+			_wheel_pulse.tween_property(_wheel, "self_modulate", Color(1.9, 1.6, 0.9), 0.7)
+			_wheel_pulse.tween_property(_wheel, "self_modulate", Color.WHITE, 0.7)
 	_show_strip(c)
 
 func _pill(id: String, big: String, small: String, bad := false) -> void:
@@ -283,40 +384,44 @@ func _pill(id: String, big: String, small: String, bad := false) -> void:
 	_pills[id][1].text = small
 	_pills[id][1].add_theme_color_override("font_color", Look.BAD if bad else Look.SOFT)
 
+## What waits behind each tab. Worked out after something changed, because the best parties take a moment to find.
+func update_badges() -> void:
+	var c: Campaign = play.campaign
+	pages.plan()
+	var ready := pages.ready_quests()
+	_mark("quests", str(ready) if ready > 0 else "")
+	var books := c.ledger()
+	var hire := c.tavern.filter(func(h: Hero) -> bool: return c.gold >= c.hire_price(h)).size() if c.food > 0 and books.pop_used < books.pop_cap else 0
+	_mark("tavern", str(hire) if hire > 0 else "")
+	var down := c.heroes.filter(func(h: Hero) -> bool: return h.status == Hero.Status.SLEEPING).size()
+	_mark("heroes", "%d down" % down if down > 0 else "")
+
 func _show_strip(c: Campaign) -> void:
 	var fight := c.in_raid()
-	var kind := "raid %d %d" % [c.charges, c.potions] if fight else "calm"
-	if kind != _strip_kind:
-		_strip_kind = kind
-		for b in _strip_buttons.get_children():
-			b.queue_free()
-		if fight:
-			var s := Look.icon_button("prize_sanctuary", func() -> void: play.order("sanctuary"), "Sanctuary: safety for one raid. The raid ends immediately, without a reward")
-			s.text = str(c.charges)
-			s.disabled = c.charges <= 0
-			var p := Look.icon_button("prize_potions", func() -> void: play.order("potion"), "Healing Potion: heals every hero in the fight")
-			p.text = str(c.potions)
-			p.disabled = c.potions <= 0
-			for b: Button in [s, p]:
-				b.custom_minimum_size = Vector2(62, 42)
-				b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-				_strip_buttons.add_child(b)
-	var text := ""
-	if play.paused:
-		text = "Paused. "
+	_raid_bar.visible = fight
+	_monolith.visible = fight
+	var text := "Paused. " if play.paused else ""
 	if fight:
 		var f := c.field
+		_heal.text = " Heal All (%d)" % c.potions
+		_heal.disabled = c.potions <= 0
+		_safe.text = " Sanctuary (%d)" % c.charges
+		_safe.disabled = c.charges <= 0
 		if f.boss != null and f.boss.hp > 0.0:
-			text += "%s: %s of %s health" % [play.boss_name, Look.num(ceilf(f.boss.hp)), Look.num(f.boss.max_hp)]
+			text += "Raid from the %s. %s: %d%% health" % [c.next_lane, play.boss_name, ceili(100.0 * f.boss.hp / f.boss.max_hp)]
+		elif f.raiders.is_empty():
+			text += "The wave is beaten. Something bigger is coming..."
 		else:
-			text += "Raid %d from the %s: %d raiders" % [c.wave, c.next_lane, f.raiders.size()] if not f.raiders.is_empty() else "The wave is beaten. Something bigger is coming..."
-		text += "\nMonolith %d of 1,500" % ceilf(f.monolith)
+			text += "Raid from the %s: %d raiders" % [c.next_lane, f.raiders.size()]
+		text += "\nMonolith: %s of 1,500" % Look.num(ceilf(f.monolith))
+		_monolith.max_value = 1500.0
+		_monolith.value = f.monolith
 	else:
-		var left := maxf(0.0, (c.next_raid - c.ticks) * 14.0 - c.clock)
-		text += "%s. Next raid in %d:%02d, %s" % [["Spring", "Summer", "Autumn", "Winter"][c.season()], int(left) / 60, int(left) % 60, ("from the " + c.next_lane) if c.scouted else "direction unknown"]
-	_strip_text.text = text
-	_strip.size.y = 0.0 # as low as its text allows
-	_toasts.position.y = _strip.position.y + _strip.get_combined_minimum_size().y + 6.0
+		text += "%s. Next raid in %s, %s" % [["Spring", "Summer", "Autumn", "Winter"][c.season()], Look.time((c.next_raid - c.ticks) * 14.0 - c.clock), ("from the " + c.next_lane) if c.scouted else "direction unknown"]
+	if _strip_text.text != text:
+		_strip_text.text = text
+		_strip.size.y = 0.0 # as low as its text allows
+		_lay_out.call_deferred()
 
 # ---------- messages ----------
 
@@ -341,7 +446,30 @@ func toast(text: String, col := Look.TEXT) -> void:
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
 
-## Pauses the game. choices: [[text, what it does], ...]; pics may show a portrait per choice.
+## News worth more than a line. It never stops the game: it fades by itself, or at a tap.
+func banner(head: String, text: String, seconds := 12.0) -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Color(Look.BARK, 0.97), Look.THREAD, 5, 12, 8))
+	p.custom_minimum_size.x = _toasts.size.x
+	p.set_meta("banner", true)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	p.add_child(col)
+	col.add_child(Look.title(head, 21))
+	col.add_child(Look.label(text, 16, Look.TEXT, true))
+	for c in col.get_children():
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			p.queue_free())
+	_toasts.add_child(p)
+	var tw := p.create_tween()
+	tw.tween_interval(seconds)
+	tw.tween_property(p, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(p.queue_free)
+
+## Pauses the game: only for a decision that must come first. choices: [[text, what it does], ...]; pics may show a portrait per choice.
 func ask(head: String, text: String, choices: Array[Array]) -> void:
 	_dialogs.append(func() -> void: _show_dialog(head, text, choices))
 	if not _shade.visible:
@@ -382,7 +510,7 @@ func _show_dialog(head: String, text: String, choices: Array[Array]) -> void:
 			var e := Look.entry(Look.picture(Crowd.portrait(ch[2]), 58), ch[0], ch[3], [Look.button("Choose", act, true)] as Array[Control], Look.TEXT)
 			col.add_child(e)
 		else:
-			col.add_child(Look.button(ch[0], act, true))
+			col.add_child(Look.button(ch[0], act, ch == choices[0]))
 
 # ---------- placing ----------
 

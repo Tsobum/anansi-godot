@@ -276,3 +276,71 @@ func test_bigger_map_with_fog_plays_like_the_small_one() -> void:
 	assert_eq(big.known_tiles(), 22)
 	big.cycle = 9
 	assert_eq(big.known_tiles(), 22, "endless cycles add no land")
+
+func test_trees_can_be_cut_and_make_room() -> void:
+	var c := Campaign.new_game(data, 31)
+	assert_eq(c.field.trees.size(), 12)
+	var tile := c._tile(c.field.trees[0])
+	var gold := c.gold
+	assert_eq(c.chop(Rect2i(tile, Vector2i.ONE)), 1)
+	assert_eq([c.field.trees.size(), c.gold], [11, gold], "it brings nothing")
+	c.gold = 5000
+	c.field.trees.clear()
+	c.field.trees.append(c._middle(Vector2i(21, 21)))
+	assert_eq(c.why_not("inn", Vector2i(20, 20)), "", "a tree is no obstacle")
+	assert_not_null(c.build("inn", Vector2i(20, 20)))
+	assert_eq(c.field.trees.size(), 0)
+
+func test_heroes_really_walk_between_raids() -> void:
+	var c := Campaign.new_game(data, 32)
+	var h := c.heroes[0]
+	var was := Vector2(h.x, h.y)
+	var most := 0.0
+	var moved := 0.0
+	for i in 1200:
+		c.frame(0.05)
+		var now := Vector2(h.x, h.y)
+		most = maxf(most, now.distance_to(was))
+		moved += now.distance_to(was)
+		was = now
+	assert_gt(moved, 60.0)
+	assert_lt(most, 24.0 * 0.05 + 0.01, "never a jump")
+
+func test_a_saved_game_goes_on_exactly_as_the_original() -> void:
+	for s in 3:
+		var c := Campaign.new_game(data, 40 + s, 80)
+		c.gold = 30000
+		c.food = 2000
+		c.rank = 5
+		c.choose_subclass("paladin")
+		c.rank = 1
+		for h in c.heroes:
+			h.level = 9
+		for id: String in ["inn", "forge", "temple", "tower", "barracks", "farm", "farm", "foresters_camp", "gambling_hall"]:
+			c.build(id, c.free_tile(id))
+		for h: Hero in c.tavern.duplicate():
+			c.hire(h)
+		c.assign(c.town.buildings[0], c.heroes[0])
+		var guard := 0
+		while (c.ticks < 17 or c.in_raid()) and guard < 9000:
+			guard += 1
+			c.frame(0.05)
+			if c.ticks == 6 and c.quests.trips.is_empty():
+				c.upgrade(c.town.buildings[2])
+				c.quests.send(c.quests.board[0], c.quests.best_party(c.quests.board[0]))
+		c.wheel.look()
+		var copy := SaveGame.unpack(data, JSON.parse_string(SaveGame.text(c)))
+		assert_not_null(copy)
+		var a := SaveGame.pack(c)
+		var b := SaveGame.pack(copy)
+		for key: String in a:
+			if str(a[key]) != str(b[key]):
+				fail_test("%s: %s, was %s" % [key, str(b[key]).left(300), str(a[key]).left(300)])
+		assert_false(c.over or c.won or c.in_raid(), "at peace when it is saved")
+		for i in 280 * 18:
+			c.frame(0.05)
+			copy.frame(0.05)
+		assert_gt(c.wave, 1)
+		assert_eq([copy.rng.state, copy.gold, copy.food, copy.wave, copy.heroes.size(), copy.score()], [c.rng.state, c.gold, c.food, c.wave, c.heroes.size(), c.score()], "seed %d" % (40 + s))
+	assert_null(SaveGame.unpack(data, {"version": 99}))
+	assert_null(SaveGame.unpack(data, null))

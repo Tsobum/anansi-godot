@@ -56,6 +56,8 @@ func fill(page: String, about: Variant, box: VBoxContainer) -> String:
 			return _quest(about, box)
 		"wheel":
 			return _wheel(box)
+		"wild":
+			return _wild(about, box)
 	return _menu(box)
 
 func _cost(gold: int) -> String:
@@ -122,9 +124,9 @@ func _tavern(box: VBoxContainer) -> String:
 		var scores := ""
 		for i in 6:
 			scores += "%s %d  " % [Hero.SCORES[i], h.scores[i]]
-		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 54), h.name, "%s, %s%s\n%s\nStays %d more ticks" % [class_label(h), role_of(h), ", knows the work of a " + h.job if h.job != "" else "", scores.strip_edges(), h.waits], [hire] as Array[Control]))
+		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 54), h.name, "%s, %s%s\n%s\nLeaves in %s" % [class_label(h), role_of(h), ", knows the work of a " + h.job if h.job != "" else "", scores.strip_edges(), Look.time(h.waits * 14.0 - c.clock)], [hire] as Array[Control]))
 	for t in c.tavern_due:
-		box.add_child(Look.entry(null, "An empty chair", "Somebody new arrives in %d ticks" % t))
+		box.add_child(Look.entry(null, "An empty chair", "Somebody new arrives in %s" % Look.time(t * 14.0 - c.clock)))
 	return "Tavern"
 
 # ---------- heroes ----------
@@ -190,24 +192,175 @@ func item_text(it: Item) -> String:
 
 # ---------- quests ----------
 
-func _quests(box: VBoxContainer) -> String:
-	box.add_child(Look.button("Send all good parties (60% or better)", func() -> void: hud.play.order("send_all"), true, not c.quests.board.is_empty()))
-	for t in c.quests.trips:
-		var left := ceili((float(t.quest.duration_ticks) - t.progress) / (1.0 + c.ledger().tier("tower") * 0.12))
-		box.add_child(Look.entry(Look.icon("quests", 34), t.quest.name, "On the way: %d heroes, %d%% chance, back in %d ticks" % [t.party.size(), t.chance, maxi(1, left)], [] as Array[Control], Look.GOOD))
+## The best party for every quest and its chance. Worked out when something changed, not on every look.
+var plans := {}
+
+func plan() -> void:
+	plans.clear()
+	for q: Dictionary in c.quests.board + open_raids():
+		var party := c.quests.best_party(q)
+		plans[q.id] = [party, c.quests.report(q, party)]
+
+## Strongholds the player may attack now.
+func open_raids() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for q: Dictionary in c.quests.strongholds():
-		if q.id in c.razed or c.quests.trips.any(func(t: Quests.Trip) -> bool: return t.quest.id == q.id):
-			continue
-		var open := int(q.min_rank) <= c.rank
-		var act: Array[Control] = []
-		if open:
-			act.append(Look.button("Plan", func() -> void: hud.open("quest", q), true))
-		var e := Look.entry(Look.icon("prize_sanctuary" if open else "lock", 34), q.name, "Enemy stronghold. %s" % ("Raze it to rise in rank." if open else "Opens at the rank of %s." % c.ranks()[int(q.min_rank)].name), act)
-		e.modulate.a = 1.0 if open else 0.6
-		box.add_child(e)
-	for q in c.quests.board:
-		box.add_child(Look.entry(Look.icon("quests", 34), q.name, "%s, %d ticks. %s" % [q.difficulty, q.duration_ticks, "Shows where the next raid comes from." if q.is_scout else reward(q)], [Look.button("Plan", func() -> void: hud.open("quest", q))] as Array[Control]))
-	return "Quests"
+		if int(q.min_rank) <= c.rank and not q.id in c.razed and not c.quests.trips.any(func(t: Quests.Trip) -> bool: return t.quest.id == q.id):
+			out.append(q)
+	return out
+
+func ready_quests(least := 60) -> int:
+	return c.quests.board.filter(func(q: Dictionary) -> bool: return plans.has(q.id) and plans[q.id][1].chance >= least and c.food >= int(q.food_cost)).size()
+
+var _show_rest := false
+
+func _quests(box: VBoxContainer) -> String:
+	plan()
+	if not c.quests.trips.is_empty():
+		box.add_child(Look.title("Active Quests", 19))
+		for t in c.quests.trips:
+			box.add_child(_trip(t))
+	var by_chance := func(a: Dictionary, b: Dictionary) -> bool: return plans[a.id][1].chance > plans[b.id][1].chance
+	var raids := open_raids()
+	box.add_child(Look.title("Stronghold Raids", 19))
+	for q in raids:
+		box.add_child(_quest_card(q))
+	var next: Array = c.quests.strongholds().filter(func(q: Dictionary) -> bool: return int(q.min_rank) > c.rank and not q.id in c.razed)
+	var state := "%d of 4 strongholds razed." % c.razed.size()
+	if not next.is_empty():
+		state += " %s opens at the rank of %s." % [next[0].name, c.ranks()[int(next[0].min_rank)].name]
+	box.add_child(Look.label(state, 14, Look.SOFT, true))
+	var board := c.quests.board.duplicate()
+	board.sort_custom(by_chance)
+	var can: Array = board.filter(func(q: Dictionary) -> bool: return plans[q.id][1].chance > 0)
+	var cannot: Array = board.filter(func(q: Dictionary) -> bool: return plans[q.id][1].chance == 0)
+	box.add_child(Look.title("Available Quests", 19))
+	if ready_quests() > 1:
+		box.add_child(Look.button("Send all with 60% or more", func() -> void: hud.play.order("send_all")))
+	for q: Dictionary in can:
+		box.add_child(_quest_card(q))
+	if can.is_empty():
+		box.add_child(Look.label("No free party can win a quest right now.", 15, Look.SOFT, true))
+	if not cannot.is_empty():
+		box.add_child(Look.button("%s %d quests your free heroes cannot do" % ["Hide" if _show_rest else "Show", cannot.size()], func() -> void:
+			_show_rest = not _show_rest
+			hud.rebuild()))
+		if _show_rest:
+			for q: Dictionary in cannot:
+				box.add_child(_quest_card(q))
+	return "Quests & Stronghold Raids"
+
+static func chance_word(chance: int) -> Array: ## [word, colour]
+	return ["Very likely", Look.GOOD] if chance >= 85 else ["Likely", Look.GOOD] if chance >= 70 else ["Risky", Look.SPUN] if chance >= 45 else ["Unlikely", Look.BAD] if chance > 0 else ["Not possible", Look.BAD]
+
+func _amount(icon: String, text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.add_child(Look.icon(icon, 20))
+	row.add_child(Look.label(text, 16, Look.SPUN))
+	return row
+
+func _trip(t: Quests.Trip) -> PanelContainer:
+	var pace := 1.0 + c.ledger().tier("tower") * 0.12
+	var left := ceili((float(t.quest.duration_ticks) - t.progress) / pace) * 14.0 - c.clock
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Look.LOOM, Color(Look.THREAD, 0.14), 4, 10, 6))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 3)
+	p.add_child(col)
+	col.add_child(Look.label(_title(t.quest), 16, Look.SPUN, true))
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 10
+	bar.add_theme_stylebox_override("background", Look.box(Look.NIGHT, Color(Look.THREAD, 0.3), 3, 0, 0))
+	bar.add_theme_stylebox_override("fill", Look.box(Look.THREAD, Color.TRANSPARENT, 3, 0, 0))
+	bar.value = 100.0 * t.progress / float(t.quest.duration_ticks)
+	col.add_child(bar)
+	col.add_child(Look.label("Back in %s. Success: %d%%. %d heroes away." % [Look.time(left), t.chance, t.party.size()], 15, Look.TEXT, true))
+	return p
+
+func _title(q: Dictionary) -> String:
+	return ("Raid on " + str(q.name)) if Quests.is_stronghold(q) else str(q.name)
+
+## Everything needed to decide, without opening anything: chance, reward, time, cost, what is missing, who would go.
+func _quest_card(q: Dictionary) -> PanelContainer:
+	var party: Array[Hero] = plans[q.id][0]
+	var r: Dictionary = plans[q.id][1]
+	var word := chance_word(r.chance)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Look.LOOM, Color(Look.THREAD, 0.22), 4, 10, 8))
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 5)
+	p.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	col.add_child(top)
+	var odds := VBoxContainer.new()
+	odds.add_theme_constant_override("separation", -4)
+	odds.custom_minimum_size.x = 92
+	var big := Look.title("%d%%" % r.chance, 30)
+	big.add_theme_color_override("font_color", word[1])
+	odds.add_child(big)
+	odds.add_child(Look.label(word[0], 14, word[1]))
+	top.add_child(odds)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_ := Look.label(_title(q), 17, Look.SPUN, true)
+	name_.add_theme_font_override("font", preload("res://assets/fonts/sans700.woff2"))
+	words.add_child(name_)
+	var short_food := c.food < int(q.food_cost)
+	words.add_child(Look.label("%s%s, costs %d food" % ["" if Quests.is_stronghold(q) else str(q.difficulty) + ", ", Look.time(float(q.duration_ticks) * 14.0) + " min", q.food_cost], 15, Look.BAD if short_food else Look.TEXT, true))
+	top.add_child(words)
+	var gifts := HFlowContainer.new()
+	gifts.add_theme_constant_override("h_separation", 14)
+	gifts.add_child(_amount("prize_gold", Look.num(q.reward_gold)))
+	if int(q.get("reward_food", 0)) > 0:
+		gifts.add_child(_amount("prize_food", Look.num(q.reward_food)))
+	gifts.add_child(_amount("star", "%s XP" % Look.num(float(q.reward_xp) * float(c.data.tuning("QUEST_XP_MULT")))))
+	if q.get("is_scout", false):
+		gifts.add_child(_amount("route", "Next raid's direction"))
+	elif Quests.is_stronghold(q):
+		gifts.add_child(_amount("crown", "Rank and loot"))
+	elif q.get("loot_item_id"):
+		gifts.add_child(_amount("prize_potions" if q.loot_item_id == "con_poultice" else "chest", "Potion" if q.loot_item_id == "con_poultice" else "Maybe loot"))
+	col.add_child(gifts)
+	var missing := lacking(q, r, party)
+	if missing != "":
+		col.add_child(Look.label(missing, 15, Look.BAD, true))
+	var row := HBoxContainer.new()
+	var faces := HBoxContainer.new()
+	faces.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	faces.add_theme_constant_override("separation", 2)
+	for h in party.slice(0, 5):
+		var f := Look.picture(Crowd.portrait(h.class_id), 30)
+		faces.add_child(f)
+	if party.size() > 5:
+		faces.add_child(Look.label("+%d" % (party.size() - 5), 15))
+	row.add_child(faces)
+	row.add_child(Look.button("Choose", func() -> void: hud.open("quest", q)))
+	row.add_child(Look.button("Send %d" % party.size(), func() -> void: hud.play.order("send", [q, party, false]), true, r.chance > 0 and party.size() >= int(q.min_heroes) and not short_food))
+	col.add_child(row)
+	return p
+
+## Why the chance is not better, in one line; "" when all is well.
+func lacking(q: Dictionary, r: Dictionary, party: Array[Hero]) -> String:
+	var out: Array[String] = []
+	if c.food < int(q.food_cost):
+		out.append("%d more food" % (int(q.food_cost) - c.food))
+	if party.size() < int(q.min_heroes):
+		out.append("%d free heroes (you have %d)" % [q.min_heroes, party.size()])
+	if Quests.is_stronghold(q) or q.get("needs_tank_healer", false):
+		if not r.tank:
+			out.append("a tank")
+		if not r.healer:
+			out.append("a healer")
+	if not r.job_ok:
+		out.append("a %s (without: %d%% less)" % [r.job, q.job_weight_pct])
+	if r.damage < r.need:
+		out.append("more damage (%s of %s)" % [Look.num(r.damage), Look.num(r.need)])
+	return "Needs " + ", ".join(out) if not out.is_empty() else ""
 
 func reward(q: Dictionary) -> String:
 	return "%s gold, %s food, %s experience" % [Look.num(q.reward_gold), Look.num(q.get("reward_food", 0)), Look.num(float(q.reward_xp) * float(c.data.tuning("QUEST_XP_MULT")))]
@@ -219,9 +372,9 @@ func _quest(q: Dictionary, box: VBoxContainer) -> String:
 	_party = _party.filter(func(h: Hero) -> bool: return h in c.heroes and h.status == Hero.Status.ACTIVE)
 	var r := c.quests.report(q, _party, _potion)
 	box.add_child(Look.label(str(q.get("notes", "")), 15, Look.SOFT, true))
-	box.add_child(Look.label("Brings %s.\nTakes %d ticks and %d food." % [reward(q), q.duration_ticks, q.food_cost], 15, Look.TEXT, true))
+	box.add_child(Look.label("Brings %s.\nTakes %s minutes and %d food." % [reward(q), Look.time(float(q.duration_ticks) * 14.0), q.food_cost], 15, Look.TEXT, true))
 	var good := Look.GOOD if r.chance >= 75 else Look.SPUN if r.chance >= 50 else Look.BAD
-	var big := Look.title("%d%% chance" % r.chance, 26)
+	var big := Look.title("%d%% success: %s" % [r.chance, str(chance_word(r.chance)[0]).to_lower()], 24)
 	big.add_theme_color_override("font_color", good)
 	box.add_child(big)
 	var lines: Array[String] = ["Damage %s of %s needed" % [Look.num(r.damage), Look.num(r.need)]]
@@ -230,6 +383,7 @@ func _quest(q: Dictionary, box: VBoxContainer) -> String:
 	if r.job != "":
 		lines.append("Someone who knows the work of a %s: %s" % [r.job, "yes" if r.job_ok else "no, that costs %d%%" % int(q.job_weight_pct)])
 	box.add_child(Look.label("\n".join(lines), 15, Look.TEXT, true))
+	box.add_child(Look.button("Back to all quests", func() -> void: hud.open("quests")))
 	var bar := HFlowContainer.new()
 	var can: bool = r.chance > 0 and _party.size() >= int(q.min_heroes) and c.food >= int(q.food_cost)
 	bar.add_child(Look.button("Send %d" % _party.size(), func() -> void: hud.play.order("send", [q, _party.duplicate(), _potion]), true, can))
@@ -251,7 +405,7 @@ func _quest(q: Dictionary, box: VBoxContainer) -> String:
 				_party.append(h)
 			hud.rebuild(), in_, in_ or _party.size() < int(q.max_heroes))
 		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 40), h.name, "%s, level %d, damage %d%s" % [role_of(h), h.level, h.dps_score(), ", " + h.job if h.job != "" else ""], [b] as Array[Control]))
-	return q.name
+	return _title(q)
 
 # ---------- one building ----------
 
@@ -286,7 +440,7 @@ func _building(b: Town.Building, box: VBoxContainer) -> String:
 	var bar := HFlowContainer.new()
 	if row.placement != "rock_node":
 		bar.add_child(Look.button("Move", func() -> void: hud.play.start_move(b), false, not c.in_raid()))
-	bar.add_child(Look.button("Really demolish: +%d gold" % c.refund(b) if _sure else "Demolish", func() -> void:
+	bar.add_child(Look.button(("Really cut it down" if b.id == "tree" else "Really demolish: +%d gold" % c.refund(b)) if _sure else "Cut down" if b.id == "tree" else "Demolish", func() -> void:
 		if _sure:
 			hud.play.order("demolish", b)
 		else:
@@ -324,22 +478,51 @@ func _manager(b: Town.Building, box: VBoxContainer) -> void:
 			_choosing = false
 			hud.play.order("assign", [b, h]), now == null)] as Array[Control]))
 
+func _wild(tile: Vector2i, box: VBoxContainer) -> String:
+	if c.trees_on(Rect2i(tile, Vector2i.ONE)) == 0:
+		hud.close()
+		return ""
+	box.add_child(Look.label("Raiders walk slower past trees. A Forester's Camp with a hero in charge turns it into a grove that brings gold and food.", 16, Look.TEXT, true))
+	box.add_child(Look.button("Cut it down", func() -> void: hud.play.order("chop", tile), true))
+	box.add_child(Look.label("Brings nothing. Building on a tree cuts it down too.", 14, Look.SOFT, true))
+	return "Wild Tree"
+
 # ---------- the wheel ----------
 
 func _wheel(box: VBoxContainer) -> String:
 	var w := c.wheel
 	var disc := WheelDisc.new()
-	disc.custom_minimum_size = Vector2(0, 318)
+	disc.custom_minimum_size = Vector2(0, 392)
 	disc.prizes = w.look()
+	disc.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.add_child(disc)
 	_disc = disc
 	var ready := w.spins_left() > 0
 	var wait := int(ceilf(w.seconds_to_wait()))
-	var words := Look.label(_wheel_text if _wheel_text != "" else "These are your prizes. The next spin gets new ones.", 16, Look.SPUN if _wheel_text != "" else Look.TEXT, true)
+	var words := Look.label(_wheel_text if _wheel_text != "" else "Tap a prize to see what it does.", 18, Look.SPUN if _wheel_text != "" else Look.TEXT, true)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var spin := Look.button("Spin" if ready else "Next spin in %d:%02d" % [wait / 60, wait % 60], Callable(), true, ready)
+	words.add_theme_color_override("font_outline_color", Look.NIGHT) # it stands on the map, not in a box
+	words.add_theme_constant_override("outline_size", 12)
+	disc.asked.connect(func(k: int) -> void:
+		var pr: Dictionary = disc.prizes[k]
+		words.text = "%s%s%s. %s" % [PRIZES[pr.id][0], ": " + Look.num(pr.amount) if pr.amount > 0 else "", " (3% chance)" if pr.id == "mine" else "", PRIZES[pr.id][1]])
+	var spin := Look.button("Spin" if ready else "Next in\n" + Look.time(wait), Callable(), true, ready)
+	_round(spin, ready)
+	var hide_ := Look.icon_button("close", hud.close, "Close")
+	disc.add_child(spin)
+	disc.add_child(hide_)
+	disc.resized.connect(func() -> void:
+		var r := disc.radius()
+		spin.size = Vector2.ONE * r * 0.58
+		spin.position = disc.middle() - spin.size * 0.5
+		hide_.size = Vector2(44, 44)
+		hide_.position = disc.middle() + Vector2(r * 0.80, -r - 6.0))
+	disc.ticked.connect(func() -> void: hud.play.sfx.play("tick"))
 	spin.pressed.connect(func() -> void:
 		spin.disabled = true
+		spin.text = "..."
+		words.text = ""
+		Input.vibrate_handheld(20)
 		var shown := disc.prizes.duplicate()
 		var before := c.events.size()
 		var i := w.spin()
@@ -355,18 +538,37 @@ func _wheel(box: VBoxContainer) -> String:
 			_wheel_text = won_text(more)
 			words.text = _wheel_text
 			words.add_theme_color_override("font_color", Look.SPUN)
+			words.add_theme_font_size_override("font_size", 25)
+			words.pivot_offset = words.size * 0.5
+			words.scale = Vector2(0.6, 0.6)
+			words.create_tween().tween_property(words, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			spin.text = "Won!"
+			hud.play.sfx.play("chime")
+			hud.toast(_wheel_text, Look.SPUN)
+			Input.vibrate_handheld(60)
 			holding = true
 			hud.play.after_order()
-			hud.get_tree().create_timer(2.4).timeout.connect(func() -> void:
+			hud.get_tree().create_timer(3.4).timeout.connect(func() -> void:
 				holding = false
 				if hud.page == "wheel":
 					hud.rebuild()), CONNECT_ONE_SHOT))
 	box.add_child(words)
-	box.add_child(spin)
-	for p in disc.prizes:
-		var text: Array = PRIZES[p.id]
-		box.add_child(Look.entry(Look.icon("prize_" + p.id, 30), text[0] + (": " + Look.num(p.amount) if p.amount > 0 else "") + (": 3% chance" if p.id == "mine" else ""), text[1]))
-	return "Fortune Wheel"
+	return ""
+
+## The round button in the middle of the wheel.
+func _round(b: Button, ready: bool) -> void:
+	b.custom_minimum_size = Vector2.ZERO
+	b.add_theme_font_size_override("font_size", 25 if ready else 17)
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var o := StyleBoxFlat.new()
+		o.bg_color = {"normal": Look.THREAD, "hover": Look.SPUN, "pressed": Look.THREAD.darkened(0.25), "disabled": Look.LOOM}[state]
+		o.border_color = Look.SPUN
+		o.set_border_width_all(2)
+		o.set_corner_radius_all(200)
+		o.corner_detail = 24
+		o.anti_aliasing_size = 0.6
+		b.add_theme_stylebox_override(state, o)
+	b.add_theme_color_override("font_disabled_color", Look.TEXT)
 
 func won_text(e: Dictionary) -> String:
 	if e.is_empty():
@@ -392,8 +594,11 @@ func won_text(e: Dictionary) -> String:
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
 	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: two fingers, right mouse button, or Q and E\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
-	box.add_child(Look.button("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], Callable(func() -> void: pass), false, false))
+	box.add_child(Look.label("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], 17, Look.SPUN, true))
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
 	box.add_child(Look.button("Speed test", func() -> void: hud.play.get_tree().change_scene_to_file("res://game/spike.tscn")))
-	box.add_child(Look.label("Test build %s. The game is not saved yet: closing it ends this town." % ProjectSettings.get_setting("application/config/version"), 14, Look.SOFT, true))
+	box.add_child(Look.button("Sound: on" if hud.play.sfx.on else "Sound: off", func() -> void:
+		hud.play.sfx.on = not hud.play.sfx.on
+		hud.rebuild()))
+	box.add_child(Look.label("Test build %s. The town is saved on this device every tick between raids." % ProjectSettings.get_setting("application/config/version"), 14, Look.SOFT, true))
 	return "Menu"

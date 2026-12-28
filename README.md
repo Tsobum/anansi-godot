@@ -15,7 +15,7 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `game/town_view.gd` land, lanes, roads, fog, strongholds, buildings. `game/building_models.gd` has one simple 3D recipe per building, growing by tier; an artist's models can replace `mesh(id, tier, footprint)`.
 - `game/crowd.gd` heroes with squads, raiders, bosses, shots, words. Sprite sheets (`assets/pix`) are shipped as plain WebP and unpacked when first needed.
 - `game/ui/` `hud.gd` is the frame (upright phone or wide screen), `pages.gd` the panels, `look.gd` the theme, `wheel_disc.gd` the wheel.
-- The map is 60x60; 32x32 is known in cycle 1 and the fog moves back 3 tiles a side in cycles 2 and 3 (`Campaign.known_tiles`). Raids come out of the fog.
+- The map is 80x80, the strongholds in its corners; 32x32 is known in cycle 1 and the fog moves back 3 tiles a side in cycles 2 and 3 (`Campaign.known_tiles`). Raids come out of the fog.
 - `tests/test_play.gd` plays the screen without a display. `tools/shots.sh <folder> [names]` takes screenshots.
 - Not in yet: saving, sound, nights, art by an artist.
 
@@ -40,3 +40,5 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 
 `sim/stress_*.gd`, `game/spike*`, `figures.gd` and `speed_test.gd` are throwaway; `rng`, `master_data`, `flow_field`, `town`, `enemy_paths`, `auto_roads`, `terrain` and `squads` are meant to stay.
 `tests/fixtures/html_flow.json` comes from the HTML game's own path code (`tools/make_flow_fixture.js`).
+- Saving: `sim/save_game.gd` packs a Campaign into JSON; `game/play.gd` writes it once a tick and after every order, never during a raid. A new field in Campaign, Hero or Building that must survive goes into its lists there; `test_a_saved_game_goes_on_exactly_as_the_original` compares a copy with the original.
+- Touch: after a two-finger gesture the last finger does nothing until it is lifted (`CameraRig.gesture`). Raids are shown at `RAID_PACE`; the rules don't know about it.

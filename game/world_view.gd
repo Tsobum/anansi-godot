@@ -18,6 +18,7 @@ var _roads: AutoRoads
 var _road_image: Image
 var _road_tex: ImageTexture
 var _mat := ShaderMaterial.new()
+var _ground := ShaderMaterial.new()
 var _slot: Array[Array] = [] ## per building: [MultiMesh, instance, transform]
 var _seen := -1
 var _alive: PackedByteArray
@@ -84,7 +85,7 @@ func _paint_roads() -> void:
 	_road_tex.update(_road_image)
 
 func _make_land(seed_value: int) -> void:
-	var mat := ShaderMaterial.new()
+	var mat := _ground
 	mat.shader = preload("res://game/shaders/ground.gdshader")
 	mat.set_shader_parameter("roads", _road_tex)
 	mat.set_shader_parameter("tiles", float(_town.n))

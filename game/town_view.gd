@@ -4,7 +4,7 @@ extends WorldView
 ## 1 metre = 1 tile. Reads the campaign, never changes it.
 
 const FOG_Y := 1.7
-const CAMPS: Array[Vector2] = [Vector2(-21, -19), Vector2(21, -20), Vector2(20, 21), Vector2(-21, 20)] ## from the centre
+const CAMPS: Array[Vector2] = [Vector2(-34, -31), Vector2(33, -33), Vector2(32, 34), Vector2(-33, 33)] ## from the centre
 
 var campaign: Campaign
 var bars := Bars.new()
@@ -16,6 +16,7 @@ var _fog := ShaderMaterial.new()
 var _lanes := PackedInt32Array()
 var _camps: Array[Node3D] = []
 var _route: MultiMeshInstance3D
+var _signs: Array[Label3D] = []
 var _ghost := MeshInstance3D.new()
 var _ghost_tiles := MeshInstance3D.new()
 
@@ -63,6 +64,7 @@ func refresh() -> void:
 	_update_roads()
 	_place_everything()
 	_update_fog()
+	_update_signs()
 
 func _process(_delta: float) -> void:
 	if campaign == null:
@@ -161,7 +163,7 @@ static func _stone_mesh() -> ArrayMesh:
 ## Forest on unknown land, half swallowed by the mist. It gives way when the known land grows.
 func _wild_edge(put: Callable) -> void:
 	var rng := SimRng.new(campaign.town.n * 7 + 5)
-	for i in 420:
+	for i in int(_town.n * _town.n * 0.13):
 		var p := Vector2(rng.range_f(0.5, _town.n - 0.5), rng.range_f(0.5, _town.n - 0.5))
 		var tone := rng.next()
 		if campaign.known(Rect2i(Vector2i(p) - Vector2i.ONE, Vector2i(3, 3))) or _lanes[int(p.y) * _town.n + int(p.x)] == 1:
@@ -169,6 +171,50 @@ func _wild_edge(put: Callable) -> void:
 		if range(4).any(func(k: int) -> bool: return camp_at(k).distance_to(p) < 4.2):
 			continue
 		put.call(_tree_mesh(), p, Color(0.14, 0.30, 0.17).lerp(Color(0.24, 0.38, 0.16), tone), tone * 9.0, 1.1 + 0.6 * tone)
+
+## A sign with its name where each road leaves the fog.
+func _update_signs() -> void:
+	for l in _signs:
+		l.queue_free()
+	_signs.clear()
+	for name_: String in campaign.lanes:
+		var p := Vector2.ONE * _town.n * 0.5 + Raid.DIRS[name_].normalized() * (campaign.known_tiles() - 1.5)
+		var l := Label3D.new()
+		l.text = name_ + " road"
+		l.font = preload("res://assets/fonts/sc700.woff2")
+		l.font_size = 40
+		l.outline_size = 12
+		l.pixel_size = 0.0004
+		l.fixed_size = true
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.position = Vector3(p.x, ground(p) + 1.4, p.y)
+		add_child(l)
+		_signs.append(l)
+	mark_danger("")
+
+func mark_danger(lane: String) -> void:
+	for i in _signs.size():
+		var bad: bool = campaign.lanes[i] == lane
+		_signs[i].modulate = Color("ff7a62") if bad else Color("f0d898")
+		_signs[i].text = campaign.lanes[i] + (" road: raid!" if bad else " road")
+
+## The building whose body a ray meets first: roofs hide the ground behind them, so asking the ground picks the wrong tile.
+func building_on_ray(from: Vector3, dir: Vector3) -> Town.Building:
+	var best: Town.Building = null
+	var near := INF
+	for b in _town.buildings:
+		if not b.alive:
+			continue
+		var box := (BuildingModels.mesh("site", 1, b.rect.size) if not b.built else BuildingModels.mesh(b.id, b.tier(), b.rect.size)).get_aabb()
+		var c := b.centre()
+		var low := Vector3(b.rect.position.x, ground(c), b.rect.position.y)
+		var body := AABB(low, Vector3(b.rect.size.x, box.end.y * 0.85, b.rect.size.y))
+		var hit: Variant = body.intersects_ray(from, dir)
+		if hit != null and from.distance_to(hit) < near:
+			near = from.distance_to(hit)
+			best = b
+	return best
 
 # ---------- fog ----------
 
@@ -206,7 +252,6 @@ func _ghost_look() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.no_depth_test = true
 	return m
 
 func show_ghost(id: String, at: Vector2i, size: Vector2i, fits: bool) -> void:
@@ -219,10 +264,12 @@ func show_ghost(id: String, at: Vector2i, size: Vector2i, fits: bool) -> void:
 	(_ghost_tiles.mesh as PlaneMesh).size = Vector2(size)
 	_ghost_tiles.position = Vector3(c.x, ground(c) + 0.06, c.y)
 	(_ghost_tiles.material_override as StandardMaterial3D).albedo_color = Color(0.4, 1.0, 0.5, 0.35) if fits else Color(1.0, 0.3, 0.2, 0.40)
+	_ground.set_shader_parameter("grid", 1.0)
 	_ghost.visible = true
 	_ghost_tiles.visible = true
 
 func hide_ghost() -> void:
+	_ground.set_shader_parameter("grid", 0.0)
 	_ghost.visible = false
 	_ghost_tiles.visible = false
 

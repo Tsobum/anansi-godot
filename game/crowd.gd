@@ -1,7 +1,6 @@
 class_name Crowd
 extends Node3D
 ## Draws heroes with their squads, raiders and bosses, plus shots and rising words. One draw call per character sheet.
-## Between raids heroes stroll around their building; that is only for the eye, the rules don't know about it.
 
 const ATLAS := "res://assets/pix/"
 const HEADINGS: Array[String] = ["S", "SE", "E", "NE", "N"]
@@ -19,9 +18,10 @@ class Sheet:
 class Body:
 	var at: Vector2
 	var face := Vector2(0, 1)
+	var front := Vector2(0, 1) ## where the squad stands before; turns slowly, so units march instead of whirling
 	var speed := 0.0
-	var goal: Vector2
-	var wait := 0.0
+	var age := 0.0 ## a newcomer grows into view
+	var squad := PackedVector2Array()
 
 static var _meta: Dictionary
 static var _textures := {}
@@ -122,27 +122,31 @@ func draw(delta: float) -> void:
 		var b := _body(h, h.x, h.y)
 		seen[h] = true
 		var down := h.status == Hero.Status.SLEEPING
-		if raid or down:
-			_follow(b, h.x, h.y, delta, 9.0)
-		else:
-			_stroll(h, b, delta)
+		_follow(b, h.x, h.y, delta, 9.0)
 		if h.attacking and h.target != null and raid:
 			var foe := h.target as Raider
 			b.face = Vector2(foe.x - h.x, foe.y - h.y)
 		var sprite := "druid_bear" if h.bear else h.class_id
-		var anim := 2 if h.attacking and raid and not down else 1 if b.speed > 0.35 else 0
+		var anim := 2 if h.attacking and raid and not down else 1 if b.speed > 0.2 else 0
 		var tint := -1.0 if down else 3.0 if h.is_avatar() else 0.0
-		_put(sprite, b, anim, tint, 1.35 if h.is_avatar() else 1.0, i * 0.37)
+		_put(sprite, b, anim, tint, (1.35 if h.is_avatar() else 1.0) * smoothstep(0.0, 0.45, b.age), i * 0.37)
 		shadows = _shade(shadows, b.at, 1.0)
 		if h == picked:
 			_ring.position = Vector3(b.at.x, view.ground(b.at) + 0.05, b.at.y)
 		if raid and not down:
 			var others := h.units - 1
+			b.front = b.front.slerp(b.face.normalized(), 1.0 - exp(-2.5 * delta)).normalized() if absf(b.front.angle_to(b.face)) < 3.0 else b.front.rotated(0.05)
 			for u in Squads.drawn(others):
 				var a := u * 2.4 + i
-				var spot := b.at - b.face.normalized() * 0.55 + Vector2(cos(a), sin(a)) * (0.30 + 0.13 * sqrt(u))
-				_put_at(sprite, spot, b.face, anim, 0.0, SQUAD_SIZE, i * 0.37 + u * 0.21)
-				shadows = _shade(shadows, spot, 0.7)
+				var spot := b.at - b.front * 0.55 + Vector2(cos(a), sin(a)) * (0.30 + 0.13 * sqrt(u))
+				if u >= b.squad.size():
+					b.squad.append(spot)
+				var gap := spot - b.squad[u]
+				var step := (gap * (1.0 - exp(-4.0 * delta))).limit_length(2.6 * delta)
+				b.squad[u] += step
+				var moving := step.length() > 0.35 * delta
+				_put_at(sprite, b.squad[u], gap if moving else b.face, 1 if moving else anim, 0.0, SQUAD_SIZE * smoothstep(0.0, 0.45, b.age), i * 0.37 + u * 0.21)
+				shadows = _shade(shadows, b.squad[u], 0.7)
 			if Squads.needs_banner(others) and counts < _counts.size():
 				_counts[counts].text = "+%d" % others
 				_counts[counts].position = Vector3(b.at.x, view.ground(b.at) + 1.75, b.at.y)
@@ -199,56 +203,27 @@ func _body(who: Object, x: float, y: float) -> Body:
 		var b := Body.new()
 		var p := view.to_world(x, y)
 		b.at = Vector2(p.x, p.z)
-		b.goal = b.at
 		_bodies[who] = b
 	return _bodies[who]
 
-## Smoothly after the rules, which move 20 times a second.
+## Smoothly after the rules, which move 20 times a second. Who is sent somewhere else (fallen, revived, thrown) fades in
+## there instead of racing across the map.
 func _follow(b: Body, x: float, y: float, delta: float, quick: float) -> void:
 	var p := view.to_world(x, y)
 	var to := Vector2(p.x, p.z)
 	var gap := to - b.at
+	b.age += delta
+	if gap.length() > 2.5:
+		b.at = to
+		b.age = 0.0
+		b.speed = 0.0
+		b.squad.clear()
+		return
 	var step := gap * (1.0 - exp(-quick * delta))
-	step = step.limit_length(maxf(9.0, gap.length() * 2.0) * delta)
 	b.at += step
 	b.speed = lerpf(b.speed, step.length() / maxf(delta, 0.001), 0.2)
 	if gap.length() > 0.02:
 		b.face = gap
-	b.goal = b.at
-
-## From tile to free tile, never far from home.
-func _stroll(h: Hero, b: Body, delta: float) -> void:
-	b.wait -= delta
-	if b.wait > 0.0:
-		b.speed = 0.0
-		return
-	var gap := b.goal - b.at
-	if gap.length() < 0.05:
-		var n := campaign.town.n
-		var job := campaign.managed_by(h)
-		var home := Vector2(n * 0.5, n * 0.5 + 2.6) if job == null else Vector2(job.centre().x, job.rect.end.y + 0.5)
-		if b.at.distance_to(home) > 9.0:
-			b.at = home + Vector2(randf_range(-0.6, 0.6), 0.2)
-		var here := Vector2i(b.at.floor())
-		var best := b.at
-		var score := INF
-		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var t := here + d
-			if t.x < 0 or t.y < 0 or t.x >= n or t.y >= n or campaign.town.at[t.y * n + t.x] >= 0 or campaign.town.in_core(t):
-				continue
-			var p := Vector2(t) + Vector2(randf_range(0.25, 0.75), randf_range(0.25, 0.75))
-			var s := maxf(0.0, p.distance_to(home) - 2.5) + randf() * 2.0
-			if s < score:
-				score = s
-				best = p
-		b.goal = best
-		if randf() < 0.45:
-			b.wait = randf_range(0.8, 4.0)
-		return
-	var step := gap.limit_length(1.0 * delta)
-	b.at += step
-	b.face = gap
-	b.speed = 1.0
 
 # ---------- sheets ----------
 
