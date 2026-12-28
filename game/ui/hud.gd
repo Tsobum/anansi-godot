@@ -291,7 +291,7 @@ func _show_strip(c: Campaign) -> void:
 		for b in _strip_buttons.get_children():
 			b.queue_free()
 		if fight:
-			var s := Look.icon_button("prize_sanctuary", func() -> void: play.order("sanctuary"), "Sanctuary: banish this raid, without a reward")
+			var s := Look.icon_button("prize_sanctuary", func() -> void: play.order("sanctuary"), "Sanctuary: safety for one raid. The raid ends immediately, without a reward")
 			s.text = str(c.charges)
 			s.disabled = c.charges <= 0
 			var p := Look.icon_button("prize_potions", func() -> void: play.order("potion"), "Healing Potion: heals every hero in the fight")

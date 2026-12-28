@@ -183,7 +183,7 @@ func _town_events() -> void:
 			"raid_won":
 				hud.toast("Raid beaten: +%s gold.%s" % [Look.num(e.gold), _loot(e.loot)], Look.GOOD)
 			"sanctuary":
-				hud.toast("Sanctuary! The raiders are gone.", Look.SPUN)
+				hud.toast("Sanctuary: the raid is over and the timer for the next one has started.", Look.SPUN)
 			"quest":
 				if e.won and Quests.is_stronghold(e.quest):
 					hud.ask("%s has fallen" % e.quest.name, "Your heroes razed the stronghold and bring home %s.%s" % [hud.pages.reward(e.quest), _loot(e.loot)], [["Well done", Callable()]])
