@@ -447,7 +447,7 @@
   "durability_l7": 60,
   "effect": "brew_potions",
   "effect_scope": "global",
-  "game_text": "Mage line. When managed, brews Healing Potions (heal heroes in a raid, or improve quest success).",
+  "game_text": "Mage line. Brews Healing Potions (heal heroes in a raid, or improve quest success).",
   "design_notes": "Mage line. When managed, brews +1 Healing Potion every 4 ticks (a potion heals your heroes in a raid, or adds +5% quest success)."
  },
  {

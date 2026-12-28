@@ -2,18 +2,21 @@ extends GutTest
 ## The Godot rules against the HTML game's own heroes and raids (fixture: tools/make_combat_fixture.js).
 
 var fx: Dictionary
+var bosses: Dictionary
 var data: MasterData
 
 func before_all() -> void:
 	fx = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/html_combat.json"))
+	bosses = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/html_bosses.json"))
 	data = MasterData.new()
 
-func _hero(h: Dictionary) -> Hero:
+func _hero(h: Dictionary, cycle := 1) -> Hero:
 	var id: String = (h.sub if h.sub != null else h.cls).to_lower().replace(" ", "_")
 	var scores := PackedInt32Array()
 	for s in Hero.SCORES:
 		scores.append(int(h.stats[s]))
 	var out := Hero.new(data, id, scores)
+	out.cycle = cycle
 	out.level = int(h.level)
 	out.xp = h.xp
 	out.units = int(h.units)
@@ -51,7 +54,7 @@ func test_new_heroes_are_rolled_the_same() -> void:
 		assert_eq([h.name, h.job, h.hire_cost, h.max_hp, rng.state], [row.name, row.job if row.job != null else "", int(row.cost), int(row.max_hp), int(row.after)])
 		assert_almost_eq(h.x, float(row.x), 1e-9)
 
-func _raid(r: Dictionary) -> Raid:
+func _ready_raid(r: Dictionary) -> Raid:
 	var town := Town.new(32)
 	for b: Dictionary in r.buildings:
 		var made := town.place(b.id, Town.Kind.TOWER if b.id == "tower" else Town.Kind.BUILDING,
@@ -59,12 +62,21 @@ func _raid(r: Dictionary) -> Raid:
 		made.durability = b.dur
 	var heroes: Array[Hero] = []
 	for h: Dictionary in r.heroes:
-		heroes.append(_hero(h))
-	var raid := Raid.new(data, town, heroes, SimRng.new(int(r.rng)), int(r.rank))
+		heroes.append(_hero(h, int(r.get("cycle", 1))))
+	for i in r.buildings.size():
+		if int(r.buildings[i].get("manager", -1)) >= 0:
+			town.buildings[i].manager = heroes[int(r.buildings[i].manager)]
+	var raid := Raid.new(data, town, heroes, SimRng.new(int(r.rng)), int(r.rank), int(r.get("cycle", 1)))
+	raid.boss_slot = int(r.get("slot", 0))
+	raid.bosses_beaten = int(r.get("beaten", 0))
 	raid.monolith = r.monolith
-	raid.html_pack_bug = true
+	raid.html_atk_bug = true
 	for t: Array in r.trees:
 		raid.trees.append(Vector2(t[0], t[1]))
+	return raid
+
+func _raid(r: Dictionary) -> Raid:
+	var raid := _ready_raid(r)
 	raid.start(int(r.wave), r.dir)
 	if r.variants != null:
 		for i in raid.raiders.size():
@@ -73,33 +85,50 @@ func _raid(r: Dictionary) -> Raid:
 	raid.arm()
 	return raid
 
-func test_raids_match_second_by_second(p: Array = use_parameters(_raid_ids())) -> void:
-	var r: Dictionary = fx.raids[p[0]]
-	var raid := _raid(r)
+func test_raids_match_second_by_second(p: Array = use_parameters(_ids("html_combat"))) -> void:
+	_replay(p[0], fx.raids[p[0]], _raid(fx.raids[p[0]]), 4800)
+
+func test_bosses_match_second_by_second(p: Array = use_parameters(_ids("html_bosses"))) -> void:
+	var r: Dictionary = bosses[p[0]]
+	var raid := _ready_raid(r)
+	if r.whole:
+		raid.start(int(r.wave), r.dir)
+		raid.arm()
+	else:
+		raid.begin()
+		raid.wave = int(r.wave)
+		raid._dir = r.dir
+		raid.call_boss()
+		assert_eq([raid.boss.max_hp, int(raid.boss.atk), int(raid.boss.armor)], [int(r.boss.hp), int(r.boss.atk), int(r.boss.armor)], r.boss.name)
+	_replay(p[0], r, raid, int(r.end.steps))
+
+func _replay(id: String, r: Dictionary, raid: Raid, limit: int) -> void:
 	var steps := 0
 	var mark := 0
-	while steps < 4800 and raid.result == Raid.Result.RUNNING:
+	while steps < limit and raid.result == Raid.Result.RUNNING:
 		raid.step(0.05)
+		raid.events.clear()
 		steps += 1
 		if mark < r.trace.size() and int(r.trace[mark].t) == steps:
 			var why := _diff(raid, r.trace[mark])
 			if why != "":
-				fail_test("%s differs at %.1f s: %s" % [p[0], steps * 0.05, why])
+				fail_test("%s differs at %.1f s: %s" % [id, steps * 0.05, why])
 				return
 			mark += 1
-	assert_eq([steps, raid.result == Raid.Result.WON], [int(r.end.steps), r.end.won], "%s: length and winner" % p[0])
+	assert_eq([steps, raid.result == Raid.Result.WON], [int(r.end.steps), r.end.won], "%s: length and winner" % id)
 	assert_almost_eq(raid.monolith, float(r.end.monolith), 0.01)
 	for i in raid.heroes.size():
 		var h := raid.heroes[i]
 		var e: Dictionary = r.end.heroes[i]
 		assert_true(h.level == int(e.level) and h.max_hp == int(e.max_hp) and absf(h.hp - e.hp) < 0.01 and absf(h.xp - e.xp) < 0.01 and (h.status == Hero.Status.ACTIVE) == e.active,
-			"%s hero %d: Lv %d %.2f/%d xp %.1f, HTML %s" % [p[0], i, h.level, h.hp, h.max_hp, h.xp, e])
+			"%s hero %d (%s): Lv %d %.2f/%d xp %.1f, HTML %s" % [id, i, h.class_id, h.level, h.hp, h.max_hp, h.xp, e])
 	for i in r.end.standing.size():
 		assert_eq(int(raid.town.buildings[i].alive), int(r.end.standing[i]))
 
-func _raid_ids() -> Array:
+func _ids(file: String) -> Array:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/%s.json" % file))
 	var out := []
-	for id: String in JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/html_combat.json")).raids:
+	for id: String in all.get("raids", all):
 		out.append([id])
 	return out
 

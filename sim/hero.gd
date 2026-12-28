@@ -35,7 +35,7 @@ var status := Status.ACTIVE
 # worked out by _recount(); read them after refresh()
 var score := PackedInt32Array([0, 0, 0, 0, 0, 0])
 var max_hp := 0
-var weapon := 0
+var weapon := 0.0
 var armor := 0.0
 var armor_mit := 1.0
 var attack := 0.0
@@ -60,6 +60,32 @@ var cc_time := 0.0
 var poison_ward := 0.0
 var crit_cd := 0.0
 var target: RefCounted ## the Raider it is fighting
+var swap := false ## classes with two attacks use them in turn
+var heal_swap := false
+var avatar_time := 0.0
+var avatar_taunt_cd := 0.0
+var bonus_weapon := 0.0: ## the Avatar's Holy Avenger
+	set(v):
+		bonus_weapon = v
+		touch()
+var bear := false
+var fortitude := 0.0 ## Taurean Fortitude, seconds left
+var elements := 0.0 ## Protection from Elements
+var fire_ward := 0.0
+var deathward := false
+var growth := 0.0
+var petrified := 0.0
+var petrified_for := 0.0
+var burn := 0.0
+var burn_dps := 0.0
+var asleep := 0.0 ## Gored's lullaby
+var slowed := 0.0
+var forced_time := 0.0
+var forced: RefCounted ## the Raider that taunts this hero
+var stone_cure_cd := 0.0
+var reborn := false
+var familiar := false ## already called in this raid
+var star_cd: Dictionary[String, float] = {"fortitude": 0.0, "gemini": 0.0, "ares": 0.0}
 var attacking := false
 
 var _c: Dictionary
@@ -135,6 +161,54 @@ func heal(amount: float) -> void:
 	refresh()
 	hp = minf(max_hp, hp + amount)
 
+## A new raid begins: nothing carries over from the last one.
+func reset_for_raid() -> void:
+	petrified = 0.0
+	burn = 0.0
+	asleep = 0.0
+	slowed = 0.0
+	forced_time = 0.0
+	fire_ward = 0.0
+	deathward = false
+	reborn = false
+	familiar = false
+	target = null
+	forced = null
+	set_bear(false)
+
+## Bear form: more HP while it lasts.
+func set_bear(on: bool) -> void:
+	if bear == on:
+		return
+	bear = on
+	if on:
+		own.add(Effect.new(Effect.Stat.MAX_HP, Effect.Op.ADD, float(MasterData.params(data.row("Abilities", "ab_druid_bear_form")).hp_per_level) * level, Effect.Kind.ABILITY, "bear"))
+	else:
+		own.remove_source("bear")
+	refresh()
+
+func is_avatar() -> bool:
+	return avatar_time > 0.0
+
+func start_avatar(seconds: float, weapon_bonus: float) -> void:
+	refresh()
+	avatar_time = seconds
+	avatar_taunt_cd = 0.0
+	cc = ""
+	cc_time = 0.0
+	own.add(Effect.new(Effect.Stat.MAX_HP, Effect.Op.ADD, max_hp, Effect.Kind.ABILITY, "avatar"))
+	bonus_weapon = weapon_bonus
+	refresh()
+
+func end_avatar() -> void:
+	avatar_time = 0.0
+	own.remove_source("avatar")
+	bonus_weapon = 0.0
+	refresh()
+
+func is_ranger() -> bool:
+	return class_id.ends_with("_ranger")
+
 func is_healer() -> bool:
 	return base_class == "cleric" or class_id == "druid"
 
@@ -165,7 +239,7 @@ func _recount() -> void:
 	var prime: String = _c.get("prime_stat", "")
 
 	# gear
-	weapon = 0
+	weapon = bonus_weapon
 	armor = 0.0
 	var gear_hp := 0.0
 	var gear_heal := 1.0

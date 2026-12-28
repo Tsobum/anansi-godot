@@ -54,3 +54,12 @@ func test_unit_draw_cap() -> void:
 	assert_eq(Squads.drawn(30), 12)
 	assert_true(Squads.needs_banner(30))
 	assert_almost_eq(Squads.weight(30) * Squads.drawn(30), 30.0, 0.0001, "no unit is lost from the maths")
+
+func test_monsters_tab_agrees_with_the_raid_recipe() -> void:
+	var data := MasterData.new()
+	for row in data.rows("Monsters"):
+		var base: Dictionary = data.raiders["ogre" if row.id == "ogre" else "raider"]
+		var v: Dictionary = data.raiders.variants.get(row.id, {})
+		assert_eq(int(row.base_hp), Hero._round(float(base.hp) * float(v.get("hp", 1))), row.id)
+		assert_eq(int(row.base_atk), Hero._round(float(base.atk) * float(v.get("atk", 1))), row.id)
+		assert_eq(int(row.base_armor), int(base.armor) + int(v.get("armor", 0)), row.id)

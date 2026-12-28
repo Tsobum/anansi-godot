@@ -1,119 +1,17 @@
 {
- "_note": "Where the HTML game's numbers differ from (or are missing in) master data v2. Used with MasterData.new(true) so fights can be checked against the HTML game. The sheet itself is untouched; the owner decides which value wins before this file goes away.",
+ "_note": "What is still different between the live HTML game and the sheet (Archer main score), plus the raid recipe that has no tab of its own. The sheet was brought in line with the live game on 2026-12-28.",
  "rows": {
   "Classes": {
-   "cleric": {
-    "attack_range_px": 95
-   },
    "archer": {
     "prime_stat": "",
     "level_stat": "DEX"
    },
    "thief": {
-    "prime_stat": "STR",
     "gifted_stat": "DEX"
-   },
-   "paladin": {
-    "prime_stat": "STR"
-   },
-   "red_wizard": {
-    "prime_stat": "INT"
-   },
-   "astrologer": {
-    "prime_stat": "INT"
-   },
-   "forest_ranger": {
-    "prime_stat": "DEX",
-    "aoe_dodge_pct": 0.1
-   },
-   "fire_ranger": {
-    "prime_stat": "DEX",
-    "aoe_dodge_pct": 0.1
-   },
-   "arctic_ranger": {
-    "prime_stat": "DEX",
-    "aoe_dodge_pct": 0.1
-   },
-   "druid": {
-    "prime_stat": "WIS"
-   },
-   "assassin": {
-    "prime_stat": "STR"
-   },
-   "pirate": {
-    "prime_stat": "STR",
-    "aoe_dodge_pct": 0.3
-   }
-  },
-  "Abilities": {
-   "ab_mage_chain_bolt": {
-    "count_max": 3
-   },
-   "ab_archer_volley": {
-    "id": "ab_archer_volley",
-    "name": "Volley",
-    "owner_type": "hero",
-    "owner_id": "archer",
-    "cooldown_sec": 5.5,
-    "damage_mult": 1.1,
-    "range_px": 140,
-    "count_max": 3
-   },
-   "ab_thief_backstab": {
-    "cooldown_sec": 5.0,
-    "damage_mult": 3.2,
-    "range_px": 60
-   },
-   "ab_cleric_cure_poison": {
-    "cooldown_sec": 7.5,
-    "heal_flat": 18,
-    "heal_per_lv": 4
-   },
-   "ab_cleric_charm": {
-    "cooldown_sec": 5.5
-   },
-   "ab_bld_barracks_shot": {
-    "id": "ab_bld_barracks_shot",
-    "name": "Barracks Shot",
-    "owner_type": "building",
-    "owner_id": "barracks",
-    "cooldown_sec": 1.25,
-    "range_px": 155,
-    "params": "damage_per_tier=22"
-   },
-   "ab_bld_university_bolt": {
-    "id": "ab_bld_university_bolt",
-    "name": "University Bolt",
-    "owner_type": "building",
-    "owner_id": "university",
-    "cooldown_sec": 2.2,
-    "range_px": 175,
-    "params": "damage_per_tier=55"
    }
   }
  },
- "tuning": {
-  "GEAR_TIER_MULT": [
-   1,
-   1.6,
-   2.4
-  ],
-  "GEAR_ENH_PER": 0.1,
-  "GEAR_ENH_MAX": 2,
-  "OFFHAND_SHARE": 0.5,
-  "STAFF_RATE": 0.5,
-  "HERO_WALK_SPEED": 62,
-  "ROAD_SPEED_MULT": 1.45,
-  "FEAR_SPEED": 65,
-  "RAIDER_MELEE_PX": 34,
-  "HERO_COMBAT_SHARE": 0.42,
-  "XP_RATE": 0.55,
-  "XP_PER_LEVEL": 75,
-  "TAUNT_SEC": 4,
-  "TAUNT_MAX_DIST": 200,
-  "REVIVE_MIN_HP": 0.7,
-  "UNIT_HP_PER_CYCLE": 1.5
- },
+ "tuning": {},
  "raiders": {
   "raider": {
    "name": "Incursion Raider",

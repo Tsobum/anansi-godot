@@ -14,6 +14,7 @@ class Building:
 	var max_durability: float
 	var alive := true
 	var fire_cd := 0.0
+	var bomb_cd := 0.0
 	var manager: Hero ## a hero running it
 
 	func centre() -> Vector2:

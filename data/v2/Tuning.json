@@ -539,5 +539,359 @@
   "group": "Gear",
   "unit": "gold x tier",
   "note": "unwanted drops are sold for this x tier number"
+ },
+ {
+  "key": "TAUNT_SEC",
+  "value": 4,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "seconds",
+  "note": "v0.14.f owner: a taunt wears off after this (the Avatar refreshes it every 3 s)"
+ },
+ {
+  "key": "TAUNT_MAX_DIST",
+  "value": 200,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "px",
+  "note": "a taunter farther away than this no longer pulls the enemy off its maze route"
+ },
+ {
+  "key": "REVIVE_MIN_HP",
+  "value": 0.7,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "fraction",
+  "note": "v0.14.f owner: every revive brings the hero back with at least 70% HP"
+ },
+ {
+  "key": "CLERIC_REVIVE_CALM_TICKS",
+  "value": 1,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "ticks",
+  "note": "v0.14.g owner: out of combat each Lv 9+ Cleric revives one sleeping hero every tick"
+ },
+ {
+  "key": "SELF_WAKE_TICKS",
+  "value": 3,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "ticks",
+  "note": "v0.14.g: when nobody can revive, one sleeping hero (Clerics first) gets up this often"
+ },
+ {
+  "key": "ARTUR_HEAL_PER_DRAIN",
+  "value": 1,
+  "group": "Bosses and cycles",
+  "unit": "x",
+  "note": "v0.14.g owner: Artur heals what his drain takes, capped at 10% of max HP"
+ },
+ {
+  "key": "AVATAR_DR_PER_CYCLE",
+  "value": 0.03,
+  "group": "Buildings and economy",
+  "unit": "fraction",
+  "note": "v0.14.g owner: Paladin Avatar takes 3% less damage per cycle (stacking, on top of 20%)"
+ },
+ {
+  "key": "AVATAR_DR_CAP",
+  "value": 0.6,
+  "group": "Buildings and economy",
+  "unit": "fraction",
+  "note": "cap on the per-cycle Avatar reduction"
+ },
+ {
+  "key": "ABIL_CYCLE_CAP",
+  "value": 10,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "cycle",
+  "note": "v0.14.h: every 'x cycle' ability effect stops growing here"
+ },
+ {
+  "key": "SMITE_PER_STACK",
+  "value": 0.03,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "fraction",
+  "note": "Holy Smite: -3% target damage per stack (max stacks = cycle)"
+ },
+ {
+  "key": "SMITE_SEC",
+  "value": 5,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "seconds",
+  "note": "Holy Smite stack duration after the last hit"
+ },
+ {
+  "key": "SMITE_HITS_PER_SEC",
+  "value": 1,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "count",
+  "note": "Holy Smite stacks per second per Paladin in melee"
+ },
+ {
+  "key": "DJINN_BOLTS_PER_CYCLE",
+  "value": 20,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "count",
+  "note": "Djinn bolts = 20 x cycle"
+ },
+ {
+  "key": "DJINN_LIFE_SEC",
+  "value": 30,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "seconds",
+  "note": "Djinn fires all bolts over this time"
+ },
+ {
+  "key": "FIRE_WARD_TARGETS",
+  "value": 10,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "count",
+  "note": "Fire Ward: highest-HP heroes covered"
+ },
+ {
+  "key": "FIRE_WARD_SEC_PER_CYCLE",
+  "value": 5,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "seconds",
+  "note": "Fire Ward: 5 s x cycle"
+ },
+ {
+  "key": "FIRE_WARD_MAX_SEC",
+  "value": 30,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "seconds",
+  "note": "Fire Ward cap"
+ },
+ {
+  "key": "FIRE_WARD_REFLECT",
+  "value": 1,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "fraction",
+  "note": "melee damage reflected (added, never multiplied)"
+ },
+ {
+  "key": "SCORP_SEC",
+  "value": 3,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "seconds",
+  "note": "Scorpio's Sting duration"
+ },
+ {
+  "key": "SCORP_BASE",
+  "value": 0.2,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "fraction",
+  "note": "Scorpio's Sting +20% tower damage taken"
+ },
+ {
+  "key": "SCORP_PER_CYCLE",
+  "value": 0.03,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "fraction",
+  "note": "cycle 3+: +3% x cycle"
+ },
+ {
+  "key": "WRATH_BASE",
+  "value": 5,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "count",
+  "note": "Bestial Wrath 5 + cycle wolves"
+ },
+ {
+  "key": "WRATH_MAX",
+  "value": 15,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "count",
+  "note": "wolf cap"
+ },
+ {
+  "key": "FERO_PER_CYCLE",
+  "value": 0.3,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "fraction",
+  "note": "Relentless Ferocity: familiars +30% x cycle"
+ },
+ {
+  "key": "FERO_ROOT_TAKEN",
+  "value": 1,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "fraction",
+  "note": "rooted targets +100% from familiars"
+ },
+ {
+  "key": "DESEC_PER_SEC",
+  "value": 0.02,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "fraction",
+  "note": "Desecrated health loss per second"
+ },
+ {
+  "key": "DESEC_SEC",
+  "value": 10,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "seconds",
+  "note": "Desecrated duration (20% per cast)"
+ },
+ {
+  "key": "DESEC_CD",
+  "value": 120,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "seconds",
+  "note": "Desecrated recharge"
+ },
+ {
+  "key": "NET_CD",
+  "value": 120,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "seconds",
+  "note": "Aerial Capture recharge (town-wide)"
+ },
+ {
+  "key": "NET_BASE_SEC",
+  "value": 5,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "seconds",
+  "note": "net lasts 5 + cycle s"
+ },
+ {
+  "key": "NET_TAKEN",
+  "value": 1,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "fraction",
+  "note": "netted target +100% damage taken"
+ },
+ {
+  "key": "DEATHWARD_BASE",
+  "value": 3,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "count",
+  "note": "Deathward on 3 + cycle heroes"
+ },
+ {
+  "key": "DEATHWARD_CD",
+  "value": 45,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "seconds",
+  "note": "Deathward recast"
+ },
+ {
+  "key": "DEATHWARD_HP",
+  "value": 0.7,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "fraction",
+  "note": "saved hero heals to 70%"
+ },
+ {
+  "key": "UNIT_HP_PER_CYCLE",
+  "value": 1.5,
+  "group": "Units and food",
+  "unit": "HP",
+  "note": "each unit adds 1.5 x cycle HP to its hero"
+ },
+ {
+  "key": "GEAR_TIER_MULT",
+  "value": [
+   1,
+   1.6,
+   2.4
+  ],
+  "group": "Gear",
+  "unit": "x",
+  "note": "strength of tier 1 / 2 / 3 items and of shooting buildings per cycle"
+ },
+ {
+  "key": "GEAR_ENH_PER",
+  "value": 0.1,
+  "group": "Gear",
+  "unit": "fraction",
+  "note": "each +1 adds 10%"
+ },
+ {
+  "key": "GEAR_ENH_MAX",
+  "value": 2,
+  "group": "Gear",
+  "unit": "count",
+  "note": "highest enhancement"
+ },
+ {
+  "key": "OFFHAND_SHARE",
+  "value": 0.5,
+  "group": "Gear",
+  "unit": "fraction",
+  "note": "off-hand weapons count half"
+ },
+ {
+  "key": "STAFF_RATE",
+  "value": 0.5,
+  "group": "Gear",
+  "unit": "fraction",
+  "note": "staves and fist weapons hit at half an Iron Broadsword's rate"
+ },
+ {
+  "key": "HERO_WALK_SPEED",
+  "value": 62,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "px/s",
+  "note": "heroes in a raid (the Classes move_spd column is not used yet)"
+ },
+ {
+  "key": "ROAD_SPEED_MULT",
+  "value": 1.45,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "x",
+  "note": "on roads"
+ },
+ {
+  "key": "FEAR_SPEED",
+  "value": 65,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "px/s",
+  "note": "feared heroes run home"
+ },
+ {
+  "key": "RAIDER_MELEE_PX",
+  "value": 34,
+  "group": "Raiders",
+  "unit": "px",
+  "note": "raiders hit heroes within this distance"
+ },
+ {
+  "key": "HERO_COMBAT_SHARE",
+  "value": 0.42,
+  "group": "Heroes: roles, ranges, path kits",
+  "unit": "x",
+  "note": "combat power -> damage per second"
+ },
+ {
+  "key": "XP_RATE",
+  "value": 0.55,
+  "group": "Progression and timers",
+  "unit": "x",
+  "note": "all hero experience"
+ },
+ {
+  "key": "XP_PER_LEVEL",
+  "value": 75,
+  "group": "Progression and timers",
+  "unit": "XP",
+  "note": "needed for the next level = 75 x level"
+ },
+ {
+  "key": "PROT_ELEM_TARGETS",
+  "value": 4,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "count",
+  "note": "Druid: Protection from Elements"
+ },
+ {
+  "key": "PROT_ELEM_SEC",
+  "value": 10,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "seconds",
+  "note": "Druid: Protection from Elements"
+ },
+ {
+  "key": "PROT_ELEM_RESIST",
+  "value": 0.2,
+  "group": "Heroes: class and subclass abilities",
+  "unit": "fraction",
+  "note": "Druid: Protection from Elements, damage taken"
  }
 ]
