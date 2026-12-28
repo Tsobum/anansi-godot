@@ -107,7 +107,7 @@ func route_length(p: Vector2) -> float:
 	if paths.rule == EnemyPaths.Rule.BEELINE:
 		return 40.0
 	var d := paths.route.distance(int(p.x), int(p.y))
-	return 0.0 if d >= FlowField.INF else d / 1000.0
+	return 0.0 if d >= FlowField.FAR else d
 
 func _add(k: int, spr: String, p: Vector2, h: float, a: float, spd_px: float, range_px: float) -> void:
 	kind.append(k)

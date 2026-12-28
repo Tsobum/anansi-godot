@@ -13,6 +13,8 @@ class Building:
 	var durability: float
 	var max_durability: float
 	var alive := true
+	var fire_cd := 0.0
+	var manager: Hero ## a hero running it
 
 	func centre() -> Vector2:
 		return Vector2(rect.position) + Vector2(rect.size) * 0.5
@@ -20,6 +22,7 @@ class Building:
 var n: int
 var buildings: Array[Building] = []
 var at: PackedInt32Array ## building index per tile, -1 = free
+var wear := 0 ## goes up whenever a building loses a whole point of durability
 var version := 0 ## goes up whenever a building appears or falls
 
 func _init(size: int) -> void:
@@ -56,7 +59,9 @@ func place(id: String, kind: Kind, rect: Rect2i, durability: float, level := 1) 
 	return b
 
 func damage(b: Building, amount: float) -> bool:
+	var before := floori(b.durability + 0.5)
 	b.durability -= amount
+	wear += int(floori(b.durability + 0.5) != before)
 	if b.durability > 0.0 or not b.alive:
 		return false
 	b.alive = false
@@ -83,13 +88,13 @@ func solid_mask() -> PackedByteArray:
 		out[i] = 1 if at[i] >= 0 else 0
 	return out
 
-## Cost of breaking in through each tile: durability / BREACH_DUR_PER_TILE tiles, in thousandths.
-func breach_costs(dur_per_tile: float) -> PackedInt32Array:
-	var out := PackedInt32Array()
+## Cost of breaking in through each tile: durability / BREACH_DUR_PER_TILE tiles.
+func breach_costs(dur_per_tile: float) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
 	out.resize(n * n)
 	for i in n * n:
 		if at[i] >= 0:
-			out[i] = int(round(buildings[at[i]].durability / dur_per_tile * FlowField.STEP))
+			out[i] = buildings[at[i]].durability / dur_per_tile
 	return out
 
 func _mark(b: Building, value: int) -> void:

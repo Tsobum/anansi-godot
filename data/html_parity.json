@@ -1,0 +1,274 @@
+{
+ "_note": "Where the HTML game's numbers differ from (or are missing in) master data v2. Used with MasterData.new(true) so fights can be checked against the HTML game. The sheet itself is untouched; the owner decides which value wins before this file goes away.",
+ "rows": {
+  "Classes": {
+   "cleric": {
+    "attack_range_px": 95
+   },
+   "archer": {
+    "prime_stat": "",
+    "level_stat": "DEX"
+   },
+   "thief": {
+    "prime_stat": "STR",
+    "gifted_stat": "DEX"
+   },
+   "paladin": {
+    "prime_stat": "STR"
+   },
+   "red_wizard": {
+    "prime_stat": "INT"
+   },
+   "astrologer": {
+    "prime_stat": "INT"
+   },
+   "forest_ranger": {
+    "prime_stat": "DEX",
+    "aoe_dodge_pct": 0.1
+   },
+   "fire_ranger": {
+    "prime_stat": "DEX",
+    "aoe_dodge_pct": 0.1
+   },
+   "arctic_ranger": {
+    "prime_stat": "DEX",
+    "aoe_dodge_pct": 0.1
+   },
+   "druid": {
+    "prime_stat": "WIS"
+   },
+   "assassin": {
+    "prime_stat": "STR"
+   },
+   "pirate": {
+    "prime_stat": "STR",
+    "aoe_dodge_pct": 0.3
+   }
+  },
+  "Abilities": {
+   "ab_mage_chain_bolt": {
+    "count_max": 3
+   },
+   "ab_archer_volley": {
+    "id": "ab_archer_volley",
+    "name": "Volley",
+    "owner_type": "hero",
+    "owner_id": "archer",
+    "cooldown_sec": 5.5,
+    "damage_mult": 1.1,
+    "range_px": 140,
+    "count_max": 3
+   },
+   "ab_thief_backstab": {
+    "cooldown_sec": 5.0,
+    "damage_mult": 3.2,
+    "range_px": 60
+   },
+   "ab_cleric_cure_poison": {
+    "cooldown_sec": 7.5,
+    "heal_flat": 18,
+    "heal_per_lv": 4
+   },
+   "ab_cleric_charm": {
+    "cooldown_sec": 5.5
+   },
+   "ab_bld_barracks_shot": {
+    "id": "ab_bld_barracks_shot",
+    "name": "Barracks Shot",
+    "owner_type": "building",
+    "owner_id": "barracks",
+    "cooldown_sec": 1.25,
+    "range_px": 155,
+    "params": "damage_per_tier=22"
+   },
+   "ab_bld_university_bolt": {
+    "id": "ab_bld_university_bolt",
+    "name": "University Bolt",
+    "owner_type": "building",
+    "owner_id": "university",
+    "cooldown_sec": 2.2,
+    "range_px": 175,
+    "params": "damage_per_tier=55"
+   }
+  }
+ },
+ "tuning": {
+  "GEAR_TIER_MULT": [
+   1,
+   1.6,
+   2.4
+  ],
+  "GEAR_ENH_PER": 0.1,
+  "GEAR_ENH_MAX": 2,
+  "OFFHAND_SHARE": 0.5,
+  "STAFF_RATE": 0.5,
+  "HERO_WALK_SPEED": 62,
+  "ROAD_SPEED_MULT": 1.45,
+  "FEAR_SPEED": 65,
+  "RAIDER_MELEE_PX": 34,
+  "HERO_COMBAT_SHARE": 0.42,
+  "XP_RATE": 0.55,
+  "XP_PER_LEVEL": 75
+ },
+ "raiders": {
+  "raider": {
+   "name": "Incursion Raider",
+   "hp": 105,
+   "atk": 11,
+   "spd": 52,
+   "armor": 0
+  },
+  "ogre": {
+   "name": "Ogre Brute",
+   "hp": 260,
+   "atk": 20,
+   "spd": 36,
+   "armor": 12
+  },
+  "variants": {
+   "goblin": {},
+   "hobgoblin": {
+    "hp": 1.3,
+    "atk": 1.15
+   },
+   "skeleton": {
+    "armor": 4
+   },
+   "zombie": {
+    "hp": 1.5,
+    "atk": 0.9,
+    "spd": 0.6,
+    "fortitude": 0.5
+   },
+   "giant_ant": {
+    "hp": 1.1,
+    "armor": 14
+   },
+   "giant_toad": {
+    "hp": 2,
+    "atk": 1.25,
+    "spd": 0.8,
+    "stun_chance": 0.3,
+    "stun_sec": 1.5
+   },
+   "carrion_crawler": {
+    "hp": 1.5,
+    "paralyze_chance": 0.2,
+    "paralyze_sec": 1.6
+   },
+   "troll": {
+    "hp": 2.2,
+    "atk": 1.4,
+    "spd": 0.85,
+    "regen": 0.015
+   },
+   "half_giant": {
+    "hp": 3.6,
+    "atk": 2,
+    "armor": 14,
+    "spd": 0.7
+   },
+   "giant_scorpion": {
+    "hp": 1.6,
+    "atk": 1.2,
+    "venom_dps": 5
+   },
+   "wood_golem": {
+    "hp": 2.5,
+    "armor": 35,
+    "spd": 0.75
+   },
+   "dire_wolf": {
+    "hp": 1.9,
+    "atk": 1.45,
+    "armor": 10,
+    "spd": 1.15,
+    "pack": 1.2,
+    "stun_chance": 0.15,
+    "stun_sec": 1
+   },
+   "stone_giant": {
+    "hp": 5.6,
+    "atk": 2.7,
+    "armor": 24,
+    "spd": 0.65,
+    "boulder": 1.5
+   },
+   "fire_giant": {
+    "hp": 4,
+    "atk": 2,
+    "armor": 10,
+    "spd": 0.7
+   }
+  },
+  "min_rank": [
+   [
+    "hobgoblin",
+    1
+   ],
+   [
+    "skeleton",
+    1
+   ],
+   [
+    "goblin",
+    1
+   ],
+   [
+    "goblin",
+    1
+   ],
+   [
+    "zombie",
+    1
+   ],
+   [
+    "giant_ant",
+    1
+   ],
+   [
+    "giant_toad",
+    1
+   ],
+   [
+    "carrion_crawler",
+    2
+   ],
+   [
+    "troll",
+    2
+   ],
+   [
+    "half_giant",
+    2
+   ],
+   [
+    "giant_scorpion",
+    3
+   ],
+   [
+    "wood_golem",
+    3
+   ],
+   [
+    "dire_wolf",
+    3
+   ],
+   [
+    "stone_giant",
+    4
+   ],
+   [
+    "fire_giant",
+    6
+   ]
+  ],
+  "breach_x2": [
+   "ogre",
+   "stone_giant"
+  ],
+  "breach_x1_5": [
+   "half_giant"
+  ]
+ }
+}

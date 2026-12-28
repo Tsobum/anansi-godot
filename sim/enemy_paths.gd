@@ -11,10 +11,12 @@ const RAZE_REACH := 1 ## beeline: tiles beside the walker that also get razed (w
 var rule: Rule
 var town: Town
 var dur_per_tile: float
+var follow_wear := false ## re-plan the breach with every point of wall damage (exact, but costly on big maps)
 var route: FlowField
 var breach: FlowField
 
 var _version := -1
+var _breach_mark := 0
 var _pending: FlowField
 var _pending_version := -1
 
@@ -32,6 +34,11 @@ func refresh() -> void:
 	if rule == Rule.MAZE:
 		route = FlowField.new(town.n)
 		route.build(town.solid_mask())
+
+## Rebuild at once if the town changed (small maps and tests).
+func refresh_if_changed() -> void:
+	if _version != town.version:
+		refresh()
 
 ## Rebuild spread over ticks: call once a tick with a tile budget.
 func update(tile_budget: int) -> void:
@@ -72,7 +79,9 @@ func target_from(t: Vector2i) -> Town.Building:
 		return null
 	if route.reachable(t.x, t.y):
 		return null
-	if breach == null:
+	var mark := town.wear if follow_wear else 0
+	if breach == null or mark != _breach_mark:
+		_breach_mark = mark
 		breach = FlowField.new(town.n)
 		breach.build(PackedByteArray(), town.breach_costs(dur_per_tile))
 	var k := t

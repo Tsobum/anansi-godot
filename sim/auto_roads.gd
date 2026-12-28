@@ -55,7 +55,7 @@ func _cheapest(b: Town.Building) -> PackedInt32Array:
 	var n := town.n
 	var dist := PackedInt32Array()
 	dist.resize(n * n)
-	dist.fill(FlowField.INF)
+	dist.fill(0x3FFFFFFF)
 	var from := PackedInt32Array()
 	from.resize(n * n)
 	from.fill(-1)

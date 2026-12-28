@@ -24,7 +24,7 @@ func test_open_routes_match_html() -> void:
 		var bad := 0
 		for k in t.n * t.n:
 			var d := p.route.distance(k % t.n, k / t.n)
-			if (d if d < FlowField.INF else -1) != int(c.dist[k]):
+			if (roundi(d * 1000.0) if d < FlowField.FAR else -1) != int(c.dist[k]):
 				bad += 1
 		assert_eq(bad, 0, "tiles with a different distance, %d walls" % c.walls.size())
 
@@ -37,7 +37,7 @@ func test_breach_costs_and_picks_match_html() -> void:
 		f.build(PackedByteArray(), t.breach_costs(10.0))
 		var bad := 0
 		for k in t.n * t.n:
-			if f.distance(k % t.n, k / t.n) != int(c.breach[k]):
+			if roundi(f.distance(k % t.n, k / t.n) * 1000.0) != int(c.breach[k]):
 				bad += 1
 		assert_eq(bad, 0)
 		var p := EnemyPaths.new(t, EnemyPaths.Rule.MAZE, 10.0)
