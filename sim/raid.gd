@@ -306,6 +306,7 @@ func hooks(dt: float) -> void:
 
 ## No raid: heroes only recover (cooldowns, ailments).
 func calm(dt: float) -> void:
+	party.remove_source("satos") # a blessing ends with its raid
 	step_dt = dt
 	time += dt
 	party.tick(time)

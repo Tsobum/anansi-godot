@@ -19,6 +19,7 @@ class Building:
 	var built := true
 	var upgrading := false
 	var work_left := 0.0 ## seconds until it is built or upgraded
+	var gifts: Array[int] = [] ## tiers whose upgrade cost nothing: no refund for them either
 	var free := false ## its first level cost nothing: no refund for it
 	var tutorial := false ## the two starter buildings don't count for rank
 	var revives := 0 ## Temple: revives ready

@@ -27,6 +27,7 @@ Cloud sessions start without Godot: the steps in `.github/workflows/ci.yml` down
 | Boss choice and strength / boss moves | `sim/boss_book.gd` / `sim/boss_kits.gd` |
 | Subclass and path class moves | `sim/path_kits.gd` |
 | The game around the raids: clock, ticks, Tavern, building, ranks, cycles | `sim/campaign.gd` |
+| Fortune wheel | `sim/wheel.gd` |
 | Income, upkeep, population / quests / gear, workshops, drops | `sim/ledger.gd` / `sim/quests.gd` / `sim/armoury.gd` |
 | Pathing, breaching | `sim/flow_field.gd`, `sim/enemy_paths.gd`, `sim/town.gd` |
 
@@ -44,6 +45,7 @@ A race, job, buff or item bonus is text: `DEX+2; dodge+5%; damage+10%; immune:sl
 - **Finding a mismatch:** the test names the first second that differs. Print the same quantity per step on both sides (HP, then attack, then single hits) and look at the first step where they part. Guessing from the final result takes far longer.
 - **Usual causes:** order of dice rolls (some HTML draws are only for ids and animation; they are marked), `Vector2` and `Packed*32Array` being 32-bit (use plain floats), an unstable sort (use `Raid.ranked`), a timer that ticks one step early, a stat read before `refresh()`.
 - `tests/test_campaign.gd` replays whole recorded games, order by order (`tools/make_campaign_fixture.js`). `ANANSI_GAME=rich_1 tools/test.sh -gselect=test_campaign` runs one. A third argument to the recorder (`rich_1 3900-4600`) dumps every step of a stretch.
+- `Campaign.sheet_rules` (on in the game) makes loot and jobs follow the sheet; the HTML game has older rules, so the comparison tests turn it off, like `real_sizes`.
 - The recorders put a few HTML oddities right first (strolling heroes, the off-grid Mine rock, late unit HP); each is commented there.
 - A new rule that the HTML game doesn't have gets its own test, not a parity test.
 

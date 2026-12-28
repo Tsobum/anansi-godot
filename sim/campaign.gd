@@ -14,11 +14,13 @@ var town: Town
 var field: Raid ## the battlefield, the same one all game
 var armoury: Armoury
 var quests: Quests
+var wheel: Wheel
 var heroes: Array[Hero] = []
 var tavern: Array[Hero] = []
 var tavern_due: Array[int] = [] ## ticks until each empty place gets a visitor
 var rocks: Array[Vector2i] = []
 var lanes: Array[String] = [] ## roads the raids may come by
+var sheet_rules := true ## loot and jobs by the sheet; false = as in the HTML game (comparison tests)
 var real_sizes := true ## footprints from the sheet; false = one tile each, as in the HTML game
 
 var gold := 450
@@ -47,6 +49,9 @@ var last_class := "" ## the Tavern avoids long runs of one class
 var streak := 0
 var weather_used := false
 var self_wake := 0
+var played := 0.0 ## seconds, pauses not counted
+var blessed := false ## Satos Blessings wait for the next raid
+var rocks_owed := 0 ## won Mine rocks that found no free tile yet
 var events: Array[Dictionary] = []
 
 var _tick_sec: float
@@ -57,6 +62,7 @@ func _init(data_: MasterData, seed_value: int, size := 32) -> void:
 	town = Town.new(size)
 	armoury = Armoury.new(data, rng)
 	quests = Quests.new(self)
+	wheel = Wheel.new(self)
 	field = Raid.new(data, town, heroes, rng)
 	field.result = Raid.Result.STOPPED
 	field.on_win = _spoils
@@ -121,6 +127,7 @@ func how_many(id: String, min_tier := 1) -> int:
 func frame(dt: float) -> void:
 	if over or won:
 		return
+	played += dt
 	if not (in_raid() and field.time > OVERTIME):
 		clock += dt
 	field.hooks(dt)
@@ -146,19 +153,22 @@ func _construction(dt: float) -> void:
 		if b.work_left > 1e-9:
 			continue
 		if b.built:
-			b.upgrading = false
-			b.level += 3
-			b.max_durability = Ledger.at_level(data.row("Buildings", b.id), "durability", b.level)
-			b.durability = b.max_durability
-			if b.id == "temple":
-				b.revives += 1
-			event("upgraded", {"building": b})
-			_town_changed()
-			_check_rank()
+			finish_upgrade(b)
 		else:
 			b.built = true
 			event("built", {"building": b})
 			_town_changed()
+
+func finish_upgrade(b: Town.Building) -> void:
+	b.upgrading = false
+	b.level += 3
+	b.max_durability = Ledger.at_level(data.row("Buildings", b.id), "durability", b.level)
+	b.durability = b.max_durability
+	if b.id == "temple":
+		b.revives += 1
+	event("upgraded", {"building": b})
+	_town_changed()
+	_check_rank()
 
 func _town_changed() -> void:
 	town.changed()
@@ -170,6 +180,9 @@ func tick() -> void:
 	var books := ledger()
 	gold = maxi(0, gold + books.gold)
 	_eat(books)
+	if rocks_owed > 0:
+		rocks_owed -= 1
+		new_rock()
 	_claim_tree()
 	_run_buildings()
 	if in_raid() and not weather_used and rank < 5 and town.buildings.any(func(b: Town.Building) -> bool: return b.alive and b.id == "tower" and b.durability <= 0.0):
@@ -262,7 +275,7 @@ func _run_buildings() -> void:
 		if not b.works():
 			continue
 		var h := b.manager
-		if h != null and not Ledger.master_of(data, h, b.id):
+		if h != null and not Ledger.master_of(data, h, b.id) and can_learn(h, b.id):
 			h.job_progress += 1
 			if h.job_progress >= _learning_time(b.id):
 				h.set_job(Ledger.job_of(data, b.id))
@@ -275,7 +288,14 @@ func _run_buildings() -> void:
 			gold -= upgrade_cost(b)
 			_begin_upgrade(b)
 
-## Signature jobs stand at 0 in the sheet; as in the HTML game anyone can still learn them.
+## A job is learned only by the class the sheet names for it; signature jobs belong to their class alone.
+func can_learn(h: Hero, id: String) -> bool:
+	if not sheet_rules:
+		return true
+	var job := data.row("Jobs", data.row("Buildings", id).job)
+	var classes: PackedStringArray = str(job.get("required_class", "any")).split(",")
+	return "any" in classes or h.class_id in classes or (int(job.mastery_ticks) > 0 and h.base_class in classes)
+
 func _learning_time(id: String) -> int:
 	var t := int(data.row("Jobs", data.row("Buildings", id).job).mastery_ticks)
 	return t if t > 0 else 20
@@ -434,6 +454,19 @@ func _visitor(free := false) -> Hero:
 			special = picks[rng.range_i(0, picks.size() - 1)]
 	return HeroFactory.roll(data, rng, special if special != "" else cls, "human", free)
 
+## The classes this player picked: Archduke's path and the cycle paths.
+func chosen_classes() -> Array[String]:
+	var out: Array[String] = []
+	if subclass != "":
+		out.append(subclass)
+	out.append_array(paths.values())
+	return out
+
+func refill_tavern() -> void:
+	tavern.clear()
+	for i in tavern_places():
+		tavern.append(_visitor())
+
 func _join(h: Hero) -> void:
 	heroes.append(h)
 	field.enlist(h)
@@ -545,8 +578,37 @@ func refund(b: Town.Building) -> int:
 	var row := data.row("Buildings", b.id)
 	var paid := 0 if b.free else int(row.cost_l1)
 	for t in range(1, b.tier()):
+		if t in b.gifts:
+			continue
 		paid += int(row["cost_l%d" % (1 + 3 * t)])
 	return floori(paid * float(data.tuning("DEMOLISH_REFUND")))
+
+## A random free tile, close to the Monolith if there is one; (-1, -1) in a full town.
+func free_tile(id: String, near := 11.0) -> Vector2i:
+	var close: Array[Vector2i] = []
+	var far: Array[Vector2i] = []
+	for y in town.n:
+		for x in town.n:
+			var t := Vector2i(x, y)
+			if t in rocks or _on_lane(t) or why_not(id, t) != "":
+				continue
+			(close if _middle(t).length() < near * Raid.TILE else far).append(t)
+	var list := far if close.is_empty() else close
+	return Vector2i(-1, -1) if list.is_empty() else list[rng.range_i(0, list.size() - 1)]
+
+## A rock for one more Mine: on free grass, else where a wild tree stands, else as soon as a tile is free.
+func new_rock() -> Vector2i:
+	var at := free_tile("tree")
+	if at.x < 0 and not field.trees.is_empty():
+		var i := rng.range_i(0, field.trees.size() - 1)
+		at = _tile(field.trees[i])
+		field.trees.remove_at(i)
+	if at.x < 0:
+		rocks_owed += 1
+	else:
+		rocks.append(at)
+		event("rock", {"at": at})
+	return at
 
 func demolish(b: Town.Building) -> bool:
 	if in_raid() or not b.alive:
@@ -584,6 +646,13 @@ func start_raid() -> void:
 	field.rescue = not weather_used and rank < 5
 	field.food = food > 0 and not famine
 	field.start(wave, next_lane)
+	if blessed: # Satos Blessings: stronger for the first minute of this raid
+		blessed = false
+		var c := mini(cycle, int(data.tuning("ABIL_CYCLE_CAP")))
+		var ends: float = data.tuning("SATOS_SEC")
+		for gift: Array in [[Effect.Stat.MAX_HP, "SATOS_HP"], [Effect.Stat.ATTACK, "SATOS_ATK"]]:
+			field.party.add(Effect.new(gift[0], Effect.Op.ADD, float(data.tuning(gift[1])) * c, Effect.Kind.BUILDING, "satos", ends))
+		event("blessed")
 	event("raid", {"lane": next_lane, "wave": wave})
 
 func _spoils() -> void:
@@ -597,7 +666,9 @@ func _spoils() -> void:
 	var loot := []
 	if boss:
 		var o := odds("Boss raid: slot 1")
-		loot = [armoury.drop_gear(o, heroes, gear_tier()), armoury.drop_unique(o, heroes, gear_tier(), cycle)]
+		loot = armoury.haul(odds("Boss raid: slot %d" % clampi(field.boss_slot + 1, 1, 7)), heroes, self) if sheet_rules else [armoury.drop_gear(o, heroes, gear_tier()), armoury.drop_unique(o, heroes, gear_tier(), cycle)]
+	elif sheet_rules:
+		loot = armoury.haul(odds("Raid wave cleared (no boss)"), heroes, self)
 	_plan_raid()
 	event("raid_won", {"gold": reward, "boss": boss, "loot": loot})
 

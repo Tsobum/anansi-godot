@@ -145,6 +145,15 @@ func tick(books: Ledger) -> void:
 			trips.remove_at(i)
 	refill()
 
+## The wheel's prize: everyone comes home at once, successful.
+func finish_all() -> void:
+	var books := c.ledger()
+	for t in trips.duplicate():
+		t.chance = 100
+		_home(t, books)
+	trips.clear()
+	refill()
+
 func _home(t: Trip, books: Ledger) -> void:
 	var q := t.quest
 	for h in t.party:
@@ -162,9 +171,12 @@ func _home(t: Trip, books: Ledger) -> void:
 			if not q.id in c.razed:
 				c.razed.append(q.id)
 			var odds := c.odds("Stronghold 1 of the cycle")
-			loot = [c.armoury.drop_gear(odds, t.party, c.gear_tier()), c.armoury.drop_unique(odds, t.party, c.gear_tier(), c.cycle)]
+			if c.sheet_rules:
+				loot = c.armoury.haul(odds if q.id == "sh_1" else c.odds("Stronghold " + str(q.id).trim_prefix("sh_")), t.party, c)
+			else:
+				loot = [c.armoury.drop_gear(odds, t.party, c.gear_tier()), c.armoury.drop_unique(odds, t.party, c.gear_tier(), c.cycle)]
 		elif q.get("loot_item_id"):
-			loot = _bring(q.loot_item_id, t.party)
+			loot = c.armoury.haul(c.odds("Quest: " + q.difficulty), t.party, c, q.loot_item_id) if c.sheet_rules and c.data.quest_loot.has(q.loot_item_id) else _bring(q.loot_item_id, t.party)
 		if q.get("is_scout", false):
 			if c.in_raid():
 				c.scouted_next = true

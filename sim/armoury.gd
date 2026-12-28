@@ -128,6 +128,35 @@ func drop_unique(odds: Dictionary, heroes: Array[Hero], tier: int, cycle: int) -
 	var h := give(item, heroes)
 	return [item, h] if h != null else []
 
+## Loot by the sheet's Loot tab: several items per event, each with its chance, and one roll for something special.
+## named: the item a contract promised. What helps nobody is sold. Returns [Item, Hero or null] pairs.
+func haul(odds: Dictionary, heroes: Array[Hero], c: Campaign, named := "") -> Array:
+	var out := []
+	var later := mini(c.cycle, 10) - 1
+	var shift := minf(float(odds.common_pct), later * float(data.tuning("LOOT_RARITY_SHIFT_PER_CYCLE"))) # from Common to Magic and Rare
+	var better := {"common_pct": float(odds.common_pct) - shift, "magic_pct": float(odds.magic_pct) + shift * 0.5}
+	for i in int(odds.items_per_event):
+		if rng.next() * 100.0 >= float(odds.chance_per_item_pct):
+			continue
+		var id := named
+		if id == "":
+			var pool := families.filter(func(f: String) -> bool: return heroes.any(func(h: Hero) -> bool: return can_wear(h, _plain[f].type)))
+			if pool.is_empty():
+				continue
+			id = pool[rng.range_i(0, pool.size() - 1)]
+		var item := Item.new(data, id, c.gear_tier(), int(rng.next() * 100.0 < float(odds.plus1_chance_pct)), rarity(better))
+		var who := give(item, heroes)
+		if who == null:
+			c.gold += int(data.tuning("SALE_VALUE")[item.rarity]) * item.tier
+		out.append([item, who])
+	if float(odds.unique_roll_pct) > 0.0:
+		var special := odds.duplicate()
+		special.unique_roll_pct = float(odds.unique_roll_pct) + later * float(data.tuning("LOOT_UNIQUE_BONUS_PER_CYCLE"))
+		var found := drop_unique(special, heroes, c.gear_tier(), c.cycle)
+		if not found.is_empty():
+			out.append(found)
+	return out
+
 # ---------- workshops ----------
 
 ## The best ordinary item this workshop makes for this hero's slot, or null.

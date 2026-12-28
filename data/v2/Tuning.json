@@ -906,7 +906,7 @@
     "Magi"
    ],
    [
-    "Sorceror Emperor",
+    "Sorcerer Emperor",
     "Sorc E"
    ],
    [
@@ -936,5 +936,138 @@
   ],
   "group": "Progression and timers",
   "note": "owner 2026-12-28: rank titles of cycles 2-10 as [long, short]; cycle 10's stays from there on"
+ },
+ {
+  "key": "WHEEL_SLOTS",
+  "value": 8,
+  "group": "Fortune wheel",
+  "unit": "prizes",
+  "note": "owner 2026-12-28: every spin gets its own random set of prizes, shown before the spin"
+ },
+ {
+  "key": "WHEEL_MINE_PCT",
+  "value": 3,
+  "group": "Fortune wheel",
+  "unit": "%",
+  "note": "chance of the extra Mine rock per spin; it is always one of the prizes"
+ },
+ {
+  "key": "WHEEL_WEIGHTS",
+  "value": {
+   "gold": 20,
+   "food": 20,
+   "tavern": 10,
+   "tree": 7,
+   "repair": 9,
+   "quests": 6,
+   "potions": 12,
+   "godspeed": 10,
+   "masonry": 9,
+   "satos": 10,
+   "beer": 10,
+   "sanctuary": 6
+  },
+  "group": "Fortune wheel",
+  "unit": "weight",
+  "note": "how easily a prize gets into a set, and how likely it is to win there"
+ },
+ {
+  "key": "WHEEL_AMOUNTS",
+  "value": [
+   100,
+   300,
+   800,
+   1000,
+   2000,
+   3000,
+   5000
+  ],
+  "group": "Fortune wheel",
+  "unit": "gold / food",
+  "note": "owner 2026-12-28: 10x the old wins; food that does not fit in storage is paid out as gold"
+ },
+ {
+  "key": "WHEEL_AMOUNT_WEIGHTS",
+  "value": [
+   [
+    30,
+    30,
+    20,
+    12,
+    5,
+    2,
+    1
+   ],
+   [
+    15,
+    25,
+    25,
+    18,
+    10,
+    5,
+    2
+   ],
+   [
+    5,
+    12,
+    20,
+    25,
+    18,
+    12,
+    8
+   ]
+  ],
+  "group": "Fortune wheel",
+  "unit": "weight",
+  "note": "for towns doing well / normally / badly"
+ },
+ {
+  "key": "WHEEL_POTIONS",
+  "value": [
+   3,
+   6,
+   9
+  ],
+  "group": "Fortune wheel",
+  "unit": "potions",
+  "note": "Alchemist Surplus"
+ },
+ {
+  "key": "WHEEL_POTION_WEIGHTS",
+  "value": [
+   5,
+   3,
+   2
+  ],
+  "group": "Fortune wheel",
+  "unit": "weight"
+ },
+ {
+  "key": "WHEEL_GODSPEED",
+  "value": 0.5,
+  "group": "Fortune wheel",
+  "unit": "fraction",
+  "note": "Godspeed: every ongoing quest moves on by this share of its length"
+ },
+ {
+  "key": "SATOS_HP",
+  "value": 50,
+  "group": "Fortune wheel",
+  "unit": "HP per cycle",
+  "note": "Satos Blessings: every hero, for the first part of the next raid; not stackable; cycle capped at ABIL_CYCLE_CAP"
+ },
+ {
+  "key": "SATOS_ATK",
+  "value": 10,
+  "group": "Fortune wheel",
+  "unit": "attack per cycle",
+  "note": "Satos Blessings"
+ },
+ {
+  "key": "SATOS_SEC",
+  "value": 60,
+  "group": "Fortune wheel",
+  "unit": "seconds",
+  "note": "Satos Blessings"
  }
 ]

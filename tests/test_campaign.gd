@@ -35,6 +35,7 @@ func _start(g: Dictionary) -> Campaign:
 	var s: Dictionary = g.real
 	var c := Campaign.new(data, int(s.rng))
 	c.real_sizes = false
+	c.sheet_rules = false
 	c.lanes.assign(s.lanes)
 	c.next_lane = s.next
 	c.last_class = str(s.streak.lastClass).to_lower() if s.streak.lastClass != null else ""

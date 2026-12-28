@@ -127,3 +127,134 @@ func test_titles() -> void:
 	assert_eq(seen.slice(6), ["Archmagi Emperor", "Alderman", "Councillor", "Councillor"] as Array[String])
 	c.cycle = 8
 	assert_eq(c.title(true), "Amagi E")
+
+func test_wheel_sets() -> void:
+	var c := Campaign.new_game(data, 21)
+	var seen := {}
+	for i in 200:
+		c.wheel.prizes = []
+		var set_ := c.wheel.look()
+		assert_eq(set_.size(), 8)
+		var ids := set_.map(func(p: Dictionary) -> String: return p.id)
+		assert_eq(ids.count("mine"), 1)
+		assert_false("beer" in ids, "nothing chosen yet, so no Beer Festival")
+		var total := 0.0
+		for k in 8:
+			total += c.wheel.chance(k)
+		assert_almost_eq(total, 1.0, 1e-9)
+		assert_almost_eq(c.wheel.chance(ids.find("mine")), 0.03, 1e-9)
+		seen[str(set_)] = true
+	assert_gt(seen.size(), 150)
+	var kept := str(c.wheel.look())
+	assert_eq(str(c.wheel.look()), kept, "looking again doesn't draw a better one")
+	assert_eq(c.wheel.spins_left(), 1)
+	assert_gt(c.wheel.spin(), -1)
+	assert_eq(c.wheel.spin(), -1, "one spin per 5 minutes")
+	c.played += 300.0
+	assert_eq(c.wheel.spins_left(), 1)
+
+func test_wheel_prizes() -> void:
+	var c := Campaign.new_game(data, 22)
+	c.rank = 8
+	c.gold = 0
+	c.food = 0
+	var cap := c.ledger().food_cap
+	c.wheel.give("food", 5000)
+	assert_eq([c.food, c.gold], [cap, 5000 - cap])
+	c.wheel.give("potions", 9)
+	assert_eq(c.potions, 10)
+	var party: Array[Hero] = [c.heroes[0]]
+	assert_true(c.quests.send(c.quests.board[0], party))
+	c.wheel.give("godspeed")
+	assert_almost_eq(c.quests.trips[0].progress, float(c.quests.trips[0].quest.duration_ticks) * 0.5, 1e-9)
+	c.wheel.give("quests")
+	assert_eq(c.quests.trips.size(), 0)
+	assert_eq(c.heroes[0].status, Hero.Status.ACTIVE)
+	var gold := c.gold
+	var b: Town.Building = c.wheel.give("masonry").building
+	assert_eq([b.tier(), c.gold, c.refund(b)], [2, gold, 0])
+	c.subclass = "paladin"
+	c.wheel.give("beer")
+	assert_true(c.tavern.any(func(h: Hero) -> bool: return h.class_id == "paladin"))
+
+func test_a_won_rock_always_gets_its_own_tile() -> void:
+	var c := Campaign.new_game(data, 23)
+	for i in 30:
+		c.wheel.give("mine")
+	assert_eq(c.rocks.size(), 31)
+	for i in 31:
+		assert_eq(c.rocks.count(c.rocks[i]), 1)
+		assert_eq(c.why_not("mine", c.rocks[i]), "")
+	c.field.trees.clear()
+	c.real_sizes = false
+	for y in 32:
+		for x in 32:
+			if c.why_not("farm", Vector2i(x, y)) == "":
+				c._place("farm", Vector2i(x, y))
+	c.wheel.give("mine")
+	assert_eq([c.rocks.size(), c.rocks_owed], [31, 1], "a full town: it waits")
+	for b in c.town.living():
+		if not c._on_lane(b.rect.position):
+			c.town.remove(b)
+			break
+	c.tick()
+	assert_eq([c.rocks.size(), c.rocks_owed], [32, 0])
+
+func test_satos_blessings_last_one_minute_of_one_raid() -> void:
+	var c := Campaign.new_game(data, 24)
+	c.cycle = 2
+	c.field.set_cycle(2)
+	var h := c.heroes[0]
+	h.refresh()
+	h.hp = h.max_hp
+	var hp := h.max_hp
+	var attack := h.attack
+	c.wheel.give("satos")
+	assert_false(c.wheel.possible("satos"), "not stackable")
+	assert_eq(h.max_hp, hp)
+	c.start_raid()
+	h.refresh()
+	assert_eq([h.max_hp, int(h.hp)], [hp + 100, hp + 100])
+	h.own.add(Effect.new(Effect.Stat.ATTACK, Effect.Op.ADD, -20.0, Effect.Kind.BUILDING, "test"))
+	h.refresh()
+	assert_almost_eq(h.attack, attack, 1e-6, "+10 attack per cycle")
+	h.own.remove_source("test")
+	c.field.party.tick(59.0)
+	h.refresh()
+	assert_eq(h.max_hp, hp + 100)
+	c.field.party.tick(60.0)
+	h.refresh()
+	assert_eq(h.max_hp, hp)
+	c.field.stop()
+	c.blessed = true
+	c.start_raid()
+	c.field.stop()
+	c.frame(0.05)
+	h.refresh()
+	assert_eq(h.max_hp, hp, "ends with the raid")
+
+func test_loot_follows_the_sheet() -> void:
+	var c := Campaign.new_game(data, 25)
+	var found := 0
+	for i in 60:
+		found += c.armoury.haul(c.odds("Stronghold 4"), c.heroes, c).filter(func(p: Array) -> bool: return p[0].unique == "").size()
+	assert_eq(found, 300, "5 items each time")
+	found = 0
+	for i in 2000:
+		found += c.armoury.haul(c.odds("Quest: Hard"), c.heroes, c, "wpn_iron_sword").size()
+	assert_almost_eq(found / 2000.0, 0.6, 0.04)
+	var gold := c.gold
+	c.armoury.haul(c.odds("Stronghold 1 of the cycle"), [] as Array[Hero], c, "arm_plate")
+	assert_gte(c.gold, gold + 60, "nobody to wear it: sold")
+
+func test_jobs_follow_the_sheet() -> void:
+	var c := Campaign.new_game(data, 26)
+	var by := {}
+	for id: String in ["fighter", "archer", "paladin", "thief", "pirate"]:
+		by[id] = HeroFactory.roll(data, c.rng, id)
+	assert_true(c.can_learn(by.archer, "farm"))
+	assert_true(c.can_learn(by.paladin, "forge"), "a Paladin fights as a Fighter")
+	assert_false(c.can_learn(by.archer, "forge"))
+	assert_true(c.can_learn(by.thief, "thieves_guild"))
+	assert_false(c.can_learn(by.pirate, "thieves_guild"), "a signature job")
+	assert_false(c.can_learn(by.fighter, "air_docks"))
