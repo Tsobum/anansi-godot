@@ -600,7 +600,7 @@ func _menu(box: VBoxContainer) -> String:
 		box.add_child(Look.button("Back to my town", func() -> void: hud.play.leave_test_town(), true))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
-		box.add_child(Look.button("See the new Public Bath in a test town", func() -> void: hud.play.test_town()))
+		box.add_child(Look.button("See the new Public Bath and Towers in a test town", func() -> void: hud.play.test_town()))
 	box.add_child(Look.button("Sound: on" if hud.play.sfx.on else "Sound: off", func() -> void:
 		hud.play.sfx.on = not hud.play.sfx.on
 		hud.rebuild()))

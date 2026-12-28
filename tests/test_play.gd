@@ -250,6 +250,19 @@ func test_the_town_is_saved_and_comes_back() -> void:
 	again.save()
 	assert_false(FileAccess.file_exists("user://test_town.json"), "a lost town is not loaded again")
 
+func test_tower_models() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("tower", tier, Vector2i.ONE)
+		assert_true(BuildingArt.is_art(near), "tower %d" % tier)
+		var count := func(m: ArrayMesh) -> int: return m.get_faces().size() / 3
+		assert_lte(count.call(near), 580)
+		for d: Array in [[10.0, 580], [30.0, 300], [90.0, 80]]: # nearer versions may cost more
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(count.call(m), d[1], "tower %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "tower %d stays on its tile" % tier)
+	assert_eq(BuildingArt.version(BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)), 90.0).get_faces().size(), (load("res://assets/buildings/public_bath_3_mid.res") as ArrayMesh).get_faces().size(), "no far version: the mid one stays")
+
 func test_finished_models_and_the_test_town() -> void:
 	var c: Campaign = play.campaign
 	c.gold = 4321

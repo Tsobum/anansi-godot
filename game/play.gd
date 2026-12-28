@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -80,10 +80,33 @@ func test_town(baths := 1) -> void:
 			b.level = 7
 			if rig.focus.x == SIZE * 0.5:
 				rig.focus = Vector3(b.centre().x, view.ground(b.centre()), b.centre().y)
+	_show_towers()
 	c.town.changed()
 	rig.zoom_to(12.0 if baths == 1 else 34.0, true)
 	hud.show_numbers()
 	hud.toast("Test town. Menu: back to your own town.", Look.SPUN)
+
+## The three towers side by side, as near as possible to where the camera looks.
+func _show_towers() -> void:
+	var c := campaign
+	var mid := Vector2(rig.focus.x, rig.focus.z)
+	var best := Vector2i(-1, -1)
+	for y in range(24, 54):
+		for x in range(24, 54):
+			var free := true
+			for i in 3:
+				free = free and c.why_not("tower", Vector2i(x + i * 2, y)) == ""
+			if free and (best.x < 0 or Vector2(x + 2.5, y).distance_to(mid) < Vector2(best.x + 2.5, best.y).distance_to(mid)):
+				best = Vector2i(x, y)
+	if best.x < 0:
+		return
+	for i in 3:
+		var t := best + Vector2i(i * 2, 0)
+		c.chop(Rect2i(t, Vector2i.ONE))
+		var b := c._place("tower", t)
+		b.built = true
+		b.level = 1 + i * 3
+	rig.focus = rig.focus.lerp(Vector3(best.x + 2.5, rig.focus.y, best.y + 0.5), 0.6)
 
 func leave_test_town() -> void:
 	testing = false
@@ -614,6 +637,10 @@ func _take_shot(args: Dictionary) -> void:
 	var scene: String = args.get("scene", "start")
 	if scene != "start":
 		_sample_town(scene)
+	if args.has("models"):
+		test_town()
+	if args.has("turn"):
+		rig.yaw += deg_to_rad(float(args.turn))
 	if args.has("page"):
 		hud.open(args.page, campaign.town.buildings[int(args.get("of", "2"))] if args.page == "building" else campaign.heroes[0] if args.page == "hero" else campaign.quests.board[1] if args.page == "quest" else null)
 	if args.has("place"):
