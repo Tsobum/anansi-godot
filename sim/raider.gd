@@ -35,7 +35,6 @@ var trick_cd := -1.0
 var paralyze_cd := 0.0
 var fortitude_used := false
 var pack := 1.0
-var html_seen_atk := 0.0 ## only for comparing with the HTML bug: what other rules see of a wolf's attack before it is overwritten
 var smite_step := 0.0
 var attacking := false
 var summoned := false
@@ -70,7 +69,8 @@ func set_variant(id: String, recipe: Dictionary) -> void:
 	if recipe.has("hp"):
 		max_hp = Hero._round(max_hp * float(recipe.hp))
 		hp = max_hp
-	base_atk = Hero._round(base_atk * float(recipe.get("atk", 1.0)))
+	if recipe.has("atk"):
+		base_atk = Hero._round(base_atk * float(recipe.atk))
 	base_speed *= float(recipe.get("spd", 1.0))
 	base_armor += float(recipe.get("armor", 0.0))
 	touch()
@@ -80,6 +80,3 @@ func _recount() -> void:
 	speed = _final(Effect.Stat.MOVE_SPEED, 1.0) * base_speed
 	armor = _final(Effect.Stat.ARMOR, base_armor)
 	damage_taken = maxf(0.0, _final(Effect.Stat.DAMAGE_TAKEN, 1.0))
-
-func seen_atk() -> float:
-	return html_seen_atk if html_seen_atk > 0.0 else atk

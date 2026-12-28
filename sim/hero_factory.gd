@@ -8,7 +8,7 @@ const THIEF_JOBS: Array[String] = ["Fence", "Guildmaster", "Croupier"]
 
 static var _names: Dictionary
 
-static func roll(data: MasterData, rng: SimRng, class_: String, race := "human") -> Hero:
+static func roll(data: MasterData, rng: SimRng, class_: String, race := "human", free := false) -> Hero:
 	if _names.is_empty():
 		_names = JSON.parse_string(FileAccess.get_file_as_string(NAMES))
 	var row := data.row("Classes", class_)
@@ -24,13 +24,14 @@ static func roll(data: MasterData, rng: SimRng, class_: String, race := "human")
 	if rng.next() < 0.55:
 		job = COMMON_JOBS[rng.range_i(0, COMMON_JOBS.size() - 1)]
 	if row.base_class == "thief":
-		job = THIEF_JOBS[rng.range_i(0, 2)]
+		job = "Guildmaster" if free else THIEF_JOBS[rng.range_i(0, 2)]
 	if row.base_class == "archer":
 		job = "Lookout"
 	if row.base_class != class_:
 		job = row.signature_job
 	var h := Hero.new(data, class_, scores, race)
 	h.set_job(job)
+	h.free = free
 	var total := 0
 	for s in scores:
 		total += s

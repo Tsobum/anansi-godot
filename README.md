@@ -1,6 +1,6 @@
 # Anansi (Godot build)
 
-Godot **4.8** stable, GDScript, Compatibility renderer. Steam PC first. The earlier HTML game (separate repo `anansi`) is frozen and stays the balance reference.
+Godot **4.8** stable, GDScript, Compatibility renderer. Steam PC first. The earlier HTML game (separate repo `anansi`) stays the balance reference.
 
 ## Folders
 - `data/v2/` - master data v2, a copy from the `anansi` repo (`tools/sync_data.sh`). Never edit by hand; the sheet is the source.
@@ -10,10 +10,11 @@ Godot **4.8** stable, GDScript, Compatibility renderer. Steam PC first. The earl
 - `tools/sim_speed.gd` - CPU cost of the simulation. `tools/shots.sh <folder>` - screenshots.
 
 ## G2 rules (in progress)
-- **Done:** heroes, gear numbers, the effect system, whole raids (wave, then boss), all 21 bosses, subclasses and path classes, all fighting buildings, breaching. `sim/raid.gd` plays a raid step by step; `boss_book.gd` picks bosses, `boss_kits.gd` and `path_kits.gd` hold their moves.
-- **Next:** economy, buildings and upgrades, quests, crafting, loot, training. Cycle 10's last boss still fights like a Frost Giant.
-- **Same as the HTML game:** `tests/test_parity.gd` compares 280 heroes, 41 recorded raids and 59 boss fights of HTML v0.14.j, second by second and dice roll by dice roll. Record again with `tools/make_combat_fixture.js`.
-- **Numbers** come from `data/v2`. `data/html_parity.json` holds what the sheet has no place for (the raid recipe) and the one value that still differs from the HTML game.
+- **Done:** heroes, gear numbers, the effect system, whole raids (wave, then boss), all 21 bosses, all classes and fighting buildings; and the game around them: gold and food, building and upgrading, the Tavern, jobs, training, workshops, quests, strongholds, loot, ranks, subclass and path picks, cycles.
+- `sim/campaign.gd` is one game: `Campaign.new_game(data, seed)`, then `frame(dt)` and orders such as `build`, `upgrade`, `hire`, `assign`, `quests.send`. It keeps one `Raid` (`sim/raid.gd`) as its battlefield.
+- **Next:** a playable screen for it. Still open: the wheel, saving, building levels between 1, 4 and 7. Cycle 10's last boss still fights like a Frost Giant.
+- **Same as the HTML game (v0.14.k):** `tests/test_parity.gd` compares 280 heroes, 41 raids and 59 boss fights step by step; `tests/test_campaign.gd` replays 12 whole recorded games order by order. Record again with `tools/make_combat_fixture.js` and `tools/make_campaign_fixture.js`.
+- **Numbers** come from `data/v2`. `data/html_parity.json` holds what the sheet has no place for (the raid recipe, prices of quest items) and the few values that still differ from the HTML game.
 - **Effects** (`sim/effect.gd`): races, classes, jobs, gear, abilities and buildings all add bonuses the same way, written as data: `DEX+2; dodge+5%; damage+10%; immune:sleep`. Same kind adds, different kinds multiply. A recast refreshes and never stacks with itself. Race bonuses can't lift a new hero above the score cap.
   - Races: `Races` tab with `id`, `name`, `effects`. Used as soon as `data/v2/Races.json` exists.
   - Jobs and classes: an `effects` column in their tabs.

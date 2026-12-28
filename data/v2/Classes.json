@@ -22,7 +22,8 @@
   "weapon_group": "Weapon master",
   "trains_at": "barracks",
   "signature_job": "Drillmaster",
-  "notes": "Low-tier physical tank/fodder; vulnerable without Clerics against elemental/magic dmg bypassing physical armor. Forge/Armory/Fighter House are global; Barracks trains Fighters and Archers only."
+  "notes": "Low-tier physical tank/fodder; vulnerable without Clerics against elemental/magic dmg bypassing physical armor. Forge/Armory/Fighter House are global; Barracks trains Fighters and Archers only.",
+  "gear_class": "fighter"
  },
  {
   "id": "cleric",
@@ -43,11 +44,13 @@
   "move_spd": 44,
   "base_crit_pct": 5,
   "aoe_dodge_pct": 0,
+  "armor_group": "Chainmail",
   "weapon_group": "Staff and mace",
   "trains_at": "temple",
   "signature_job": "Priest",
   "magic_school": "Divine",
-  "notes": "Faith-based divine magic (distinct from White Wizard arcane). Casts Heal, Charm Person, Cleanse, Bless, Mass Death (evil clerics also only get Mass Death, NEVER Wrath of God). Builds Temple, Public Baths, Scribery."
+  "notes": "Faith-based divine magic (distinct from White Wizard arcane). Casts Heal, Charm Person, Cleanse, Bless, Mass Death (evil clerics also only get Mass Death, NEVER Wrath of God). Builds Temple, Public Baths, Scribery.",
+  "gear_class": "cleric"
  },
  {
   "id": "mage",
@@ -68,11 +71,13 @@
   "move_spd": 44,
   "base_crit_pct": 5,
   "aoe_dodge_pct": 0,
+  "armor_group": "Cloth",
   "weapon_group": "Staff",
   "trains_at": "university",
   "signature_job": "Archivist",
   "magic_school": "Arcane",
-  "notes": "Base arcane AoE & direct DPS; fragile without tank support. Apothecary, Jeweler, and Mage House are global; School/University trains Wizards & subclasses + Psionist."
+  "notes": "Base arcane AoE & direct DPS; fragile without tank support. Apothecary, Jeweler, and Mage House are global; School/University trains Wizards & subclasses + Psionist.",
+  "gear_class": "mage"
  },
  {
   "id": "archer",
@@ -94,10 +99,12 @@
   "move_spd": 50,
   "base_crit_pct": 10,
   "aoe_dodge_pct": 0,
+  "armor_group": "Chainmail",
   "weapon_group": "Archer",
   "trains_at": "barracks",
   "signature_job": "Lookout",
-  "notes": "Introduced from start (Rank 1): 30% of Fighters auto-become Archers. Ranged bows instead of sword & shield; can wear all armor types; NO Forge/Smithy benefit."
+  "notes": "Introduced from start (Rank 1): 30% of Fighters auto-become Archers. Ranged bows instead of sword & shield; can wear all armor types; NO Forge/Smithy benefit.",
+  "gear_class": "fighter"
  },
  {
   "id": "knight",
@@ -117,10 +124,11 @@
   "move_spd": 48,
   "base_crit_pct": 8,
   "aoe_dodge_pct": 0,
-  "armor_group": "Chainmail",
+  "armor_group": "Plate",
   "weapon_group": "Heavy",
   "signature_job": "Showmanship",
-  "notes": "High-level aura bonuses, two-handed swords, shares Fighter buff buildings, unlocks Stables (riding buffs), trains in Barracks. Cleave (+3 atk roll, 100%/30%/30% on 3 targets when 5+ surround). Showmanship job gives +25% on Arena stronghold training."
+  "notes": "High-level aura bonuses, two-handed swords, shares Fighter buff buildings, unlocks Stables (riding buffs), trains in Barracks. Cleave (+3 atk roll, 100%/30%/30% on 3 targets when 5+ surround). Showmanship job gives +25% on Arena stronghold training.",
+  "gear_class": "fighter"
  },
  {
   "id": "gladiator",
@@ -140,9 +148,11 @@
   "move_spd": 48,
   "base_crit_pct": 12,
   "aoe_dodge_pct": 0,
+  "armor_group": "Chainmail",
   "weapon_group": "Heavy",
   "signature_job": "Gladiator",
-  "notes": "Unlocks with Arena (absorbs Barbarian). High HP & resistance; at <=20% HP triggers Final Stand (high crit, +30% ASPD, 0 dmg taken for 6s). Trains with Fighters at Barracks."
+  "notes": "Unlocks with Arena (absorbs Barbarian). High HP & resistance; at <=20% HP triggers Final Stand (high crit, +30% ASPD, 0 dmg taken for 6s). Trains with Fighters at Barracks.",
+  "gear_class": "fighter"
  },
  {
   "id": "astrologer",
@@ -164,11 +174,13 @@
   "move_spd": 44,
   "base_crit_pct": 8,
   "aoe_dodge_pct": 0,
+  "armor_group": "Cloth",
   "weapon_group": "Staff",
   "trains_at": "university,prism_array",
   "signature_job": "Engineer",
   "magic_school": "Arcane",
-  "notes": "Rank 5 (Archduke) exclusive subclass (choose 1 of Paladin/Astrologer/Red Wizard per game). Wizard chain bolt plus three abilities, each on a 60 s cooldown: Taurean Fortitude (heroes nearby take 30% less damage for 3 s), Gemini Clone (copies any non-boss hero or monster at 30% HP and 50% damage for 10 s, fights for you), Ares Knockback (pushes non-boss monsters in front back 2 tiles). Engineer job (Prism Array or Tower, +25% mastered). Trains in University and Prism Array. Free path hero joins at Lv 6."
+  "notes": "Rank 5 (Archduke) exclusive subclass (choose 1 of Paladin/Astrologer/Red Wizard per game). Wizard chain bolt plus three abilities, each on a 60 s cooldown: Taurean Fortitude (heroes nearby take 30% less damage for 3 s), Gemini Clone (copies any non-boss hero or monster at 30% HP and 50% damage for 10 s, fights for you), Ares Knockback (pushes non-boss monsters in front back 2 tiles). Engineer job (Prism Array or Tower, +25% mastered). Trains in University and Prism Array. Free path hero joins at Lv 6.",
+  "gear_class": "mage"
  },
  {
   "id": "white_wizard",
@@ -188,10 +200,12 @@
   "move_spd": 44,
   "base_crit_pct": 6,
   "aoe_dodge_pct": 0,
+  "armor_group": "Cloth",
   "weapon_group": "Staff",
   "signature_job": "Transmuter",
   "magic_school": "Arcane_Enchantment",
-  "notes": "Arcane enchantment & transmutation specialist (NOT life-cycle or divine; inspired by Rings of Power Enchanter). Animates dancing swords per raid to taunt/fight + lightning spells + high-level flying buffs. Transmuter job; builds Ivory Tower (trains like a School; unlocks Eagle's Eye: shows the next raid's details, no boss, without a scouting quest). Ivory Tower no longer lets smiths craft +1 weapons (decision #128)."
+  "notes": "Arcane enchantment & transmutation specialist (NOT life-cycle or divine; inspired by Rings of Power Enchanter). Animates dancing swords per raid to taunt/fight + lightning spells + high-level flying buffs. Transmuter job; builds Ivory Tower (trains like a School; unlocks Eagle's Eye: shows the next raid's details, no boss, without a scouting quest). Ivory Tower no longer lets smiths craft +1 weapons (decision #128).",
+  "gear_class": "mage"
  },
  {
   "id": "black_wizard",
@@ -211,10 +225,12 @@
   "move_spd": 44,
   "base_crit_pct": 6,
   "aoe_dodge_pct": 0,
+  "armor_group": "Cloth",
   "weapon_group": "Staff",
   "signature_job": "Embalmer",
   "magic_school": "Necromancy",
-  "notes": "Raises 3 low-HP/low-dmg skeletons per raid to screen/buy time for CC. Embalmer job; builds Coroner's Office / Embalming Parlour / Mortuary (unlocks Catacombs dungeon). Trains in Schools with Wizards."
+  "notes": "Raises 3 low-HP/low-dmg skeletons per raid to screen/buy time for CC. Embalmer job; builds Coroner's Office / Embalming Parlour / Mortuary (unlocks Catacombs dungeon). Trains in Schools with Wizards.",
+  "gear_class": "mage"
  },
  {
   "id": "illusionist",
@@ -234,10 +250,12 @@
   "move_spd": 46,
   "base_crit_pct": 6,
   "aoe_dodge_pct": 0.15,
+  "armor_group": "Cloth",
   "weapon_group": "Staff",
   "signature_job": "Chronomancer",
   "magic_school": "Arcane_Illusion",
-  "notes": "Creates mirror images of self and randomly counters non-boss enemy spells. Trains in Schools with Wizards; builds Unseen Research Center / Chronos University / Oculus of Time (T3 Slow is the ONLY slow affecting Raid Bosses)."
+  "notes": "Creates mirror images of self and randomly counters non-boss enemy spells. Trains in Schools with Wizards; builds Unseen Research Center / Chronos University / Oculus of Time (T3 Slow is the ONLY slow affecting Raid Bosses).",
+  "gear_class": "mage"
  },
  {
   "id": "red_wizard",
@@ -259,11 +277,13 @@
   "move_spd": 44,
   "base_crit_pct": 8,
   "aoe_dodge_pct": 0,
+  "armor_group": "Cloth",
   "weapon_group": "Staff",
   "trains_at": "university,elemental_nexus",
   "signature_job": "Evoker",
   "magic_school": "Elemental",
-  "notes": "Rank 5 (Archduke) exclusive subclass (choose 1 of Paladin/Astrologer/Red Wizard per game). Alternates Frozen Orb (AoE + slow, never slows bosses, +15% vs bosses) and Fireball. Evoker job; builds Elemental Nexus (T3 chain lightning tower). Trains in University and Nexus. Free path hero joins at Lv 6."
+  "notes": "Rank 5 (Archduke) exclusive subclass (choose 1 of Paladin/Astrologer/Red Wizard per game). Alternates Frozen Orb (AoE + slow, never slows bosses, +15% vs bosses) and Fireball. Evoker job; builds Elemental Nexus (T3 chain lightning tower). Trains in University and Nexus. Free path hero joins at Lv 6.",
+  "gear_class": "mage"
  },
  {
   "id": "psionist",
@@ -283,10 +303,12 @@
   "move_spd": 44,
   "base_crit_pct": 8,
   "aoe_dodge_pct": 0,
+  "armor_group": "Leather",
   "weapon_group": "Heavy",
   "signature_job": "Mentalist",
   "magic_school": "Psionics",
-  "notes": "Long-range Psychic Blast (Dune 2 Sonic Tank piercing beam along path for heavy dmg); weak in melee. Trains in Schools with Wizards; builds Meditation Cell / Transcendence Hall / Mind Palace (T3 AoE stun nuke)."
+  "notes": "Long-range Psychic Blast (Dune 2 Sonic Tank piercing beam along path for heavy dmg); weak in melee. Trains in Schools with Wizards; builds Meditation Cell / Transcendence Hall / Mind Palace (T3 AoE stun nuke).",
+  "gear_class": "mage"
  },
  {
   "id": "thief",
@@ -307,10 +329,12 @@
   "move_spd": 56,
   "base_crit_pct": 15,
   "aoe_dodge_pct": 0.3,
+  "armor_group": "Leather",
   "weapon_group": "Dual blades",
   "trains_at": "thieves_guild,continental",
   "signature_job": "Guildmaster",
-  "notes": "High direct 1v1 DPS (crits + backstab), high dodge/survival, 30% chance to dodge AoE attacks. Builds Hut/Shack/House, Thieves' Guild, and Gambling Hall (+3/+6/+9 gold to one linked Inn line, non-stacking)."
+  "notes": "High direct 1v1 DPS (crits + backstab), high dodge/survival, 30% chance to dodge AoE attacks. Builds Hut/Shack/House, Thieves' Guild, and Gambling Hall (+3/+6/+9 gold to one linked Inn line, non-stacking).",
+  "gear_class": "thief"
  },
  {
   "id": "assassin",
@@ -332,10 +356,12 @@
   "move_spd": 58,
   "base_crit_pct": 20,
   "aoe_dodge_pct": 0.3,
+  "armor_group": "Leather",
   "weapon_group": "Dual blades",
   "trains_at": "continental",
   "signature_job": "Baba Yaga",
-  "notes": "Trains in Thieves' Guilds with Thieves; crit can instantly kill any non-boss monster with less HP than the Assassin (swarm counter). Baba Yaga job tied to Guesthouse / Blackmarket / Continental."
+  "notes": "Trains in Thieves' Guilds with Thieves; crit can instantly kill any non-boss monster with less HP than the Assassin (swarm counter). Baba Yaga job tied to Guesthouse / Blackmarket / Continental.",
+  "gear_class": "thief"
  },
  {
   "id": "bard",
@@ -355,10 +381,12 @@
   "move_spd": 54,
   "base_crit_pct": 10,
   "aoe_dodge_pct": 0.2,
+  "armor_group": "Leather",
   "weapon_group": "Bard",
   "signature_job": "Troubadour",
   "magic_school": "Arcane",
-  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance, radiates group buffs (future Bladesinging). Troubadour job adds +50% (vs 25%) to raw base output of Inn + 5%/Bard subclass hero spawn chance."
+  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance, radiates group buffs (future Bladesinging). Troubadour job adds +50% (vs 25%) to raw base output of Inn + 5%/Bard subclass hero spawn chance.",
+  "gear_class": "thief"
  },
  {
   "id": "spy",
@@ -378,9 +406,11 @@
   "move_spd": 56,
   "base_crit_pct": 12,
   "aoe_dodge_pct": 0.25,
+  "armor_group": "Leather",
   "weapon_group": "Dual blades",
   "signature_job": "Secret Agent",
-  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance. Secret Agent job; builds Abandoned Bathhouse / Underground Den / Tower of High Table (T3 reveals boss + 1% boss HP dmg per T3 at 50% HP, cap 10%)."
+  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance. Secret Agent job; builds Abandoned Bathhouse / Underground Den / Tower of High Table (T3 reveals boss + 1% boss HP dmg per T3 at 50% HP, cap 10%).",
+  "gear_class": "thief"
  },
  {
   "id": "forest_ranger",
@@ -401,11 +431,13 @@
   "move_spd": 52,
   "base_crit_pct": 12,
   "aoe_dodge_pct": 0.1,
+  "armor_group": "Chainmail",
   "weapon_group": "Ranger",
   "trains_at": "secret_garden,enchanted_woods",
   "signature_job": "Woodsman",
   "magic_school": "Nature_Arcane",
-  "notes": "Ranged + sword melee hybrid (leather armor, prefers range + Magic Missile & Web, switches to sword in melee; SSI Stronghold style). Woodsman job; trains/builds at Nursery / Flower Garden / Secret Garden."
+  "notes": "Ranged + sword melee hybrid (leather armor, prefers range + Magic Missile & Web, switches to sword in melee; SSI Stronghold style). Woodsman job; trains/builds at Nursery / Flower Garden / Secret Garden.",
+  "gear_class": "ranger"
  },
  {
   "id": "druid",
@@ -427,11 +459,13 @@
   "move_spd": 48,
   "base_crit_pct": 6,
   "aoe_dodge_pct": 0,
+  "armor_group": "Leather",
   "weapon_group": "Heavy",
   "trains_at": "secret_garden,enchanted_woods",
   "signature_job": "Grovekeeper",
   "magic_school": "Nature",
-  "notes": "Trains with Rangers (Nursery / Flower Garden / Secret Garden). Summons cat and dog familiars and channels a Cyclone projectile (damage + slow; never slows raid bosses). Shifts into a Bear in melee alongside the wolves: shifting costs a turn and gives enemies a free swing; stays a Bear while enemies are at mid-range or chasing (no form-flicker); on low INT checks may charge in as a Bear early. Bear Form: no spellcasting, +5 HP per level, AC 0, Bear Swipe (1d10), Bear Roar (Lv.1 fear AoE). Builds Magical Grove / Spirit Woodlands / Enchanted Woods (trains like a Secret Garden; T3 casts a periodic medium-range root, and each T3 Enchanted Woods gives one cosmetic woodland pet (deer, cat, dog, raven...) to a random hero; pets have no combat effect)."
+  "notes": "Trains with Rangers (Nursery / Flower Garden / Secret Garden). Summons cat and dog familiars and channels a Cyclone projectile (damage + slow; never slows raid bosses). Shifts into a Bear in melee alongside the wolves: shifting costs a turn and gives enemies a free swing; stays a Bear while enemies are at mid-range or chasing (no form-flicker); on low INT checks may charge in as a Bear early. Bear Form: no spellcasting, +5 HP per level, AC 0, Bear Swipe (1d10), Bear Roar (Lv.1 fear AoE). Builds Magical Grove / Spirit Woodlands / Enchanted Woods (trains like a Secret Garden; T3 casts a periodic medium-range root, and each T3 Enchanted Woods gives one cosmetic woodland pet (deer, cat, dog, raven...) to a random hero; pets have no combat effect).",
+  "gear_class": "ranger"
  },
  {
   "id": "samurai",
@@ -450,10 +484,12 @@
   "move_spd": 52,
   "base_crit_pct": 15,
   "aoe_dodge_pct": 0,
+  "armor_group": "Plate",
   "weapon_group": "Katana",
   "signature_job": "Sensei",
   "magic_school": "Ki",
-  "notes": "Trains & builds Dojos. High-damage melee powerhouse with lower AC than Knights; shares Whirlwind (+3 atk roll, 100%/30%/30% on 3 targets when 5+ enemies surround)."
+  "notes": "Trains & builds Dojos. High-damage melee powerhouse with lower AC than Knights; shares Whirlwind (+3 atk roll, 100%/30%/30% on 3 targets when 5+ enemies surround).",
+  "gear_class": "samurai"
  },
  {
   "id": "ninja",
@@ -473,10 +509,12 @@
   "move_spd": 60,
   "base_crit_pct": 16,
   "aoe_dodge_pct": 0.3,
+  "armor_group": "Leather",
   "weapon_group": "Katana",
   "signature_job": "Sensei",
   "magic_school": "Ki_Arcane",
-  "notes": "Builds & trains at Dojos; lower melee dmg than Samurai, short-range Shuriken Strike, Thief-like dodge, low-level spells (Magic Missile, Web, Mirror Image)."
+  "notes": "Builds & trains at Dojos; lower melee dmg than Samurai, short-range Shuriken Strike, Thief-like dodge, low-level spells (Magic Missile, Web, Mirror Image).",
+  "gear_class": "samurai"
  },
  {
   "id": "monk",
@@ -496,10 +534,12 @@
   "move_spd": 56,
   "base_crit_pct": 12,
   "aoe_dodge_pct": 0.15,
+  "armor_group": "Cloth",
   "weapon_group": "Fist",
   "signature_job": "Sensei",
   "magic_school": "Ki",
-  "notes": "Builds & trains at Dojo / Zen Abbey / Sanctum of Five Elements; weaponless melee with high natural AC/damage, high resistance to all damage types, and knockback on non-boss targets."
+  "notes": "Builds & trains at Dojo / Zen Abbey / Sanctum of Five Elements; weaponless melee with high natural AC/damage, high resistance to all damage types, and knockback on non-boss targets.",
+  "gear_class": "samurai"
  },
  {
   "id": "paladin",
@@ -521,12 +561,13 @@
   "move_spd": 44,
   "base_crit_pct": 8,
   "aoe_dodge_pct": 0,
-  "armor_group": "Leather",
+  "armor_group": "Plate",
   "weapon_group": "Heavy",
   "trains_at": "temple,reliquary",
   "signature_job": "Holy Avenger",
   "magic_school": "Divine",
-  "notes": "Rank 5 (Archduke) exclusive subclass of Cleric (choose 1 of Paladin/Astrologer/Red Wizard per game). Wears Fighter gear and fights like a Fighter; heals with Lay on Hands only (no other Cleric spells); immune to death effects (Shadow Feral slay). Trains in Temple and Reliquary (not Barracks). Holy Avenger job; builds Reliquary (T3 Avatar). Free path hero joins at Lv 6."
+  "notes": "Rank 5 (Archduke) exclusive subclass of Cleric (choose 1 of Paladin/Astrologer/Red Wizard per game). Wears Fighter gear and fights like a Fighter; heals with Lay on Hands only (no other Cleric spells); immune to death effects (Shadow Feral slay). Trains in Temple and Reliquary (not Barracks). Holy Avenger job; builds Reliquary (T3 Avatar). Free path hero joins at Lv 6.",
+  "gear_class": "cleric"
  },
  {
   "id": "caller",
@@ -545,10 +586,12 @@
   "move_spd": 44,
   "base_crit_pct": 10,
   "aoe_dodge_pct": 0,
+  "armor_group": "Leather",
   "weapon_group": "Staff",
   "signature_job": "Archivist",
   "magic_school": "Divine_Arcane",
-  "notes": "Random Gifted One only, cycle 4+ (3% of Gifted Ones, max 1 per game). Needs CHA 16+, HP 1d4 per level. No attacks, no spells, builds nothing. One random call every 30 s (first at least 8 s into a raid): Shiva's Touch, Ifrit's Hellfire, Titan's Quake, Sylph's Fairy Dust, Leviathan's Tsunami, Odin (bosses lose 10% of current HP). Decision #135."
+  "notes": "Random Gifted One only, cycle 4+ (3% of Gifted Ones, max 1 per game). Needs CHA 16+, HP 1d4 per level. No attacks, no spells, builds nothing. One random call every 30 s (first at least 8 s into a raid): Shiva's Touch, Ifrit's Hellfire, Titan's Quake, Sylph's Fairy Dust, Leviathan's Tsunami, Odin (bosses lose 10% of current HP). Decision #135.",
+  "gear_class": "mage"
  },
  {
   "id": "arctic_ranger",
@@ -569,11 +612,13 @@
   "move_spd": 50,
   "base_crit_pct": 12,
   "aoe_dodge_pct": 0.1,
+  "armor_group": "Chainmail",
   "weapon_group": "Ranger",
   "trains_at": "secret_garden,enchanted_woods",
   "signature_job": "Woodsman",
   "magic_school": "Elemental",
-  "notes": "Cycle 2 path pick (#146). As Forest Ranger (same buildings) but -30% cold damage, immune to freeze, all-white outfit; once per raid summons a Dire Wolf familiar (current wave raider stats) that stays until slain. One ranger type per game."
+  "notes": "Cycle 2 path pick (#146). As Forest Ranger (same buildings) but -30% cold damage, immune to freeze, all-white outfit; once per raid summons a Dire Wolf familiar (current wave raider stats) that stays until slain. One ranger type per game.",
+  "gear_class": "ranger"
  },
  {
   "id": "fire_ranger",
@@ -594,11 +639,13 @@
   "move_spd": 52,
   "base_crit_pct": 12,
   "aoe_dodge_pct": 0.1,
+  "armor_group": "Chainmail",
   "weapon_group": "Ranger",
   "trains_at": "secret_garden,enchanted_woods",
   "signature_job": "Woodsman",
   "magic_school": "Elemental",
-  "notes": "Cycle 2 path pick (#146). As Forest Ranger (same buildings) but -30% fire damage, red-and-black outfit; summons a Scorpion familiar (current wave raider stats) that stays until slain. One ranger type per game."
+  "notes": "Cycle 2 path pick (#146). As Forest Ranger (same buildings) but -30% fire damage, red-and-black outfit; summons a Scorpion familiar (current wave raider stats) that stays until slain. One ranger type per game.",
+  "gear_class": "ranger"
  },
  {
   "id": "elemental_master",
@@ -618,10 +665,12 @@
   "move_spd": 44,
   "base_crit_pct": 8,
   "aoe_dodge_pct": 0,
+  "armor_group": "Leather",
   "weapon_group": "Staff",
   "signature_job": "Evoker",
   "magic_school": "Elemental",
-  "notes": "Deferred to future magic/damage-type expansion (Divine, Necromancy, Elements, Arcane, Psionics, Ki)."
+  "notes": "Deferred to future magic/damage-type expansion (Divine, Necromancy, Elements, Arcane, Psionics, Ki).",
+  "gear_class": "mage"
  },
  {
   "id": "summoner",
@@ -641,10 +690,12 @@
   "move_spd": 44,
   "base_crit_pct": 5,
   "aoe_dodge_pct": 0,
+  "armor_group": "Leather",
   "weapon_group": "Staff",
   "signature_job": "Archivist",
   "magic_school": "Arcane",
-  "notes": "Cycle 3 path pick if Red Wizard was taken in cycle 1 (#146). Wizard subclass, all Wizard traits, casts at 1/3 of a Wizard's rate; every 20 s summons 1-3 random raiders (wave-1 stats of the current cycle) for 10 s. Not a wizard colour."
+  "notes": "Cycle 3 path pick if Red Wizard was taken in cycle 1 (#146). Wizard subclass, all Wizard traits, casts at 1/3 of a Wizard's rate; every 20 s summons 1-3 random raiders (wave-1 stats of the current cycle) for 10 s. Not a wizard colour.",
+  "gear_class": "mage"
  },
  {
   "id": "dragonknight",
@@ -664,11 +715,12 @@
   "move_spd": 54,
   "base_crit_pct": 12,
   "aoe_dodge_pct": 0,
-  "armor_group": "Cloth",
+  "armor_group": "Plate",
   "weapon_group": "Heavy",
   "signature_job": "Drillmaster",
   "magic_school": "Elemental",
-  "notes": "Cycle 2 path pick (#146). As Knight but no Stables, always Lookout, spears and polearms, 2x Knight speed, solo quests in 1 tick. Builds Raised Beacon / Signal House / Black Arrow Tower (shoots raiders). 200% vs flying raiders (later)."
+  "notes": "Cycle 2 path pick (#146). As Knight but no Stables, always Lookout, spears and polearms, 2x Knight speed, solo quests in 1 tick. Builds Raised Beacon / Signal House / Black Arrow Tower (shoots raiders). 200% vs flying raiders (later).",
+  "gear_class": "fighter"
  },
  {
   "id": "pirate",
@@ -690,9 +742,11 @@
   "move_spd": 54,
   "base_crit_pct": 14,
   "aoe_dodge_pct": 0.3,
+  "armor_group": "Leather",
   "weapon_group": "Pirate",
   "trains_at": "continental",
   "signature_job": "Swashbuckler",
-  "notes": "Cycle 3 path pick (#146). Thief subclass (one per game with Assassin). Swashbuckler job; builds Landing Strip / Airfield / Air Docks: +1 gold per Marketplace tier owned; each Air Docks summons an Airship (current wave raider stats, area bombs). Melee-geared, also shoots self-made guns with its melee weapon's stats."
+  "notes": "Cycle 3 path pick (#146). Thief subclass (one per game with Assassin). Swashbuckler job; builds Landing Strip / Airfield / Air Docks: +1 gold per Marketplace tier owned; each Air Docks summons an Airship (current wave raider stats, area bombs). Melee-geared, also shoots self-made guns with its melee weapon's stats.",
+  "gear_class": "thief"
  }
 ]

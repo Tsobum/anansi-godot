@@ -13,7 +13,7 @@ const CHASE_PX := 32.0
 const TREE_PX := 28.0
 const ROAD_PX := 14.0
 
-enum Result { RUNNING, WON, LOST }
+enum Result { RUNNING, WON, LOST, STOPPED }
 
 var data: MasterData
 var rng: SimRng
@@ -29,8 +29,11 @@ var time := 0.0
 var result := Result.RUNNING
 var party := EffectPool.new() ## shared by every hero: auras, town bonuses
 var horde := EffectPool.new() ## shared by every raider
-var html_atk_bug := false ## HTML v0.14.h-j lose late attack changes (wolf packs, raiders called mid-raid, twins); only for the comparison test
 var food := true ## no food = no revives
+var on_win := Callable() ## the campaign's rewards, given before fallen heroes are revived
+var rescue := false ## a falling Tower ends the raid (once per game, see Campaign)
+var rescued := false
+var armed := false
 var events: Array[Dictionary] = [] ## what happened, for the view: {what, x, y, ...}; the view empties it
 
 var half: float
@@ -76,16 +79,13 @@ func _init(data_: MasterData, town_: Town, heroes_: Array[Hero], rng_: SimRng, r
 	town = town_
 	rng = rng_
 	rank = rank_
-	cycle = cycle_
-	growth_cycle = mini(cycle, int(data.tuning("ABIL_CYCLE_CAP")))
-	gear_tier = data.tuning("GEAR_TIER_MULT")[mini(3, cycle) - 1]
 	heroes = heroes_
+	set_cycle(cycle_)
 	half = town.n * TILE * 0.5
 	paths = EnemyPaths.new(town, EnemyPaths.Rule.MAZE, float(data.tuning("BREACH_DUR_PER_TILE")))
 	paths.follow_wear = true
 	for h in heroes:
-		h.join(party)
-		h.cycle = cycle
+		enlist(h)
 	for row: Dictionary in data.rows("Abilities"):
 		abil[row.id] = row
 	_tower = MasterData.params(abil.ab_bld_tower_shot)
@@ -95,6 +95,18 @@ func _init(data_: MasterData, town_: Town, heroes_: Array[Hero], rng_: SimRng, r
 	_road_mult = data.tuning("ROAD_SPEED_MULT")
 	_melee = data.tuning("RAIDER_MELEE_PX")
 	share = data.tuning("HERO_COMBAT_SHARE")
+
+func set_cycle(n: int) -> void:
+	cycle = n
+	growth_cycle = mini(cycle, int(data.tuning("ABIL_CYCLE_CAP")))
+	gear_tier = data.tuning("GEAR_TIER_MULT")[mini(3, cycle) - 1]
+	for h in heroes:
+		h.cycle = cycle
+
+## A hero who joins the town, also in the middle of a raid.
+func enlist(h: Hero) -> void:
+	h.join(party)
+	h.cycle = cycle
 
 # ---------- start ----------
 
@@ -147,6 +159,8 @@ func start(wave_: int, dir: String) -> void:
 func begin() -> void:
 	time = 0.0
 	result = Result.RUNNING
+	rescued = false
+	armed = false
 	boss = null
 	boss_came = false
 	roster.clear()
@@ -160,7 +174,7 @@ func begin() -> void:
 	djinn = {}
 	_boss_wait = 0.0
 	_average = []
-	_town_bonuses()
+	town_bonuses()
 	for h in heroes:
 		h.reset_for_raid()
 
@@ -235,16 +249,16 @@ func wave_average() -> Array[float]:
 		if not r.boss and not r.clone:
 			n += 1
 			hp += r.max_hp
-			atk += r.seen_atk()
+			atk += r.atk
 	if n > 0:
 		_average = [hp / n, atk / n]
 	return ([60.0 + 12 * wave, 8.0 + wave] as Array[float]) if _average.is_empty() else _average
 
 ## Continental line: crits and healing for every hero.
-func _town_bonuses() -> void:
+func town_bonuses() -> void:
 	var t := 0
 	for b in town.buildings:
-		if b.alive and b.id == "continental":
+		if b.works() and b.id == "continental":
 			t += tier_of(b)
 	_crit_bonus = minf(0.09, 0.01 * t)
 	party.remove_source("continental")
@@ -268,6 +282,7 @@ static func _exact(dir: String) -> Array[float]:
 
 ## Gives the raiders their variant's stats; called once after start().
 func arm() -> void:
+	armed = true
 	for r in raiders:
 		if data.raiders.variants.has(r.kind):
 			r.set_variant(r.kind, data.raiders.variants[r.kind])
@@ -275,12 +290,47 @@ func arm() -> void:
 # ---------- one step ----------
 
 func step(dt: float) -> void:
+	hooks(dt)
+	act(dt)
+
+## First half of a step: buffs run out, raider traits. The town's tick comes between the halves.
+func hooks(dt: float) -> void:
 	if result != Result.RUNNING:
 		return
 	step_dt = dt
 	party.tick(time)
 	horde.tick(time)
+	if not armed:
+		arm()
 	_traits(dt)
+
+## No raid: heroes only recover (cooldowns, ailments).
+func calm(dt: float) -> void:
+	step_dt = dt
+	time += dt
+	party.tick(time)
+	active = []
+	for h in heroes:
+		h.own.tick(time)
+		if h.avatar_time > 0.0:
+			h.end_avatar()
+		h.refresh()
+		if h.status == Hero.Status.ACTIVE:
+			active.append(h)
+	for h in active:
+		_hero(h, dt)
+
+## Ends the raid without a winner (Sanctuary, the Weatherman).
+func stop() -> void:
+	result = Result.STOPPED
+	raiders = []
+	for h in heroes:
+		h.target = null
+		h.forced = null
+
+func act(dt: float) -> void:
+	if result != Result.RUNNING:
+		return
 	PathKits.avatar_tick(self, dt)
 	active = []
 	for h in heroes:
@@ -305,7 +355,7 @@ func step(dt: float) -> void:
 	for r in raiders:
 		if r.hp > 0.0:
 			_raider(r, dt)
-			if result == Result.LOST:
+			if result != Result.RUNNING:
 				return
 	time += dt
 	var left: Array[Raider] = []
@@ -340,17 +390,19 @@ func _win() -> void:
 		h.target = null
 		if h.avatar_time > 0.0:
 			h.end_avatar()
-	_cleric_revives(false)
+	if on_win.is_valid():
+		on_win.call()
+	cleric_revives(false, false)
 
-## Level 9+ Clerics bring fallen heroes back, highest level first. In a raid each needs a rest afterwards;
-## when the raid is over every one of them revives one hero at once.
-func _cleric_revives(in_raid: bool) -> void:
+## Level 9+ Clerics bring fallen heroes back, highest level first. rested: only those whose rest is over (not at the
+## end of a raid). beside: the hero gets up next to the Cleric, in the middle of the fight.
+func cleric_revives(rested: bool, beside: bool) -> void:
 	if not food:
 		return
-	var rule := MasterData.params(abil.ab_cleric_revive)
+	var rule := params(abil.ab_cleric_revive)
 	var fallen: Array[Hero] = []
 	for h in heroes:
-		if h.status == Hero.Status.SLEEPING:
+		if h.status == Hero.Status.SLEEPING and not h.starving:
 			var at := fallen.size()
 			while at > 0 and fallen[at - 1].level < h.level:
 				at -= 1
@@ -358,16 +410,14 @@ func _cleric_revives(in_raid: bool) -> void:
 	for c in heroes:
 		if fallen.is_empty():
 			return
-		if c.base_class != "cleric" or c.level < int(rule.min_level) or c.status != Hero.Status.ACTIVE or (in_raid and c.revive_ticks > 0):
+		if c.base_class != "cleric" or c.level < int(rule.min_level) or c.status != Hero.Status.ACTIVE or c.starving or (rested and c.revive_ticks > 0):
 			continue
 		var h: Hero = fallen.pop_front()
 		h.revive(0.75)
-		if in_raid:
+		if beside:
 			h.x = c.x + (rng.next() - 0.5) * 24.0
 			h.y = c.y + (rng.next() - 0.5) * 24.0
-			c.revive_ticks = int(rule.cooldown_ticks)
-		else:
-			c.revive_ticks = 1
+		c.revive_ticks = int(rule.cooldown_ticks) if result == Result.RUNNING else 1
 		event("revived", h.x, h.y, {"hero": h})
 
 func xp(h: Hero, amount: float) -> void:
@@ -406,7 +456,7 @@ func _hero(h: Hero, dt: float) -> void:
 	var held := h.cc == "frozen" or h.cc == "paralyzed" or h.cc == "stunned"
 	if h.base_class == "cleric" and not held and h.ability_cd <= 0.0:
 		_cure(h)
-	var speed := (_road_mult if _on_road(h.x, h.y) else 1.0) * h.move_speed * (0.5 if h.slowed > 0.0 else 1.0)
+	var slow := 0.5 if h.slowed > 0.0 else 1.0
 	if _ailments(h, dt):
 		return
 	held = h.cc == "frozen" or h.cc == "paralyzed" or h.cc == "stunned"
@@ -415,7 +465,7 @@ func _hero(h: Hero, dt: float) -> void:
 	if h.cc == "feared":
 		var away := gap(h.x, h.y, 0, 0)
 		if away > 25.0:
-			var run := float(data.tuning("FEAR_SPEED")) * speed * dt
+			var run := float(data.tuning("FEAR_SPEED")) * _pace(h) * slow * dt
 			h.x -= h.x / away * run
 			h.y -= h.y / away * run
 		return
@@ -452,6 +502,7 @@ func _hero(h: Hero, dt: float) -> void:
 	if h.bear:
 		reach += 28.0 - float(h.data.row("Classes", "druid").attack_range_px)
 	if dist > reach:
+		var speed := _pace(h) * slow
 		h.x += dx / dist * _walk * speed * dt
 		h.y += dy / dist * _walk * speed * dt
 		return
@@ -832,6 +883,10 @@ func taken(h: Hero) -> float:
 func fire_share(h: Hero) -> float:
 	return 1.0 - 0.3 if h.class_id == "fire_ranger" else 1.0
 
+## Roads are looked up only for heroes who really walk: it's the costly part of a hero's step.
+func _pace(h: Hero) -> float:
+	return (_road_mult if _on_road(h.x, h.y) else 1.0) * h.move_speed
+
 func _on_road(x: float, y: float) -> bool:
 	for b in town.buildings:
 		if not b.alive or b.id == "tree":
@@ -850,12 +905,12 @@ func px(tile: int, size: int) -> float:
 	return (tile + size * 0.5) * TILE - half
 
 func fall(h: Hero) -> void:
-	if h.deathward and h.hp <= 0.0:
+	if h.deathward and h.hp <= 0.0 and result == Result.RUNNING:
 		h.deathward = false
 		h.hp = Hero._round(h.max_hp * maxf(float(data.tuning("DEATHWARD_HP")), float(data.tuning("REVIVE_MIN_HP"))))
 		event("deathward", h.x, h.y)
 		return
-	if h.has_flag("rebirth") and not h.reborn:
+	if h.has_flag("rebirth") and not h.reborn and result == Result.RUNNING:
 		h.reborn = true
 		h.hp = Hero._round(h.max_hp * maxf(0.4, float(data.tuning("REVIVE_MIN_HP"))))
 		event("rebirth", h.x, h.y)
@@ -889,10 +944,10 @@ func give_buff(ability_id: String, to: Array) -> void:
 func _buildings(dt: float) -> void:
 	var foes := hostiles() # as they stand now; later shots may still hit one that just fell
 	_timers(dt, foes)
-	_cleric_revives(true)
+	cleric_revives(true, true)
 	_find_links()
 	for b in town.buildings:
-		if not b.alive:
+		if not b.fights():
 			continue
 		b.fire_cd -= dt
 		var bx := px(b.rect.position.x, b.rect.size.x)
@@ -971,12 +1026,12 @@ func _find_links() -> void:
 	var prisms: Array[Town.Building] = []
 	var engineer := false
 	for b in town.buildings:
-		if b.alive and b.id == "prism_array" and tier_of(b) >= 3:
+		if b.works() and b.id == "prism_array" and tier_of(b) >= 3:
 			prisms.append(b)
 			engineer = engineer or (b.manager != null and b.manager.job == "Engineer")
 	var members: Array[Town.Building] = []
 	for b in town.buildings:
-		if not b.alive or not (b.id == "tower" or (b.id in ["elemental_nexus", "prism_array"] and tier_of(b) >= 3)):
+		if not b.works() or not (b.id == "tower" or (b.id in ["elemental_nexus", "prism_array"] and tier_of(b) >= 3)):
 			continue
 		for q in prisms:
 			if b.centre().distance_to(q.centre()) <= float(p.range_tiles):
@@ -1139,10 +1194,7 @@ func _traits(dt: float) -> void:
 		if r.unarmed:
 			r.unarmed = false
 			if data.raiders.variants.has(r.kind):
-				var weak := r.base_atk
 				r.set_variant(r.kind, data.raiders.variants[r.kind])
-				if html_atk_bug:
-					r.base_atk = weak
 				r.refresh()
 		if r.hp <= 0.0 or r.trait_.is_empty():
 			continue
@@ -1156,9 +1208,7 @@ func _traits(dt: float) -> void:
 					with_pack = true
 					break
 			var bonus: float = t.pack if with_pack else 1.0
-			if html_atk_bug and time > dt * 0.5:
-				r.html_seen_atk = Hero._round(r.base_atk * bonus)
-			elif bonus != r.pack:
+			if bonus != r.pack:
 				r.pack = bonus
 				r.touch()
 		if t.has("stun_chance") or t.has("boulder"):
@@ -1211,7 +1261,6 @@ func hurt(h: Hero, amount: float, fire := false) -> void:
 		fall(h)
 
 func _raider(r: Raider, dt: float) -> void:
-	r.html_seen_atk = 0.0
 	r.attacking = false
 	if r.slow > 0.0:
 		r.slow -= dt
@@ -1357,9 +1406,15 @@ func _breach(r: Raider, speed: float, dt: float) -> void:
 		return
 	r.attacking = true
 	var siege := 2.0 if r.boss or r.kind in data.raiders.breach_x2 else 1.5 if r.kind in data.raiders["breach_x1_5"] else 1.0
-	if town.damage(b, minf(r.atk * 0.16 * siege, b.max_durability / _min_breach) * dt):
+	var harm := minf(r.atk * 0.16 * siege, b.max_durability / _min_breach) * dt
+	if rescue and b.id == "tower" and b.durability <= harm:
+		b.durability = 0.0
+		rescued = true
+		stop()
+		return
+	if town.damage(b, harm):
 		paths.refresh()
-		_town_bonuses()
+		town_bonuses()
 		r.breaching = null
 		r.stuck = 0.0
 		event("razed", r.x, r.y, {"building": b})
@@ -1373,6 +1428,8 @@ func _siege(r: Raider, dt: float) -> void:
 		for b in town.buildings:
 			if b.alive:
 				b.durability = maxf(0.0, b.durability - b.max_durability * (0.03 if r.boss else 0.01))
+				if b.durability <= 0.0:
+					town.changed() # a ruin no longer blocks the way; it is cleared at the next tick
 		town.wear += 1
 		event("shockwave", 0, 0)
 	if monolith <= 0.0:
@@ -1440,5 +1497,8 @@ func blocked(x: float, y: float, extra := 6.0) -> Town.Building:
 func _in_trees(x: float, y: float) -> bool:
 	for t in trees:
 		if gap(x, y, t.x, t.y) < TREE_PX:
+			return true
+	for b in town.buildings:
+		if b.alive and b.id == "tree" and gap(x, y, px(b.rect.position.x, 1), px(b.rect.position.y, 1)) < TREE_PX:
 			return true
 	return false

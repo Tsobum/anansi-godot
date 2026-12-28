@@ -16,6 +16,27 @@ class Building:
 	var fire_cd := 0.0
 	var bomb_cd := 0.0
 	var manager: Hero ## a hero running it
+	var built := true
+	var upgrading := false
+	var work_left := 0.0 ## seconds until it is built or upgraded
+	var free := false ## its first level cost nothing: no refund for it
+	var tutorial := false ## the two starter buildings don't count for rank
+	var revives := 0 ## Temple: revives ready
+	var revive_wait := 0
+
+	func works() -> bool:
+		return alive and built
+
+	## A building shoots only when it is finished and not being upgraded.
+	func fights() -> bool:
+		return alive and built and not upgrading
+
+	## Raiders walk through groves and ruins.
+	func blocks() -> bool:
+		return id != "tree" and durability > 0.0
+
+	func tier() -> int:
+		return 3 if level >= 7 else 2 if level >= 4 else 1
 
 	func centre() -> Vector2:
 		return Vector2(rect.position) + Vector2(rect.size) * 0.5
@@ -66,8 +87,31 @@ func damage(b: Building, amount: float) -> bool:
 	if b.durability > 0.0 or not b.alive:
 		return false
 	b.alive = false
+	b.manager = null
 	_mark(b, -1)
 	return true
+
+func remove(b: Building) -> void:
+	if b.alive:
+		b.alive = false
+		b.manager = null
+		_mark(b, -1)
+
+func move(b: Building, to: Vector2i) -> bool:
+	_mark(b, -1)
+	var there := Rect2i(to, b.rect.size)
+	var ok := can_place(there)
+	if ok:
+		b.rect = there
+	_mark(b, b.idx)
+	return ok
+
+func living() -> Array[Building]:
+	return buildings.filter(func(b: Building) -> bool: return b.alive)
+
+## Call when a building was finished, upgraded or got another manager.
+func changed() -> void:
+	version += 1
 
 func rebuild(b: Building) -> void:
 	if b.alive:
@@ -86,7 +130,7 @@ func solid_mask() -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(n * n)
 	for i in n * n:
-		out[i] = 1 if at[i] >= 0 else 0
+		out[i] = 1 if at[i] >= 0 and buildings[at[i]].blocks() else 0
 	return out
 
 ## Cost of breaking in through each tile: durability / BREACH_DUR_PER_TILE tiles.
@@ -94,7 +138,7 @@ func breach_costs(dur_per_tile: float) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	out.resize(n * n)
 	for i in n * n:
-		if at[i] >= 0:
+		if at[i] >= 0 and buildings[at[i]].blocks():
 			out[i] = buildings[at[i]].durability / dur_per_tile
 	return out
 

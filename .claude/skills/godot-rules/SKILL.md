@@ -8,7 +8,7 @@ description: Work on the rules of the Godot build of Anansi (sim/, tests/, data/
 ## Commands
 
 ```bash
-tools/test.sh                          # everything, about 30 s (fetches GUT the first time)
+tools/test.sh                          # everything, one process per file, about 40 s (fetches GUT the first time)
 tools/test.sh -gselect=test_effects    # one file
 godot --headless -s tools/raid_speed.gd   # cost of a step
 tools/shots.sh <folder>                # screenshots of the test scene (needs xvfb)
@@ -26,6 +26,8 @@ Cloud sessions start without Godot: the steps in `.github/workflows/ci.yml` down
 | A step of a raid, damage, healing, shooting buildings | `sim/raid.gd` |
 | Boss choice and strength / boss moves | `sim/boss_book.gd` / `sim/boss_kits.gd` |
 | Subclass and path class moves | `sim/path_kits.gd` |
+| The game around the raids: clock, ticks, Tavern, building, ranks, cycles | `sim/campaign.gd` |
+| Income, upkeep, population / quests / gear, workshops, drops | `sim/ledger.gd` / `sim/quests.gd` / `sim/armoury.gd` |
 | Pathing, breaching | `sim/flow_field.gd`, `sim/enemy_paths.gd`, `sim/town.gd` |
 
 `sim/stress_*.gd` and `game/spike*` are the throwaway speed test.
@@ -38,10 +40,11 @@ A race, job, buff or item bonus is text: `DEX+2; dodge+5%; damage+10%; immune:sl
 
 `tests/test_parity.gd` replays fights recorded from the real HTML game and compares positions, HP and the number of dice rolls every few seconds. Until the port is finished, a mismatch is a bug here, not a tolerance to widen.
 
-- **HTML rules changed?** `NODE_PATH=<playwright> node tools/make_combat_fixture.js ../anansi/dist/index.html`, run the tests, port what differs. `git log -p` on the HTML `src/` shows what changed.
+- **HTML rules changed?** `NODE_PATH=<playwright> node tools/make_combat_fixture.js ../anansi/dist/index.html` and the same with `make_campaign_fixture.js`, run the tests, port what differs. `git log -p` on the HTML `src/` shows what changed.
 - **Finding a mismatch:** the test names the first second that differs. Print the same quantity per step on both sides (HP, then attack, then single hits) and look at the first step where they part. Guessing from the final result takes far longer.
 - **Usual causes:** order of dice rolls (some HTML draws are only for ids and animation; they are marked), `Vector2` and `Packed*32Array` being 32-bit (use plain floats), an unstable sort (use `Raid.ranked`), a timer that ticks one step early, a stat read before `refresh()`.
-- `html_atk_bug` in `raid.gd` copies a known HTML bug for the comparison only. Leave it off in the game.
+- `tests/test_campaign.gd` replays whole recorded games, order by order (`tools/make_campaign_fixture.js`). `ANANSI_GAME=rich_1 tools/test.sh -gselect=test_campaign` runs one. A third argument to the recorder (`rich_1 3900-4600`) dumps every step of a stretch.
+- The recorders put a few HTML oddities right first (strolling heroes, the off-grid Mine rock, late unit HP); each is commented there.
 - A new rule that the HTML game doesn't have gets its own test, not a parity test.
 
 ## Traps

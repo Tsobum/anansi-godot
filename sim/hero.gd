@@ -29,6 +29,11 @@ var cycle := 1: ## the campaign's cycle: squads grow with it
 		touch()
 var job := ""
 var hire_cost := 0
+var free := false ## doesn't count against the population cap (its units do)
+var gifted := false
+var starving := false
+var job_progress := 0 ## ticks spent learning the job of the building it runs
+var waits := 30 ## ticks until it leaves the Tavern
 var hp := 0.0
 var status := Status.ACTIVE
 
@@ -208,6 +213,15 @@ func end_avatar() -> void:
 
 func is_ranger() -> bool:
 	return class_id.ends_with("_ranger")
+
+func role() -> String:
+	return "Healer" if is_healer() else "Tank" if is_tank() else "Utility" if _c.role == "Utility" else "DPS"
+
+func unique() -> Item:
+	for slot in gear:
+		if gear[slot].unique != "":
+			return gear[slot]
+	return null
 
 func is_healer() -> bool:
 	return base_class == "cleric" or class_id == "druid"

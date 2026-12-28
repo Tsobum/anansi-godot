@@ -11,6 +11,7 @@ const OPTIONAL_TABS: Array[String] = ["Races"] ## used as soon as the sheet has 
 var _rows := {}
 var _by_id := {}
 var _tuning := {}
+var quest_loot := {} ## item id -> [price, enhancement]
 var raiders := {} ## raid recipe of the HTML game (until it has a home in the sheet)
 
 ## html_numbers: use the HTML game's own value wherever it differs from the sheet (data/html_parity.json).
@@ -32,6 +33,7 @@ func _init(html_numbers := true) -> void:
 		_tuning[row["key"]] = row["value"]
 	var html: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/html_parity.json"))
 	raiders = html.raiders
+	quest_loot = html.quest_loot
 	for key: String in html.tuning:
 		if not _tuning.has(key):
 			_tuning[key] = html.tuning[key]

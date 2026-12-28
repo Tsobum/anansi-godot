@@ -477,5 +477,17 @@
   "bonus": "Pirate signature job (owner 2026-12-22); runs the Air Docks line; counts for quest job requirements",
   "bonus_pct": 0.25,
   "notes": "Standard learned job (20 ticks): +25% base Jeweler Ring of Protection crafting speed."
+ },
+ {
+  "id": "job_jeweler",
+  "name": "Jeweler",
+  "job_tier": "standard",
+  "innate": false,
+  "required_class": "mage",
+  "mastery_ticks": 20,
+  "building_ids": "jeweler",
+  "bonus": "base_gear_speed",
+  "bonus_pct": 0.25,
+  "notes": "Standard learned job (20 ticks). Was missing; taken from the live HTML game."
  }
 ]

@@ -334,7 +334,8 @@
   "effect": "weapon_bonus",
   "effect_scope": "global",
   "game_text": "Smithy. Every few ticks gives one hero without a weapon the best metal weapon their class can use. Upgrades also sharpen weapons, one step per level. Extra Smithies work in parallel. No bows (Archers).",
-  "design_notes": "Fighter line. Arms every hero except Archers with a weapon: +8 attack per tier for the hero and their retinue. Only your best Forge counts: extra Forges add nothing. Each hero uses one weapon, the better of this or quest loot."
+  "design_notes": "Fighter line. Arms every hero except Archers with a weapon: +8 attack per tier for the hero and their retinue. Only your best Forge counts: extra Forges add nothing. Each hero uses one weapon, the better of this or quest loot.",
+  "crafts": "One-handed Sword, One-handed Mace / Flail, Dagger, Two-handed Weapon, Katana, Fist Weapons, Pistol"
  },
  {
   "id": "armory",
@@ -372,7 +373,8 @@
   "effect": "armor_bonus",
   "effect_scope": "global",
   "game_text": "Armorer. Every few ticks gives one hero without armor the best plate, chain or leather their class can wear, and shields to those who carry one. Upgrades also reinforce armor, one step per level. Extra Armorers work in parallel.",
-  "design_notes": "Fighter line. Armors every non-Mage hero: +9 armor per tier (more effective HP, less damage taken). Only your best Armory counts: extra Armories add nothing. Each hero wears one armor, the better of this or quest loot."
+  "design_notes": "Fighter line. Armors every non-Mage hero: +9 armor per tier (more effective HP, less damage taken). Only your best Armory counts: extra Armories add nothing. Each hero wears one armor, the better of this or quest loot.",
+  "crafts": "Plate Armor, Chain Mail, Leather Armor, Shield"
  },
  {
   "id": "mage_house",
@@ -487,7 +489,8 @@
   "effect": "school_lightning",
   "effect_scope": "class_only",
   "game_text": "Mage line. Trains Mages, Red Wizards and Astrologers; extra ones train a little faster. Fires lightning at raiders. Every few ticks gives a mage a staff or a robe; upgrades also improve them, one step per level.",
-  "design_notes": "Mage line. Trains Mages, Red Wizards and Astrologers. Training: shares 60/150/250 XP per tick (T1/T2/T3) among the heroes it trains; extra buildings of this type add +10% per tier. Also fires lightning at raiders (55 damage per tier)."
+  "design_notes": "Mage line. Trains Mages, Red Wizards and Astrologers. Training: shares 60/150/250 XP per tick (T1/T2/T3) among the heroes it trains; extra buildings of this type add +10% per tier. Also fires lightning at raiders (55 damage per tier).",
+  "crafts": "Staff, Robes (Cloth)"
  },
  {
   "id": "cleric_house",
@@ -836,7 +839,7 @@
   "class_req": "mage",
   "category": "Arcane",
   "placement": "grass",
-  "job": "jeweler",
+  "job": "job_jeweler",
   "footprint": "1x1",
   "tutorial_free": false,
   "cost_l1": 750,
@@ -863,7 +866,8 @@
   "effect": "craft_rings",
   "effect_scope": "global",
   "game_text": "Mage line. Every few ticks gives one mage without one a ring, amulet or cloak. Upgrades also improve them, one step per level. Extra Jewelers work in parallel.",
-  "design_notes": "Mage line. Gives every Mage a Ring of Protection: +9 armor per tier. Only your best Jeweler counts. Each hero wears one accessory, the better of this or quest loot."
+  "design_notes": "Mage line. Gives every Mage a Ring of Protection: +9 armor per tier. Only your best Jeweler counts. Each hero wears one accessory, the better of this or quest loot.",
+  "crafts": "Ring, Amulet, Cloak"
  },
  {
   "id": "stables",
@@ -1163,7 +1167,7 @@
   "durability_l1": 18,
   "durability_l4": 36,
   "durability_l7": 56,
-  "trains": "thief",
+  "trains": "thief,assassin,pirate",
   "effect": "train_thief_guild",
   "effect_scope": "class_only",
   "game_text": "Thief line (Marquis+). The only place Thieves train; extra Guilds train a little faster. Population cap. Job: Guildmaster.",
@@ -1291,7 +1295,7 @@
   "name_l1": "Nursery",
   "name_l4": "Flower Garden",
   "name_l7": "Secret Garden",
-  "class_req": "forest_ranger",
+  "class_req": "forest_ranger,fire_ranger,arctic_ranger,druid",
   "category": "Support",
   "placement": "grass",
   "job": "job_woodsman",

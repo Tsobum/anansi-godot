@@ -46,8 +46,8 @@ static func _stars(raid: Raid, h: Hero, foe: Raider, foes: Array[Raider]) -> voi
 		var source: StatHolder = null
 		var power := -INF
 		for r in foes:
-			if not r.boss and not r.clone and raid.gap(r.x, r.y, h.x, h.y) < 170.0 and r.seen_atk() > power:
-				power = r.seen_atk()
+			if not r.boss and not r.clone and raid.gap(r.x, r.y, h.x, h.y) < 170.0 and r.atk > power:
+				power = r.atk
 				source = r
 		for a in raid.active:
 			if raid.gap(a.x, a.y, h.x, h.y) < 170.0:
@@ -84,6 +84,8 @@ static func _twin(raid: Raid, source: StatHolder, atk: float, seconds: float) ->
 		var r := source as Raider
 		c = raid.new_raider(r.kind, maxi(1, Hero._round(r.max_hp * 0.3)), atk, r.base_armor, r.base_speed)
 		c.trait_ = r.trait_
+		if r.trait_.has("pack"):
+			c.base_atk = Hero._round(atk)
 		c.heavy = r.heavy
 		c.resist = r.resist
 		c.rooted = r.rooted
@@ -97,9 +99,6 @@ static func _twin(raid: Raid, source: StatHolder, atk: float, seconds: float) ->
 		c.smite = r.smite
 		c.smite_time = r.smite_time
 		c.smite_step = r.smite_step
-		if raid.html_atk_bug:
-			c.base_atk = r.base_atk
-			c.pack = r.pack
 		c.x = r.x + 14.0
 		c.y = r.y + 10.0
 	else:
@@ -159,7 +158,7 @@ static func _passives(raid: Raid, h: Hero, foes: Array[Raider]) -> void:
 			if boss != null and raid.once("bomb"):
 				var ships := 0
 				for b in raid.town.buildings:
-					ships += int(b.alive and b.id == "air_docks")
+					ships += int(b.works() and b.id == "air_docks")
 				var damage := 0
 				for i in maxi(1, ships) * h.level: # with no Air Docks the Pirate's own ship still comes
 					damage += raid.rng.range_i(1, 8)
@@ -251,7 +250,7 @@ static func _ultimate(raid: Raid, h: Hero, foes: Array[Raider]) -> void:
 static func start_avatar(raid: Raid) -> void:
 	var n := 0
 	for b in raid.town.buildings:
-		n += int(b.alive and b.id == "reliquary" and Raid.tier_of(b) >= 3)
+		n += int(b.works() and b.id == "reliquary" and Raid.tier_of(b) >= 3)
 	var best: Hero = null
 	for h in raid.heroes:
 		if h.class_id == "paladin" and h.status == Hero.Status.ACTIVE and (best == null or h.level > best.level):

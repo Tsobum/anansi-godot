@@ -70,7 +70,6 @@ func _ready_raid(r: Dictionary) -> Raid:
 	raid.boss_slot = int(r.get("slot", 0))
 	raid.bosses_beaten = int(r.get("beaten", 0))
 	raid.monolith = r.monolith
-	raid.html_atk_bug = true
 	for t: Array in r.trees:
 		raid.trees.append(Vector2(t[0], t[1]))
 	return raid

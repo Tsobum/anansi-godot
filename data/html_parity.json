@@ -1,13 +1,37 @@
 {
- "_note": "What is still different between the live HTML game and the sheet (Archer main score), plus the raid recipe that has no tab of its own. The sheet was brought in line with the live game on 2026-12-28.",
+ "_note": "What is still different between the live HTML game and the sheet (Archer main score, minimum scores of subclasses), plus the raid recipe and the quest item prices, which have no tab of their own.",
  "rows": {
   "Classes": {
    "archer": {
     "prime_stat": "",
     "level_stat": "DEX"
    },
-   "thief": {
-    "gifted_stat": "DEX"
+   "paladin": {
+    "min_stat_floor": "STR>=14,CON>=12"
+   },
+   "assassin": {
+    "min_stat_floor": "DEX>=15"
+   },
+   "pirate": {
+    "min_stat_floor": "DEX>=15"
+   },
+   "forest_ranger": {
+    "min_stat_floor": "DEX>=12"
+   },
+   "fire_ranger": {
+    "min_stat_floor": "DEX>=12"
+   },
+   "arctic_ranger": {
+    "min_stat_floor": "DEX>=12"
+   },
+   "druid": {
+    "min_stat_floor": "DEX>=12"
+   },
+   "astrologer": {
+    "min_stat_floor": "INT>=15"
+   },
+   "red_wizard": {
+    "min_stat_floor": "INT>=15"
    }
   }
  },
@@ -173,5 +197,40 @@
    "half_giant"
   ]
  },
- "_version": "HTML v0.14.j"
+ "_version": "HTML v0.14.k",
+ "quest_loot": {
+  "_note": "price when nobody in the party can use it, and enhancement",
+  "wpn_iron_sword": [
+   50,
+   0
+  ],
+  "wpn_steel_blade": [
+   180,
+   1
+  ],
+  "arm_leather": [
+   45,
+   0
+  ],
+  "arm_chainmail": [
+   200,
+   1
+  ],
+  "wpn_oak_staff": [
+   60,
+   0
+  ],
+  "wpn_mace_sun": [
+   60,
+   0
+  ],
+  "acc_ring_prot": [
+   650,
+   1
+  ],
+  "arm_plate": [
+   500,
+   0
+  ]
+ }
 }
