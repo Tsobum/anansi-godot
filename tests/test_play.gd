@@ -363,11 +363,14 @@ func test_music_follows_the_raid_and_sounds_are_made() -> void:
 	assert_string_contains(_texts(), "David Joiner, aka Talin")
 	play.music.volume = 0.3
 	play.sfx.volume = 0.0
+	play.brightness = 0.8
 	play.save_settings()
 	play.music.volume = 1.0
+	play.brightness = 1.0
 	play.load_settings()
 	assert_almost_eq(play.music.volume, 0.3, 1e-6)
 	assert_eq(play.sfx.volume, 0.0)
+	assert_almost_eq(play.view.env.adjustment_brightness, WorldView.LIGHT * 0.8, 1e-5, "one setting for the whole picture")
 	play.sfx.play("hit")
 	DirAccess.remove_absolute("user://test_settings.json")
 

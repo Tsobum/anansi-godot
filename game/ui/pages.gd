@@ -550,7 +550,7 @@ func _wheel(box: VBoxContainer) -> String:
 			hud.play.after_order()
 			hud.get_tree().create_timer(3.4).timeout.connect(func() -> void:
 				holding = false
-				if hud.page == "wheel":
+				if is_instance_valid(hud) and hud.page == "wheel":
 					hud.rebuild()), CONNECT_ONE_SHOT))
 	box.add_child(words)
 	return ""
@@ -625,6 +625,18 @@ func _menu(box: VBoxContainer) -> String:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
 	box.add_child(_loudness("Music", hud.play.music))
 	box.add_child(_loudness("Sounds", hud.play.sfx))
+	var bright := HBoxContainer.new()
+	var share := roundi(hud.play.brightness * 10.0)
+	var l := Look.label("Brightness: %d%%" % (share * 10), 17, Look.SPUN)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bright.add_child(l)
+	for step: Array in [["Darker", -1, share > 7], ["Brighter", 1, share < 12]]:
+		bright.add_child(Look.button(step[0], func() -> void:
+			hud.play.brightness = (share + step[1]) / 10.0
+			hud.play.save_settings()
+			hud.rebuild(), false, step[2]))
+	box.add_child(bright)
 	box.add_child(Look.label("Special thanks to David Joiner, aka Talin, for letting us use his music composition for game tracks such as \"Brand New Day\" and \"Battle Theme\".", 15, Look.TEXT, true))
 	box.add_child(Look.label("Test build %s. The town is saved on this device every tick between raids." % ProjectSettings.get_setting("application/config/version"), 14, Look.SOFT, true))
 	return "Menu"

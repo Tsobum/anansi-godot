@@ -184,6 +184,14 @@ func _batch(mesh: Mesh, n: int) -> MultiMesh:
 	add_child(node)
 	return mm
 
+## The one place for how bright the whole picture is: land, water, sky, buildings and people alike. Never tuned per building.
+const LIGHT := 0.90 ## what the player's 100% means
+func set_brightness(share: float) -> void:
+	env.adjustment_enabled = true
+	env.adjustment_brightness = LIGHT * share
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.0
+
 func set_clock(t: float) -> void:
 	clock = fposmod(t, 1.0)
 	var up := -cos(clock * TAU) ## -1 midnight .. 1 noon

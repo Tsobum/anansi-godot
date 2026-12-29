@@ -52,3 +52,4 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - Balance pass 1: `BOSS_HP_CYCLE_1` and the class columns `prime_stat`, `effects`. `data/html_parity.json` keeps the HTML game's values for the comparison tests.
 - Land: `game/landscape.gd` shapes each game's hills, river, lake and mountains (looks only; `tests/test_land.gd` checks 40 lands: nothing wet or steep where one can build). `game/nature.gd` has the trees, rocks, plants and bridges, `TownView._make_wild` and `_plants` spread them. The river takes the side with the fewest roads. Paint is in `ground`, `water` and `sky.gdshader`.
 - Tilt: slide two fingers up or down, or drag with the right mouse button.
+- Brightness: one setting for the whole picture (`WorldView.set_brightness`, menu 70 to 120%); never tuned per building or model.

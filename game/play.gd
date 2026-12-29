@@ -37,6 +37,11 @@ var _numbers := 0.0
 var sfx := Sfx.new()
 var music := Music.new()
 var settings_path := "user://settings.json"
+var brightness := 1.0: ## of the whole picture
+	set(v):
+		brightness = clampf(v, 0.7, 1.2)
+		if view != null:
+			view.set_brightness(brightness)
 var _clash := 0.0
 var save_path := "user://town.json"
 var _saved_tick := -1
@@ -169,6 +174,7 @@ func _show(c: Campaign, seed_value: int) -> void:
 	view = TownView.new()
 	add_child(view)
 	view.show_campaign(campaign, seed_value)
+	view.set_brightness(brightness)
 	crowd = Crowd.new()
 	add_child(crowd)
 	crowd.setup(campaign, view)
@@ -281,13 +287,14 @@ func load_settings() -> void:
 	if d is Dictionary:
 		music.volume = float(d.get("music", music.volume))
 		sfx.volume = float(d.get("sounds", sfx.volume))
+		brightness = float(d.get("brightness", brightness))
 
 func save_settings() -> void:
 	if settings_path == "":
 		return
 	var f := FileAccess.open(settings_path, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume}))
+		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume, "brightness": brightness}))
 
 func toggle_pause() -> void:
 	paused = not paused
@@ -746,6 +753,8 @@ func _take_shot(args: Dictionary) -> void:
 		var p := view.land.river_point(float(args.river), -7.0)
 		rig.focus = Vector3(p.x, view.ground(p), p.y)
 		rig.yaw = atan2(-out.x, -out.y)
+	if args.has("bright"):
+		brightness = float(args.bright)
 	if args.has("tilt"):
 		rig.tilt = float(args.tilt)
 	if args.has("turn"):
