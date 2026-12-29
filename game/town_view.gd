@@ -11,6 +11,7 @@ var bars := Bars.new()
 
 var _batches: Array[Node] = []
 var _drawn := ""
+var dots: Array[Array] = [] ## the shown route: [place, open road]
 var ruins: Array[Rect2i] = [] ## where buildings fell in the last raid, until the next one or until something new stands there
 var _linked := {} ## building idx -> its rect when the road was laid
 var _fog := ShaderMaterial.new()
@@ -557,7 +558,7 @@ func show_routes(on: bool) -> void:
 		return
 	var paths := campaign.field.paths
 	paths.refresh_if_changed()
-	var dots: Array[Array] = []
+	dots.clear()
 	var mid := _town.n * 0.5
 	for name_: String in campaign.lanes:
 		if campaign.scouted and name_ != campaign.next_lane:
@@ -566,7 +567,7 @@ func show_routes(on: bool) -> void:
 		var open := paths.route.reachable(at.x, at.y)
 		if not open and paths.target_from(at) == null:
 			continue
-		for i in 260:
+		for i in _town.n * _town.n: # to the end, however long the maze
 			var nxt := paths.route.step_from(at.x, at.y) if open else paths.breach.step_from(at.x, at.y)
 			if nxt == at or nxt.x < 0 or _town.in_core(nxt):
 				break

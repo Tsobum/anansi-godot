@@ -106,3 +106,56 @@ func test_a_boxed_in_town_is_still_broken_into() -> void:
 	assert_eq(got.late, 0, "it gets in")
 	assert_between(got.razed, 1, 3)
 	assert_true(got.enraged)
+
+## One long corridor, back and forth: several hundred steps.
+func _snake() -> Campaign:
+	var c := _dense(6, 2)
+	for b in c.town.living():
+		c.town.remove(b)
+	for ring in [20, 17, 14, 11, 8, 5]: # squares inside each other, each with one gap, on opposite sides
+		var gap_at := Vector2i(40 - ring, 40) if (ring / 3) % 2 == 0 else Vector2i(40 + ring - 1, 40)
+		for i in range(40 - ring, 40 + ring):
+			for t: Vector2i in [Vector2i(i, 40 - ring), Vector2i(i, 40 + ring - 1), Vector2i(40 - ring, i), Vector2i(40 + ring - 1, i)]:
+				if t != gap_at:
+					_put(c, "tower", t)
+	c.town.changed()
+	return c
+
+func test_a_very_long_maze_is_walked_to_the_end() -> void:
+	var c := _snake()
+	c.heroes.clear()
+	c.field.paths.refresh()
+	var longest := 0
+	var start := Vector2i.ZERO
+	for name_: String in c.lanes:
+		var at := Vector2i((Vector2(40, 40) + Raid.DIRS[name_].normalized() * (c.known_tiles() - 0.6)).floor())
+		var steps := 0
+		var t := at
+		while steps < 5000:
+			var nxt := c.field.paths.route.step_from(t.x, t.y)
+			if nxt == t or nxt.x < 0:
+				break
+			t = nxt
+			steps += 1
+		assert_true(c.town.in_core(t), "the road goes all the way")
+		if steps > longest:
+			longest = steps
+			start = at
+	gut.p("longest road: %d steps" % longest)
+	assert_gt(longest, 260)
+	c.field.raiders.clear()
+	c.field.call_boss()
+	var got := _walk(c, 900)
+	assert_eq([got.razed, got.late], [0, 0], "no wall is touched, however long it takes")
+
+func test_the_dots_reach_the_monolith_too() -> void:
+	var c := _snake()
+	var view := TownView.new()
+	add_child_autofree(view)
+	view.show_campaign(c, 3)
+	view.show_routes(true)
+	var near := INF
+	for d in view.dots:
+		near = minf(near, (d[0] as Vector2).distance_to(Vector2(40, 40)))
+	assert_gt(view.dots.size(), 520)
+	assert_lt(near, 2.5)
