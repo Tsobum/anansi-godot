@@ -34,6 +34,10 @@ func layout() -> void:
 			buttress(f, u, 0.42, BAND1, 0.98, 0.35)
 		if i == 2 or i == 3 or not fine:
 			on_wall(SLIT, f, l / 2 - 0.5, l / 2 + 0.5, 5.3, 6.9)
+		if i == 2:     # postern gate at the back, a crest on the side
+			arch_door(f, l / 2, 1.0, 0.0, 2.9, 0.1, 0.1)
+		elif i == 3:
+			on_wall(SHIELD, f, l / 2 - 0.6, l / 2 + 0.6, 1.5, 3.1)
 		for u in [1.55, l - 1.55]:
 			decal("decals", WINDOW, f, u - 0.55, u + 0.55, 8.6, 10.4, 0.06, Color(0.86, 0.84, 0.8))
 	for y in [BAND1, BAND2]:
@@ -51,7 +55,7 @@ func layout() -> void:
 	if not fine:
 		return
 	torch(w[0], 0.95, 2.9, 0.1)
-	for f in walls(C).slice(0, 2):
+	for f in walls(C):
 		for u in [1.6, C * 2 - 1.6]:
 			on_wall(SHIELD, f, u - 0.5, u + 0.5, DECK - 0.35, DECK + 0.95, 0.06)
 	barrel(Vector3(3.42, -0.4, 0.75), 0.48, 1.6)

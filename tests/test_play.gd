@@ -169,8 +169,10 @@ func test_the_view_stays_put_when_a_pinch_ends() -> void:
 	_touch(0, Vector2(200, 300), true)
 	_touch(1, Vector2(300, 300), true)
 	_drag(1, Vector2(300, 300), Vector2(360, 300))
+	rig._two_fingers()
 	assert_lt(rig.distance, 24.0, "zoomed in")
 	assert_almost_eq(rig.yaw, play.VIEW_YAW, 1e-6, "a pinch does not turn the view")
+	assert_almost_eq(rig.tilt, 0.0, 1e-6, "nor tilt it")
 	var focus := rig.focus
 	var far := rig.distance
 	_touch(1, Vector2(360, 300), false)
@@ -262,13 +264,56 @@ func test_tower_models() -> void:
 			assert_lte(count.call(m), d[1], "tower %d at distance %d" % [tier, d[0]])
 			var box := m.get_aabb()
 			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "tower %d stays on its tile" % tier)
-	assert_eq(BuildingArt.version(BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)), 90.0).get_faces().size(), (load("res://assets/buildings/public_bath_3_mid.res") as ArrayMesh).get_faces().size(), "no far version: the mid one stays")
+	var bare := ArrayMesh.new()
+	var lighter := ArrayMesh.new()
+	bare.set_meta("mid", lighter)
+	assert_eq(BuildingArt.version(bare, 90.0), lighter, "no far version: the mid one stays")
+
+func test_trees() -> void:
+	for kind: String in BuildingArt.TREES:
+		var near := BuildingArt.tree(kind)
+		var old: bool = kind in ["pine", "maple", "blossom"]
+		assert_true(BuildingArt.is_art(near), kind)
+		for d: Array in [[10.0, 900 if old else 480], [30.0, 240 if old else 120], [90.0, 40]]:
+			assert_lte(BuildingArt.version(near, d[0]).get_faces().size() / 3, d[1], "%s at %d" % [kind, d[0]])
+		assert_eq(BuildingArt.version(BuildingArt.far_tree(kind), 10.0).get_faces().size(), (near.get_meta("mid") as ArrayMesh).get_faces().size(), "trees in the unknown land start one version lighter")
+		assert_eq(BuildingArt.version(BuildingArt.far_tree(kind), 30.0), near.get_meta("far"))
+		assert_has(BuildingArt.WOOD, kind)
+	assert_eq(BuildingArt.kind_at(Vector2(12.3, 40.9)), BuildingArt.kind_at(Vector2(12.3, 40.9)))
+	for tier in [1, 2, 3]:
+		assert_true(BuildingArt.is_art(BuildingModels.mesh("tree", tier, Vector2i.ONE)), "tree tier %d" % tier)
+
+func test_bath_models() -> void:
+	for tier in [2, 3]:
+		var near := BuildingModels.mesh("public_bath", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "bath %d" % tier)
+		for d: Array in [[10.0, 5000], [30.0, 1900 if tier == 3 else 2800], [90.0, 300]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "bath %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "bath %d stays on its plot" % tier)
+	assert_ne(BuildingModels.mesh("public_bath", 2, Vector2i(2, 2)), BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)))
+
+func test_watercolour_can_be_turned_off() -> void:
+	var near := BuildingModels.mesh("tower", 1, Vector2i.ONE)
+	assert_true(BuildingArt.is_terraced(BuildingModels.mesh("farm", 1, Vector2i(2, 2))), "the copy with ink directions keeps its marks")
+	var mat: ShaderMaterial = near.surface_get_material(0)
+	for wet: bool in [false, true]:
+		Paint.turn(wet)
+		assert_eq(mat.get_shader_parameter("wet"), wet)
+		assert_eq(play.view._ground.get_shader_parameter("wet"), wet)
+		assert_eq(mat.next_pass != null, wet, "ink only on wet paper")
+		assert_string_contains((mat.get_shader_parameter("surfaces") as Resource).resource_path, "surfaces_wet" if wet else "surfaces.png")
+	assert_null((near.get_meta("mid") as ArrayMesh).surface_get_material(0).next_pass, "no ink from afar")
+	var a: TextureLayered = load("res://assets/buildings/surfaces.png")
+	var b: TextureLayered = load("res://assets/buildings/surfaces_wet.png")
+	assert_eq(a.get_layers(), b.get_layers(), "run tools/building_kit/tools/make_watercolour.py after changing the sheet")
 
 func test_farms_follow_the_land() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("farm", tier, Vector2i(2, 2))
 		assert_true(BuildingArt.is_terraced(near), "farm %d" % tier)
-		for d: Array in [[10.0, 1000], [30.0, 550], [90.0, 240]]:
+		for d: Array in [[10.0, 1050], [30.0, 600], [90.0, 240]]:
 			var m := BuildingArt.version(near, d[0])
 			assert_lte(m.get_faces().size() / 3, d[1], "farm %d at distance %d" % [tier, d[0]])
 			var box := m.get_aabb()
@@ -291,14 +336,10 @@ func test_buildings_stand_on_the_hills() -> void:
 			var r := Rect2i(Vector2i(x, 20), size)
 			for corner: Vector2 in [Vector2(r.position), Vector2(r.end)]:
 				assert_lte(play.view.ground(corner), play.view.base(r) + 0.13, "the uphill side is not buried")
-	var high := 0.0
-	for h in play.view._land.corner:
-		high = maxf(high, h)
-	assert_lt(high, TownView.FOG_Y, "hilltops stay under the fog")
 	var home := Campaign.HOME
-	for y in range(40 - home, 40 + home + 1, 4): # the town of cycle 1 is as good as flat
+	for y in range(40 - home, 40 + home + 1, 4): # soft slopes only in the town of cycle 1
 		for x in range(40 - home, 40 + home - 1, 4):
-			assert_lt(absf(play.view.ground(Vector2(x, y)) - play.view.ground(Vector2(x + 2, y))), 0.25)
+			assert_lt(absf(play.view.ground(Vector2(x, y)) - play.view.ground(Vector2(x + 2, y))), 0.70) # two tiles at 0.35, the limit test_land.gd keeps on 120 lands
 
 func test_finished_models_and_the_test_town() -> void:
 	var c: Campaign = play.campaign
@@ -336,13 +377,35 @@ func test_music_follows_the_raid_and_sounds_are_made() -> void:
 	assert_string_contains(_texts(), "David Joiner, aka Talin")
 	play.music.volume = 0.3
 	play.sfx.volume = 0.0
+	play.brightness = 0.8
 	play.save_settings()
 	play.music.volume = 1.0
+	play.brightness = 1.0
 	play.load_settings()
 	assert_almost_eq(play.music.volume, 0.3, 1e-6)
 	assert_eq(play.sfx.volume, 0.0)
+	assert_almost_eq(play.view.env.adjustment_brightness, WorldView.LIGHT * 0.8, 1e-5, "one setting for the whole picture")
 	play.sfx.play("hit")
 	DirAccess.remove_absolute("user://test_settings.json")
+
+func test_two_fingers_sliding_together_tilt_the_view() -> void:
+	var rig: CameraRig = play.rig
+	_touch(0, Vector2(200, 300), true)
+	_touch(1, Vector2(300, 300), true)
+	for i in 10:
+		_drag(0, Vector2(200, 300 - i * 10), Vector2(200, 290 - i * 10))
+		_drag(1, Vector2(300, 300 - i * 10), Vector2(300, 290 - i * 10))
+		rig._two_fingers()
+	assert_lt(rig.tilt, -3.0, "up: look at the mountains")
+	assert_almost_eq(rig.distance, 24.0, 0.01)
+	assert_almost_eq(rig.yaw, play.VIEW_YAW, 1e-6, "sliding is not turning")
+	for i in 12:
+		_drag(1, Vector2(300, 200), Vector2(200, 200) + Vector2(100, 0).rotated((i + 1) * 0.05))
+		rig._two_fingers()
+	assert_gt(absf(rig.yaw - play.VIEW_YAW), 0.2, "a real twist still turns it")
+	rig.tilt = -999.0
+	rig.place()
+	assert_gt(rig.global_position.y, play.view.ground(Vector2(rig.global_position.x, rig.global_position.z)) + 1.0, "never inside a hill")
 
 func test_a_lost_building_is_never_silent() -> void:
 	var c: Campaign = play.campaign

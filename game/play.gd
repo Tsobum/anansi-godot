@@ -37,6 +37,11 @@ var _numbers := 0.0
 var sfx := Sfx.new()
 var music := Music.new()
 var settings_path := "user://settings.json"
+var brightness := 1.0: ## of the whole picture
+	set(v):
+		brightness = clampf(v, 0.7, 1.2)
+		if view != null:
+			view.set_brightness(brightness)
 var _clash := 0.0
 var _losses := {} ## name -> how many buildings fell in this raid
 var save_path := "user://town.json"
@@ -70,7 +75,7 @@ func _ready() -> void:
 		new_game()
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
-func test_town(baths := 1) -> void:
+func test_town(baths := 0) -> void:
 	save()
 	testing = true
 	_show(Campaign.new_game(data, 7, SIZE), 7)
@@ -86,38 +91,40 @@ func test_town(baths := 1) -> void:
 			c.chop(Rect2i(t, size))
 			c._place("public_bath", t).built = true
 	for b in c.town.living():
-		if b.id == "public_bath":
+		if b.id == "public_bath" and baths > 0:
 			b.level = 7
 			if rig.focus.x == SIZE * 0.5:
 				rig.focus = Vector3(b.centre().x, view.ground(b.centre()), b.centre().y)
-	_show_towers()
+	if baths == 0:
+		_show_row()
 	_show_farms()
 	c.town.changed()
-	rig.zoom_to(12.0 if baths == 1 else 34.0, true)
+	rig.zoom_to(12.0 if baths == 0 else 34.0, true)
 	hud.show_numbers()
 	hud.toast("Test town. Menu: back to your own town.", Look.SPUN)
 
-## The three towers side by side, as near as possible to where the camera looks.
-func _show_towers() -> void:
+## Baths and towers in a row on open land, with nothing in front of them.
+func _show_row() -> void:
 	var c := campaign
-	var mid := Vector2(rig.focus.x, rig.focus.z)
+	c.cycle = 3 # the fog is as far back as it goes
+	var k := c.known_tiles()
+	var row := Rect2i(0, 0, 13, 7)
 	var best := Vector2i(-1, -1)
-	for y in range(24, 54):
-		for x in range(24, 54):
-			var free := true
-			for i in 3:
-				free = free and c.why_not("tower", Vector2i(x + i * 2, y)) == ""
-			if free and (best.x < 0 or Vector2(x + 2.5, y).distance_to(mid) < Vector2(best.x + 2.5, best.y).distance_to(mid)):
-				best = Vector2i(x, y)
+	for y in range(SIZE / 2 - k, SIZE / 2 + k - row.size.y):
+		for x in range(SIZE / 2 - k, SIZE / 2 + k - row.size.x):
+			var r := Rect2i(Vector2i(x, y), row.size)
+			var mid := Vector2(r.position) + Vector2(r.size) * 0.5
+			if c.town.can_place(r) and (best.x < 0 or mid.distance_to(Vector2.ONE * SIZE * 0.5) < (Vector2(best) + Vector2(r.size) * 0.5).distance_to(Vector2.ONE * SIZE * 0.5)):
+				best = r.position
 	if best.x < 0:
 		return
-	for i in 3:
-		var t := best + Vector2i(i * 2, 0)
-		c.chop(Rect2i(t, Vector2i.ONE))
-		var b := c._place("tower", t)
+	c.chop(Rect2i(best, row.size))
+	for what: Array in [["public_bath", 0, 7], ["public_bath", 3, 4], ["tower", 6, 1], ["tower", 8, 4], ["tower", 10, 7]]:
+		var b := c._place(what[0], best + Vector2i(what[1], 2))
 		b.built = true
-		b.level = 1 + i * 3
-	rig.focus = rig.focus.lerp(Vector3(best.x + 2.5, rig.focus.y, best.y + 0.5), 0.6)
+		b.level = what[2]
+	rig.focus = Vector3(best.x + 5.0, 0.0, best.y + 3.2)
+	rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
 
 ## Farms of every tier where the test town's hills fall most evenly, so that their terraces show.
 func _show_farms() -> void:
@@ -168,12 +175,15 @@ func _show(c: Campaign, seed_value: int) -> void:
 	view = TownView.new()
 	add_child(view)
 	view.show_campaign(campaign, seed_value)
+	view.set_brightness(brightness)
 	crowd = Crowd.new()
 	add_child(crowd)
 	crowd.setup(campaign, view)
 	rig.limit = SIZE
+	rig.ground = view.ground
 	rig.focus = Vector3(SIZE * 0.5, 0, SIZE * 0.5 + 1.0)
 	rig.yaw = VIEW_YAW
+	rig.tilt = 0.0
 	rig.zoom_to(24.0, true)
 	paused = false
 	_acc = 0.0
@@ -278,13 +288,14 @@ func load_settings() -> void:
 	if d is Dictionary:
 		music.volume = float(d.get("music", music.volume))
 		sfx.volume = float(d.get("sounds", sfx.volume))
+		brightness = float(d.get("brightness", brightness))
 
 func save_settings() -> void:
 	if settings_path == "":
 		return
 	var f := FileAccess.open(settings_path, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume}))
+		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume, "brightness": brightness}))
 
 func toggle_pause() -> void:
 	paused = not paused
@@ -752,9 +763,24 @@ func _take_shot(args: Dictionary) -> void:
 		_sample_town(scene)
 	if args.has("models"):
 		test_town()
+		if args.models == "trees":
+			var wild := campaign.field.trees[0]
+			rig.focus = Vector3((wild.x + campaign.field.half) / Raid.TILE, 0.4, (wild.y + campaign.field.half) / Raid.TILE)
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill
+	if args.has("dry"):
+		Paint.turn(false)
+		view.set_clock(view.clock)
+	if args.has("river"): # looks over the town's edge at the river and the mountains
+		var out: Vector2 = view.land.side
+		var p := view.land.river_point(float(args.river), -7.0)
+		rig.focus = Vector3(p.x, view.ground(p), p.y)
+		rig.yaw = atan2(-out.x, -out.y)
+	if args.has("bright"):
+		brightness = float(args.bright)
+	if args.has("tilt"):
+		rig.tilt = float(args.tilt)
 	if args.has("turn"):
 		rig.yaw += deg_to_rad(float(args.turn))
 	if args.has("page"):

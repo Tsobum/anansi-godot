@@ -17,6 +17,8 @@ func _initialize() -> void:
 	for lod in 3:
 		var b: BuildingKit = script.new()
 		b.generate(lod)
+		if b.tris.is_empty():     # this layout makes only some of the versions
+			continue
 		for t in b.tris:
 			for p: Vector3 in t.p:
 				if maxf(absf(p.x), absf(p.z)) > half + 0.001:
@@ -83,6 +85,8 @@ func _shade(space: PhysicsDirectSpaceState3D, tris: Array[Dictionary]) -> void:
 		var y := 1.0 - (i + 0.5) / 32.0
 		rays.append(Vector3(cos(i * 2.39996) * sqrt(1 - y * y), y, sin(i * 2.39996) * sqrt(1 - y * y)))
 	for t in tris:
+		if t.has("ao"):     # taken over from a finished model
+			continue
 		t.ao = [0.96, 0.96, 0.96]
 		if t.cut or t.layer == 16 or t.col == TowerParts.FIRE:
 			continue

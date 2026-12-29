@@ -25,6 +25,7 @@ var _alive: PackedByteArray
 
 func _init() -> void:
 	_mat.shader = preload("res://game/shaders/building.gdshader")
+	Paint.add(_mat)
 	var we := WorldEnvironment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -87,6 +88,7 @@ func _paint_roads() -> void:
 func _make_land(seed_value: int) -> void:
 	var mat := _ground
 	mat.shader = preload("res://game/shaders/ground.gdshader")
+	Paint.add(mat)
 	mat.set_shader_parameter("roads", _road_tex)
 	mat.set_shader_parameter("tiles", float(_town.n))
 	var tone := FastNoiseLite.new()
@@ -181,6 +183,14 @@ func _batch(mesh: Mesh, n: int) -> MultiMesh:
 	node.material_override = null if BuildingArt.is_art(mesh) else _mat
 	add_child(node)
 	return mm
+
+## The one place for how bright the whole picture is: land, water, sky, buildings and people alike. Never tuned per building.
+const LIGHT := 0.90 ## what the player's 100% means
+func set_brightness(share: float) -> void:
+	env.adjustment_enabled = true
+	env.adjustment_brightness = LIGHT * share
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.0
 
 func set_clock(t: float) -> void:
 	clock = fposmod(t, 1.0)

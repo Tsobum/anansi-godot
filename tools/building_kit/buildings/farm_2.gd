@@ -5,6 +5,15 @@ const TOP := 0.7
 const BED := 0.6
 
 
+## Beds get narrower downhill; the corners at the back and the front are cut.
+func half(z: float) -> float:
+	var w: float = [7.75, 7.75, 7.2, 6.5][clampi(int(step), 1, 4) - 1]
+	return w - maxf(0.0, -z - 6.3) * 1.1 - maxf(0.0, z - 6.4) * 1.1
+
+func bends(k: int) -> Array:
+	return [0.0, 0.29, 1.0] if k == 1 else ([0.0, 0.58, 1.0] if k == 4 else [0.0, 1.0])
+
+
 func layout() -> void:
 	if lod == 2:
 		_far()
@@ -13,31 +22,35 @@ func layout() -> void:
 	var timber := Color(1.1, 1.05, 1.0)
 	skirts("wood", TOP, timber)
 	step = 1
-	floor_("soil", -X, X, BED)
+	field("soil", BED)
 	for k in [1, 2, 3]:
 		for s: float in [-1.0, 1.0]:
-			bank(k, TOP + 0.15, "wood", timber, LOG, 0.32, minf(LANE * s, X * s), maxf(LANE * s, X * s))
+			bank(k, TOP + 0.15, "wood", timber, LOG, 0.32, minf(LANE * s, 8.0 * s), maxf(LANE * s, 8.0 * s))
 		bank(k, BED, "soil", EARTH, Color("a5835a"), 0.1, -LANE, LANE)
 		stairs(k, BED, LOG.lightened(0.12))
 	for k in [2, 3, 4]:
 		step = k
+		field("furrow", BED - 0.03)
 		floor_("soil", -LANE, LANE, BED)
 		for s: float in [-1.0, 1.0]:
-			floor_("furrow", minf(LANE * s, X * s), maxf(LANE * s, X * s), BED)
 			if fine:     # boards along the path
 				var x := LANE * s
 				block("plain", x - 0.12, x + 0.12, BED, TOP + 0.15, Z[k - 1], Z[k], LOG, LOG.lightened(0.1))
-	var l := -X + 0.6
-	var r := X - 0.6
 	step = 2
+	var r := half(0) - 0.6
+	var l := -r
 	plants(CORN, l, -1.4, Z[1] + 0.4, Z[2] - 0.6, BED, 3.0, 3 if fine else 1, 3 if fine else 1, 0.15)
 	_beds(BERRIES, 1.5, r)
 	step = 3
+	r = half(2.6) - 0.6
+	l = -r
 	for i in (5 if fine else 3):
 		for z: float in ([1.85, 3.3] if fine else [2.55]):
 			cabbage(Vector3(lerpf(l + 0.5, -2.0, i / (4.0 if fine else 2.0)), BED, z), 0.62 if fine else 0.75)
 	plants(ROOTS, 1.5, r, Z[2] + 0.4, Z[3] - 0.6, BED, 1.5, 2 if fine else 1, 3 if fine else 1, 0.16)
 	step = 4
+	r = half(6.4) - 0.7
+	l = -r
 	plants(ROOTS, l, -1.4, Z[3] + 0.4, Z[4] - 0.6, BED, 1.5, 2 if fine else 1, 3 if fine else 1, 0.16)
 	for i in (5 if fine else 3):
 		for z: float in ([5.3, 6.8] if fine else [6.0]):
@@ -64,8 +77,8 @@ func _beds(cell: Rect2, x0: float, x1: float) -> void:
 
 
 func _cottage(fine: bool) -> void:
-	var x0 := -7.0
-	var x1 := -0.9
+	var x0 := -6.4
+	var x1 := -0.7
 	var z0 := -7.3
 	var z1 := -3.7
 	var w := room(x0, x1, z0, z1)
@@ -82,7 +95,12 @@ func _cottage(fine: bool) -> void:
 	for x: float in [-6.2, -4.6, -3.0]:
 		for s: float in [-1.0, 1.0]:
 			pole(Vector3(x + 0.1 * s, 7.6, -5.5 - 0.35 * s), Vector3(x + 0.1 * s, 6.2, -5.5 + 0.75 * s), 0.09, 0.09, 3, LOG_D)
-	barrel(Vector3(-7.2, BED, -3.2), 0.42, 1.1)
+	barrel(Vector3(-6.95, BED, -3.4), 0.42, 1.1)
+	# Behind the house: a back door, firewood under the eaves, ivy
+	decal("decals", DOOR, w[2], 1.2, 2.7, BED, 3.5, 0.08)
+	for i in 5:
+		pole(Vector3(-5.6 + 0.42 * (i % 3) + 0.21 * (i / 3), BED + 0.2 + 0.36 * (i / 3), -7.75), Vector3(-5.6 + 0.42 * (i % 3) + 0.21 * (i / 3), BED + 0.2 + 0.36 * (i / 3), -7.35), 0.2, 0.2, 5, LOG.lightened(0.15), true)
+	ivy(w[2], w[2].len - 0.9, 0.7, 3.9, 0.42, 5)
 	crate(-1.7, -3.15, BED, 0.45)
 	crate(-2.7, -3.2, BED, 0.38)
 
@@ -109,7 +127,7 @@ func _coop(fine: bool) -> void:
 
 
 func _well(fine: bool) -> void:
-	var at := Vector3(5.9, 0, -5.2)
+	var at := Vector3(5.6, 0, -4.9)
 	var n := 6 if fine else 4
 	pole(at + Vector3(0, 0.3, 0), at + Vector3(0, 1.75, 0), 1.15, 1.1, n, ROCK)
 	poly("", "water", range(n).map(func(i): return at + Vector3(0, 1.62, 0) + Vector3(cos(TAU * (i + 0.5) / n), 0, sin(TAU * (i + 0.5) / n)) * 0.85), Vector3.UP, Color.WHITE)
@@ -127,21 +145,21 @@ func _well(fine: bool) -> void:
 func _far() -> void:
 	skirts("plain", TOP, Color("86603f"))
 	step = 1
-	floor_("plain", -X, X, TOP, Color("a5835a"))
+	field("plain", TOP, Color("a5835a"))
 	for k in [1, 2, 3]:
 		bank(k, TOP, "plain", Color("86603f"), LOG, 0.4)
 	var tint := [[Color("8fa23c"), Color("4f7f38")], [Color("8dbb74"), Color("5e8f3c")], [Color("5e8f3c"), Color("8dbb74")]]
 	for k in [2, 3, 4]:
 		step = k
-		floor_("plain", -X, X, BED, Color("7d583a"))
+		field("plain", BED, Color("7d583a"))
 		for i in 2:
-			var x0 := -X + 0.8 if i == 0 else 1.6
+			var x0 := -half(0) + 0.8 if i == 0 else 1.5
 			var h := 2.4 if k == 2 and i == 0 else 0.9
-			block("plain", x0, x0 + 5.5, BED, BED + h, Z[k - 1] + 0.7, Z[k] - 0.9, tint[k - 2][i].darkened(0.15), tint[k - 2][i])
+			block("plain", x0, x0 + half(0) - 2.4, BED, BED + h, Z[k - 1] + 0.7, Z[k] - 0.9, tint[k - 2][i].darkened(0.15), tint[k - 2][i])
 	step = 1
-	block("plain", -7.0, -0.9, BED, 4.0, -7.3, -3.7, Color("c4ad88"), LOG_D)
+	block("plain", -6.4, -0.7, BED, 4.0, -7.3, -3.7, Color("c4ad88"), LOG_D)
 	for s: float in [-1.0, 1.0]:
-		poly("", "plain", [Vector3(-7.6, 3.4, -5.5 + 2.45 * s), Vector3(-0.3, 3.4, -5.5 + 2.45 * s), Vector3(-0.3, 7.1, -5.5), Vector3(-7.6, 7.1, -5.5)], Vector3(0, 1, s), STRAW.darkened(0.08))
-		poly("", "plain", [Vector3(-3.95 + 3.05 * s, 4.0, -7.3), Vector3(-3.95 + 3.05 * s, 4.0, -3.7), Vector3(-3.95 + 3.05 * s, 7.0, -5.5)], Vector3(s, 0, 0), Color("b59c78"))
+		poly("", "plain", [Vector3(-7.0, 3.4, -5.5 + 2.45 * s), Vector3(-0.1, 3.4, -5.5 + 2.45 * s), Vector3(-0.1, 7.1, -5.5), Vector3(-7.0, 7.1, -5.5)], Vector3(0, 1, s), STRAW.darkened(0.08))
+		poly("", "plain", [Vector3(-3.55 + 2.85 * s, 4.0, -7.3), Vector3(-3.55 + 2.85 * s, 4.0, -3.7), Vector3(-3.55 + 2.85 * s, 7.0, -5.5)], Vector3(s, 0, 0), Color("b59c78"))
 	block("plain", 1.2, 3.6, BED, 3.4, -7.0, -5.2, LOG, LOG_D)
 	block("plain", 5.0, 6.8, BED, 3.9, -6.0, -4.4, ROCK, LOG_D)

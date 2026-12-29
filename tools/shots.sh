@@ -12,6 +12,13 @@ for n in ${@:-$all}; do
     town) shot $n 1280x720 "" --scene=town --zoom=34 ;;
     raid) shot $n 1280x720 "" --scene=raid --zoom=24 ;;
     boss) shot $n 1280x720 "" --scene=boss --zoom=22 ;;
+    river) shot $n 1280x720 "" --scene=town --river=-4 --zoom=26 ;;
+    river-low) shot $n 1280x720 "" --scene=town --river=6 --zoom=13 ;;
+    vista) shot $n 1280x720 "" --scene=town --river=0 --zoom=15 --tilt=-14 ;;
+    vista-town) shot $n 1280x720 "" --scene=town --zoom=26 --tilt=-19 --turn=160 ;;
+    phone-vista) shot $n 540x1170 "" --scene=town --river=2 --zoom=16 --tilt=-14 ;;
+    realm) shot $n 1280x720 "" --scene=town --zoom=62 ;;
+    phone-river) shot $n 540x1170 "" --scene=town --river=2 --zoom=22 ;;
     phone) shot $n 540x1170 "" --scene=town --zoom=30 ;;
     phone-build) shot $n 540x1170 "" --scene=town --page=build ;;
     phone-quests) shot $n 540x1170 "" --scene=town --page=quests ;;
@@ -22,7 +29,9 @@ for n in ${@:-$all}; do
     models-back) shot $n 1280x720 "" --models --zoom=11 --turn=180 ;;
     models-mid) shot $n 1280x720 "" --models --zoom=26 ;;
     models-far) shot $n 1280x720 "" --models --zoom=62 ;;
+    trees) shot $n 1280x720 "" --models=trees --zoom=11 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
+    models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
     hills) shot $n 1280x720 "" --models --zoom=80 ;;
     farms-mid) shot $n 1280x720 "" --models=farms --zoom=26 ;;

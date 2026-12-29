@@ -550,7 +550,7 @@ func _wheel(box: VBoxContainer) -> String:
 			hud.play.after_order()
 			hud.get_tree().create_timer(3.4).timeout.connect(func() -> void:
 				holding = false
-				if hud.page == "wheel":
+				if is_instance_valid(hud) and hud.page == "wheel":
 					hud.rebuild()), CONNECT_ONE_SHOT))
 	box.add_child(words)
 	return ""
@@ -608,11 +608,15 @@ func _loudness(what: String, node: Node) -> HBoxContainer:
 
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
-	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: two fingers, right mouse button, or Q and E\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
+	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: twist two fingers, right mouse button, or Q and E\nTilt: slide two fingers up or down, or the right mouse button\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
 	box.add_child(Look.label("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], 17, Look.SPUN, true))
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
 	if hud.play.testing:
 		box.add_child(Look.button("Back to my town", func() -> void: hud.play.leave_test_town(), true))
+		box.add_child(Look.button("Watercolour: on" if Paint.on else "Watercolour: off", func() -> void:
+			Paint.turn(not Paint.on)
+			hud.play.view.set_clock(hud.play.view.clock)
+			hud.rebuild()))
 		box.add_child(Look.button("Go to the farms on the hill", func() -> void:
 			hud.play.rig.go_to(Vector3(hud.play.farm_hill.x, hud.play.view.ground(hud.play.farm_hill), hud.play.farm_hill.y))
 			hud.close()))
@@ -621,6 +625,18 @@ func _menu(box: VBoxContainer) -> String:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
 	box.add_child(_loudness("Music", hud.play.music))
 	box.add_child(_loudness("Sounds", hud.play.sfx))
+	var bright := HBoxContainer.new()
+	var share := roundi(hud.play.brightness * 10.0)
+	var l := Look.label("Brightness: %d%%" % (share * 10), 17, Look.SPUN)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bright.add_child(l)
+	for step: Array in [["Darker", -1, share > 7], ["Brighter", 1, share < 12]]:
+		bright.add_child(Look.button(step[0], func() -> void:
+			hud.play.brightness = (share + step[1]) / 10.0
+			hud.play.save_settings()
+			hud.rebuild(), false, step[2]))
+	box.add_child(bright)
 	box.add_child(Look.label("Special thanks to David Joiner, aka Talin, for letting us use his music composition for game tracks such as \"Brand New Day\" and \"Battle Theme\".", 15, Look.TEXT, true))
 	box.add_child(Look.label("Test build %s. The town is saved on this device every tick between raids." % ProjectSettings.get_setting("application/config/version"), 14, Look.SOFT, true))
 	return "Menu"
