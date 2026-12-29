@@ -50,3 +50,4 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - Music credit, also in the game's menu: special thanks to David Joiner, aka Talin, for letting us use his music composition for game tracks such as "Brand New Day" and "Battle Theme". The recordings are for this game only and are not covered by any licence of this repository.
 - Balance pass 1: `BOSS_HP_CYCLE_1` and the class columns `prime_stat`, `effects`. `data/html_parity.json` keeps the HTML game's values for the comparison tests.
 - Walls: buildings are never destroyed while a road is open (`Raid.spare`, `tests/test_walls.gd`); a raider thrown onto a building walks to the nearest free tile. The comparison tests with the HTML game run without this rule.
+- A building that falls is named in a message with the reason, leaves rubble until the next raid, and is counted when the raid is won.

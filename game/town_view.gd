@@ -11,6 +11,7 @@ var bars := Bars.new()
 
 var _batches: Array[Node] = []
 var _drawn := ""
+var ruins: Array[Rect2i] = [] ## where buildings fell in the last raid, until the next one or until something new stands there
 var _linked := {} ## building idx -> its rect when the road was laid
 var _fog := ShaderMaterial.new()
 var _lanes := PackedInt32Array()
@@ -170,6 +171,9 @@ func _place_everything() -> void:
 			if not groups.has(plinth):
 				groups[plinth] = []
 			groups[plinth].append([Transform3D(Basis(), at + Vector3(0, -0.01, 0)), tint])
+	for r in ruins:
+		if _town.can_place(r):
+			put.call(BuildingModels.mesh("rubble", 1, r.size), Vector2(r.position) + Vector2(r.size) * 0.5, Color(0.55, 0.30, 0.22))
 	for r in campaign.rocks:
 		if _town.at[r.y * _town.n + r.x] < 0:
 			put.call(BuildingModels.mesh("rock", 1, Vector2i.ONE), Vector2(r) + Vector2(0.5, 0.5), Color.WHITE, r.x * 0.7)
