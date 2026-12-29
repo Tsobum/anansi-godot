@@ -65,6 +65,11 @@ for n in ${@:-$all}; do
     clerics-night) shot $n 1280x720 "" --models=clerics --zoom=6 --clock=0.0 ;;
     clerics-autumn) shot $n 1280x720 "" --models=clerics --zoom=6 --season=2 --clock=0.42 ;;
     clerics-winter) shot $n 1280x720 "" --models=clerics --zoom=6 --season=3 --clock=0.42 ;;
+    mages) shot $n 1280x720 "" --models=mages --zoom=6 --clock=0.42 ;;
+    mages-back) shot $n 1280x720 "" --models=mages --zoom=6 --turn=180 --clock=0.42 ;;
+    mages-night) shot $n 1280x720 "" --models=mages --zoom=6 --clock=0.0 ;;
+    mages-autumn) shot $n 1280x720 "" --models=mages --zoom=6 --season=2 --clock=0.42 ;;
+    mages-winter) shot $n 1280x720 "" --models=mages --zoom=6 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;

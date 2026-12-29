@@ -361,7 +361,7 @@ func test_bath_models() -> void:
 	assert_ne(BuildingModels.mesh("public_bath", 2, Vector2i(2, 2)), BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)))
 
 func test_halls_and_residences() -> void:
-	for id: String in ["builders_hall", "fighter_house", "cleric_house"]:
+	for id: String in ["builders_hall", "fighter_house", "cleric_house", "mage_house"]:
 		for tier in [1, 2, 3]:
 			var near := BuildingModels.mesh(id, tier, Vector2i.ONE)
 			assert_true(BuildingArt.is_art(near), "%s %d" % [id, tier])
@@ -373,9 +373,9 @@ func test_halls_and_residences() -> void:
 	play.test_town()
 	var shown := {}
 	for b: Town.Building in play.campaign.town.living():
-		if b.rect.position.y == play.house_row.y + 2 or b.rect.position.y == play.cleric_row.y + 2:
+		if b.rect.position.y == play.house_row.y + 2 or b.rect.position.y == play.cleric_row.y + 2 or b.rect.position.y == play.mage_row.y + 2:
 			shown["%s %d" % [b.id, b.tier()]] = true
-	for what: String in ["public_bath 1", "builders_hall 1", "builders_hall 2", "builders_hall 3", "fighter_house 1", "fighter_house 2", "fighter_house 3", "cleric_house 1", "cleric_house 2", "cleric_house 3"]:
+	for what: String in ["public_bath 1", "builders_hall 1", "builders_hall 2", "builders_hall 3", "fighter_house 1", "fighter_house 2", "fighter_house 3", "cleric_house 1", "cleric_house 2", "cleric_house 3", "mage_house 1", "mage_house 2", "mage_house 3"]:
 		assert_has(shown, what, "the test town shows it")
 	play.leave_test_town()
 
@@ -550,7 +550,7 @@ func test_finished_models_and_the_test_town() -> void:
 	var near := BuildingModels.mesh("public_bath", 3, Vector2i(2, 2))
 	assert_true(BuildingArt.is_art(near))
 	assert_lte(near.get_aabb().size.x, 2.0, "it stays on its plot")
-	assert_false(BuildingArt.is_art(BuildingModels.mesh("mage_house", 1, Vector2i(1, 1))), "no files, so it keeps its simple model")
+	assert_false(BuildingArt.is_art(BuildingModels.mesh("thief_house", 1, Vector2i(1, 1))), "no files, so it keeps its simple model")
 	play.view.refresh()
 	for d: Array in [[10.0, near], [40.0, near.get_meta("mid")]]:
 		play.rig.zoom_to(d[0], true)

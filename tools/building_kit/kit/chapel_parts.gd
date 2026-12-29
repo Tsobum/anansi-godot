@@ -47,7 +47,7 @@ func gable_end(mat: String, f: Dictionary, y0: float, eave: float, top: float, c
 
 
 ## Ridged roof with a picture on it. ends: which gables stand out and get a stone or wooden edge.
-func ridged(x0: float, x1: float, z0: float, z1: float, eave: float, top: float, along_x: bool, cell: Rect2, over := 0.4, ends: Array = [-1.0, 1.0], edge := LOG, reps := 2) -> void:
+func ridged(x0: float, x1: float, z0: float, z1: float, eave: float, top: float, along_x: bool, cell: Rect2, over := 0.4, ends: Array = [-1.0, 1.0], edge := LOG, reps := 2, sheet := "chapelsolid", cap := COPPER) -> void:
 	var a0 := (x0 if along_x else z0) - (over if -1.0 in ends else 0.0)
 	var a1 := (x1 if along_x else z1) + (over if 1.0 in ends else 0.0)
 	var mid := (z0 + z1) / 2.0 if along_x else (x0 + x1) / 2.0
@@ -64,7 +64,7 @@ func ridged(x0: float, x1: float, z0: float, z1: float, eave: float, top: float,
 				var t := l
 				l = r
 				r = t
-			c_(cell, [at.call(l, (half_ + over) * s, low), at.call(r, (half_ + over) * s, low), at.call(r, 0.0, top), at.call(l, 0.0, top)], out, true)
+			pic(cell, [at.call(l, (half_ + over) * s, low), at.call(r, (half_ + over) * s, low), at.call(r, 0.0, top), at.call(l, 0.0, top)], out, false, sheet)
 		if lod > 0:
 			continue
 		var d := Vector3.DOWN * 0.26
@@ -79,7 +79,7 @@ func ridged(x0: float, x1: float, z0: float, z1: float, eave: float, top: float,
 				var inn: Vector3 = o * -8.0
 				poly("", "plain", [e[0] + o + up, e[1] + o + up, e[1] + inn + up, e[0] + inn + up], out, edge.lightened(0.2))
 	if lod == 0:
-		pole(at.call(a0, 0.0, top), at.call(a1, 0.0, top), 0.15, 0.15, 4, COPPER.lightened(0.05), true)
+		pole(at.call(a0, 0.0, top), at.call(a1, 0.0, top), 0.15, 0.15, 4, cap.lightened(0.05), true)
 
 
 ## Slope from a wall down to an eave: a, b_ are the lower corners (left, right as seen from outside), c, d the upper ones (right, left).
