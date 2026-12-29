@@ -45,6 +45,7 @@ var bosses_beaten := 0
 var boss_slot := 0 ## 0-6: which of the cycle's bosses comes after the wave
 var boss: Raider
 var boss_came := false
+var spare := false ## owner: nobody breaks a building while a road is open. False = as in the HTML game (comparison tests)
 var tally: Variant = null ## hero -> damage done; only counted when a dictionary is put here
 var roster: Array[Dictionary] = [] ## the wave as it arrived (Dark Lich Resurrected calls it again)
 var used := {} ## once-per-raid moves already spent
@@ -1340,6 +1341,9 @@ func _raider(r: Raider, dt: float) -> void:
 	if r.breaching != null and not r.breaching.alive:
 		r.breaching = null
 		r.stuck = 0.0
+	if r.breaching != null and spare and _way(r.x, r.y).x >= 0: # someone else has opened a road
+		r.breaching = null
+		r.stuck = 0.0
 	if r.breaching != null:
 		_breach(r, speed, dt)
 		return
@@ -1353,6 +1357,9 @@ func _raider(r: Raider, dt: float) -> void:
 			if next != tile:
 				tx = px(next.x, 1)
 				ty = px(next.y, 1)
+		elif spare and _way(r.x, r.y).x >= 0:
+			_step_out(r, speed * dt)
+			return
 		else:
 			var wall := paths.target_from(tile)
 			if wall != null:
@@ -1452,6 +1459,9 @@ func _move(r: Raider, prey: Hero, tx: float, ty: float, dx: float, dy: float, di
 		r.stuck = maxf(0.0, r.stuck - step_dt * 0.5)
 		return
 	var tile := _tile(r.x, r.y)
+	if spare and (r.stuck >= 1.0 or town.building_at(tile) != null) and _way(r.x, r.y).x >= 0:
+		_step_out(r, step_px)
+		return
 	var next := paths.step_from(tile)
 	if next.x >= 0:
 		# a way round exists: back to the middle of this tile, then along the route
@@ -1490,6 +1500,44 @@ func _move(r: Raider, prey: Hero, tx: float, ty: float, dx: float, dy: float, di
 		if r.stuck >= 0.75:
 			r.breaching = wall
 			event("breach", r.x, r.y)
+
+## Where this raider's road starts: its own tile, or for one that was thrown onto a building the nearest free tile (of two equally
+## near ones the outer: no short cuts). (-1, -1) = no road from there: boxed in.
+func _way(x: float, y: float) -> Vector2i:
+	var t := _tile(x, y)
+	var on := town.building_at(t)
+	if on == null or not on.blocks():
+		return t if paths.route.reachable(t.x, t.y) else Vector2i(-1, -1)
+	var best := Vector2i(-1, -1)
+	var least := INF
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			var o := t + Vector2i(dx, dy)
+			if o.x < 0 or o.y < 0 or o.x >= town.n or o.y >= town.n:
+				continue
+			var b := town.building_at(o)
+			if b != null and b.blocks():
+				continue
+			var far := gap(px(o.x, 1), px(o.y, 1), x, y) - 0.01 * gap(px(o.x, 1), px(o.y, 1), 0, 0)
+			if far < least:
+				least = far
+				best = o
+	return best if best.x >= 0 and paths.route.reachable(best.x, best.y) else Vector2i(-1, -1)
+
+## Straight to the middle of that tile, past whatever is in between.
+func _step_out(r: Raider, step_px: float) -> void:
+	var t := _way(r.x, r.y)
+	var dx := px(t.x, 1) - r.x
+	var dy := px(t.y, 1) - r.y
+	var d := sqrt(dx * dx + dy * dy)
+	if d <= step_px or d < 1.0:
+		r.x += dx
+		r.y += dy
+		r.stuck = 0.0
+		r.route_time = maxf(r.route_time, 1.0) # then along the road for a moment, not back after a hero
+		return
+	r.x += dx / d * step_px
+	r.y += dy / d * step_px
 
 func _tile(x: float, y: float) -> Vector2i:
 	return Vector2i(clampi(floori((x + half) / TILE), 0, town.n - 1), clampi(floori((y + half) / TILE), 0, town.n - 1))

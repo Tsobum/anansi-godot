@@ -472,7 +472,7 @@ func _field_events() -> void:
 				hud.toast("%s has come!" % e.name, Look.BAD)
 				sfx.play("roar")
 			"razed":
-				hud.toast("Raiders have broken through!", Look.BAD)
+				hud.toast("%s destroyed: there was no open road, so they broke through." % hud.pages.name_of(e.building), Look.BAD)
 				sfx.play("breach")
 			"hero_down":
 				hud.toast("%s has fallen." % e.hero.name, Look.BAD)
