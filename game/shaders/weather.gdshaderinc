@@ -38,5 +38,5 @@ vec3 snow_on(vec3 c, float up, float grain) {
 
 vec3 soak(vec3 c) { return c * mix(vec3(1.0), vec3(0.80, 0.84, 0.88), world_soaked); }
 
-// Crystals, wells and marks (top quarter of layer 32) shine by themselves: softly by day, strongly at night, and they breathe slowly.
+// Crystals, wells and marks (top quarter of layer 32, and the blue lines in its stone circle) shine by themselves: softly by day, strongly at night, and they breathe slowly.
 float magic(vec2 at) { return (0.20 + 0.70 * world_night) * (0.86 + 0.14 * sin(TIME * 1.1 + at.x * 5.0 + at.y * 3.0)); }

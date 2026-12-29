@@ -141,3 +141,63 @@ func little_falls(a: Vector3, b_: Vector3, drop: float, out: Vector3) -> void:
 	var o := out.normalized()
 	b(FALLS, [a - Vector3(0, drop, 0) + o * 0.45, b_ - Vector3(0, drop, 0) + o * 0.45, b_ + o * 0.12, a + o * 0.12], o + Vector3(0, 0.4, 0), true)
 	b(Rect2(FALLS.position, Vector2(64, 30)), [a + o * 0.12, b_ + o * 0.12, b_ - o * 0.25, a - o * 0.25], Vector3.UP)
+
+
+# ---------- the ground of a grove: a low mound that runs out into the meadow, so that no wall shows on flat land ----------
+
+const SEAL := Rect2(0, 256, 256, 256)
+const GARLANDS := Rect2(256, 256, 256, 64)
+const LOBES := Rect2(256, 320, 256, 48)
+
+var glade_edge := PackedVector2Array()
+var glade_high := 0.6
+var glade_rim := 1.6
+
+
+## Height of the ground at a place on the mound.
+func grass_at(x: float, z: float) -> float:
+	var v := Vector2(x, z)
+	if v.length() < 0.1:
+		return glade_high
+	for i in glade_edge.size():
+		var hit: Variant = Geometry2D.segment_intersects_segment(O_, v.normalized() * 14.0, glade_edge[i], glade_edge[(i + 1) % glade_edge.size()])
+		if hit != null:
+			return lerpf(0.03, glade_high, clampf(((hit as Vector2).length() - v.length()) / glade_rim, 0.0, 1.0))
+	return 0.03
+
+
+func up_on(deg: float, r: float) -> Vector3:
+	var p := polar(O_, r, deg)
+	return Vector3(p.x, grass_at(p.x, p.z) - 0.02, p.z)
+
+
+func grass_mound(radii: Array, high: float) -> void:
+	glade_edge = PackedVector2Array()
+	glade_high = high
+	for i in radii.size():
+		var p := polar(O_, radii[i], 360.0 * i / radii.size())
+		glade_edge.append(Vector2(clampf(p.x, -7.9, 7.9), clampf(p.z, -7.9, 7.9)))
+	var inner := PackedVector2Array()
+	for v in glade_edge:
+		inner.append(v - v.normalized() * glade_rim)
+	yard(inner, high, "plain", TURF, TURF, false)
+	var n := glade_edge.size()
+	for i in n:
+		var k := (i + 1) % n
+		var c := TURF.darkened(0.04 + 0.07 * (i % 2))
+		poly("", "plain", [v3(glade_edge[i], 0.03), v3(glade_edge[k], 0.03), v3(inner[k], high)], Vector3.UP, c)
+		poly("", "plain", [v3(glade_edge[i], 0.03), v3(inner[k], high), v3(inner[i], high)], Vector3.UP, c.lightened(0.03))
+		wall("fieldstone", frame(glade_edge[i], glade_edge[k], O_), DEEP, 0.03, Color(0.80, 0.74, 0.66))     # shows only where the land falls away
+
+
+## Round of pictures or plain colour between two rings.
+func round_band(r0: float, y0: float, r1: float, y1: float, n: int, cell := Rect2(), mat := "plain", col := Color.WHITE, per := 1) -> void:
+	for i in n:
+		var a := 360.0 * i / n
+		var z := 360.0 * (i + 1) / n
+		var p := [polar(O_, r0, z, y0), polar(O_, r0, a, y0), polar(O_, r1, a, y1), polar(O_, r1, z, y1)]
+		var out := polar(O_, 1.0, (a + z) / 2.0) + Vector3(0, 2.0 * signf(r0 - r1) * absf(r0 - r1) / maxf(0.05, absf(y1 - y0)), 0)
+		if mat == "plain":
+			poly("", "plain", p, out, col)
+		else:
+			pic(part_of(cell, float(i % per) / per, float(i % per + 1) / per), p, out, false, mat, col)

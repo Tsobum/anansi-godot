@@ -60,7 +60,7 @@ void fragment() {
 	if (leaf > 0.5) { c = leaf_colour(c, leaf, who, world); }
 	if (wet) { c = lay_wash(c, world, facing, 0.62); }
 	vec4 g = texture(wash, world.xz * 0.45 + world.y * 0.3);
-	bool shines = layer == 32.0 && UV.y < 0.25;
+	bool shines = layer == 32.0 && (UV.y < 0.25 || (UV.x < 0.5 && UV.y > 0.5 && t.b - t.r > 0.20)); // crystals and marks; the blue lines of the stone circle
 	if (layer != 16.0 && !shines) { c = snow_on(soak(c), normalize(facing).y, g.r * 0.6 + g.g * 0.4); }
 	// Shade in the corners: a blue glaze on wet paper, plain dark otherwise
 	vec3 shade = wet ? mix(vec3(0.66, 0.68, 0.80), vec3(1.0), sqrt(COLOR.a)) : vec3(sqrt(COLOR.a));

@@ -50,11 +50,11 @@ for n in ${@:-$all}; do
     markets-back) shot $n 1280x720 "" --models=markets --zoom=9 --turn=180 --clock=0.42 ;;
     markets-night) shot $n 1280x720 "" --models=markets --zoom=9 --clock=0.0 ;;
     markets-winter) shot $n 1280x720 "" --models=markets --zoom=9 --season=3 --clock=0.42 ;;
-    woods) shot $n 1280x720 "" --models=woods --zoom=6 --clock=0.42 ;;
-    woods-back) shot $n 1280x720 "" --models=woods --zoom=6 --turn=180 --clock=0.42 ;;
-    woods-night) shot $n 1280x720 "" --models=woods --zoom=6 --clock=0.0 ;;
-    woods-autumn) shot $n 1280x720 "" --models=woods --zoom=6 --season=2 --clock=0.42 ;;
-    woods-winter) shot $n 1280x720 "" --models=woods --zoom=6 --season=3 --clock=0.42 ;;
+    woods) shot $n 1280x720 "" --models=woods --zoom=9 --clock=0.42 ;;
+    woods-back) shot $n 1280x720 "" --models=woods --zoom=9 --turn=180 --clock=0.42 ;;
+    woods-night) shot $n 1280x720 "" --models=woods --zoom=9 --clock=0.0 ;;
+    woods-autumn) shot $n 1280x720 "" --models=woods --zoom=9 --season=2 --clock=0.42 ;;
+    woods-winter) shot $n 1280x720 "" --models=woods --zoom=9 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;

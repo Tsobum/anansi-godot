@@ -61,6 +61,38 @@ for x0, x1, d in ((4, 58, 52), (44, 100, 74), (86, 126, 44)):
     for i in range(2, 15, 2): x, y = p[i]; c.poly([(x, y), (x - 5, y + 6), (x, y + 12), (x + 5, y + 6)], mul((112, 152, 66), random.uniform(.8, 1.2)), (50, 72, 38), .9)
 c.done()
 
+# ---- carved stone circle, seen from above: rings of signs (no letters) around a wheel; the blue lines shine at night
+random.seed(33); c = Cell(0, 256, 256, 256); RIM = (206, 199, 174); PIT = (112, 106, 92); M_ = 128
+def ring(r0, r1, col, ink=INK): c.disc(M_, M_, r1, col, ink, 1.6); c.disc(M_, M_, r0, PIT, ink, 1.6)
+c.disc(M_, M_, 128, PIT, None)
+for i in range(72): a = i * math.pi / 36; c.line([(M_ + 116 * math.cos(a), M_ + 116 * math.sin(a)), (M_ + 126 * math.cos(a), M_ + 126 * math.sin(a))], mul(RIM, .62), 1.8)
+ring(105, 115, RIM); ring(66, 74, RIM)
+def at(a, r, u, v): ca, sa = math.cos(a), math.sin(a); return (M_ + ca * (r - v) - sa * u, M_ + sa * (r - v) + ca * u)     # u sideways, v towards the middle
+def strokes(a, r, k, lines, w): 
+    for l in lines: c.line([at(a, r, u * k, v * k) for u, v in l], INK, w + 2.4)
+    for l in lines: c.line([at(a, r, u * k, v * k) for u, v in l], RIM, w)
+circle = [(math.cos(i * .4), math.sin(i * .4)) for i in range(17)]; swirl = [(.12 * i * math.cos(i * .55) / 1.6, .12 * i * math.sin(i * .55) / 1.6) for i in range(15)]
+SIGNS = [[circle, [(-1, 0), (1, 0)], [(0, -1), (0, 1)]], [swirl], [[(-1, .8), (0, -.6), (1, .8)], [(-1, 0), (0, -1.3), (1, 0)]], [[(0, -1.1), (.9, 0), (0, 1.1), (-.9, 0), (0, -1.1)], [(-.2, 0), (.2, 0)]], [[(math.cos(i * .3 + .9), math.sin(i * .3 + .9)) for i in range(16)], [(.1, 0), (.5, 0)]], [[(-1, -.8), (1, -.8), (0, 1), (-1, -.8)], [(-.2, -.3), (.2, -.3)]], [[(0, 0), (1.1 * math.cos(k * 1.047), 1.1 * math.sin(k * 1.047))] for k in range(6)]]
+for i in range(16): strokes(i * math.pi / 8 + .1, 90, 10.5, SIGNS[(i * 3) % 7], 3.6)
+for i in range(14): strokes(i * math.pi / 7, 56, 6.2, SIGNS[(i * 5 + 1) % 7], 2.6)
+for s in (0, math.pi / 9):                                          # knot of two woven bands
+    p = [(M_ + (43 if k % 2 else 34) * math.cos(k * math.pi / 9 + s), M_ + (43 if k % 2 else 34) * math.sin(k * math.pi / 9 + s)) for k in range(19)]; c.line(p, INK, 5.4); c.line(p, RIM, 3.2)
+ring(22, 28, RIM); GL = (96, 214, 226)
+for i in range(4): a = i * math.pi / 4 + .39; q = [(M_ + 20 * math.cos(a), M_ + 20 * math.sin(a)), (M_ - 20 * math.cos(a), M_ - 20 * math.sin(a))]; c.line(q, INK, 6); c.line(q, RIM, 3.8)
+c.disc(M_, M_, 6, RIM); c.disc(M_, M_, 47.5, None, GL, 1.2); c.disc(M_, M_, 25, None, GL, 1.4)
+for _ in range(60): a, r = random.uniform(0, 6.28), random.choice([110, 110, 70, 122]); c.disc(M_ + r * math.cos(a), M_ + r * math.sin(a), random.uniform(1.6, 4.2), mul((150, 148, 66), random.uniform(.75, 1.2)), None)
+c.done()
+SB = (186, 178, 154); c = Cell(256, 256, 256, 64); c.rect(-3, -3, 259, 67, SB, None); c.rect(-3, -3, 259, 10, mul(SB, 1.12)); c.rect(-3, 56, 259, 67, mul(SB, 1.08))     # frieze of the pedestal: garlands and fruit
+for i in range(4):
+    x = i * 64 + 32
+    for w, k in ((9, .62), (6, 1.1)): c.line([(x - 32 + t * 6.4, 16 + 24 * 4 * (t / 10) * (1 - t / 10)) for t in range(11)], mul(SB, k), w)
+    for _ in range(16): c.disc(x + random.gauss(0, 7), 41 + random.gauss(0, 5), random.uniform(3, 5), mul(SB, random.uniform(.78, 1.14)), mul(SB, .5), 1)
+    c.disc(x - 32, 17, 6.5, mul(SB, 1.12), mul(SB, .5), 1.4); c.poly([(x - 37, 23), (x - 27, 23), (x - 25, 50), (x - 39, 50)], mul(SB, 1.04), mul(SB, .5), 1.2)
+c.done()
+c = Cell(256, 320, 256, 48); c.rect(-3, -3, 259, 51, mul(SB, .62), None)                                                  # swelling ring of rounded lobes
+for i in range(12): x = i * 256 / 12; c.d.rounded_rectangle([(x + 1) * Q, 2 * Q, (x + 20.4) * Q, 46 * Q], 9 * Q, fill=mul(SB, random.uniform(.96, 1.08)), outline=mul(SB, .5), width=6); c.line([(x + 7, 10), (x + 7, 32)], mul(SB, 1.2), 2.4)
+c.done()
+
 a = np.array(page).astype(float); rgb = a[..., :3]; known = a[..., 3] > 128
 for _ in range(24):
     acc = np.zeros_like(rgb); n = np.zeros(known.shape)
@@ -68,4 +100,4 @@ for _ in range(24):
     new = ~known & (n > 0); rgb[new] = acc[new] / n[new][:, None]; known |= new
 sheet = Image.open(SHEET).convert('RGBA'); assert sheet.height >= 7 * S, 'run make_arena_layers.py first'
 sheet.paste(Image.fromarray(a.astype('uint8')), (2 * S, 6 * S)); sheet.save(SHEET)
-if len(sys.argv) > 1: o = Image.new('RGBA', (S, S), (90, 110, 90, 255)); o.alpha_composite(page); o.convert('RGB').crop((0, 0, 512, 256)).resize((1536, 768)).save(sys.argv[1])
+if len(sys.argv) > 1: o = Image.new('RGBA', (S, S), (90, 110, 90, 255)); o.alpha_composite(page); o.convert('RGB').resize((1280, 1280)).save(sys.argv[1])

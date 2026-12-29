@@ -393,16 +393,16 @@ func test_gardens_in_the_trees() -> void:
 	assert_eq(BuildingArt.drawn_tier("secret_garden", 4), 3, "without art of its own a tier keeps the look of the tier before")
 
 func test_enchanted_woods() -> void:
-	var near := BuildingModels.mesh("enchanted_woods", 3, Vector2i(2, 2))
-	assert_true(BuildingArt.is_art(near))
-	assert_false(BuildingArt.is_art(BuildingModels.mesh("enchanted_woods", 1, Vector2i(2, 2))), "tiers 1 and 2 wait for their art")
-	for d: Array in [[10.0, 4800], [30.0, 1700], [90.0, 540]]:
-		var m := BuildingArt.version(near, d[0])
-		assert_lte(m.get_faces().size() / 3, d[1], "woods at distance %d" % d[0])
-		var box := m.get_aabb()
-		assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "the woods stay on their plot")
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("enchanted_woods", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "woods %d" % tier)
+		for d: Array in [[10.0, 4800], [30.0, 1700], [90.0, 540]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "woods %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "woods %d stay on their plot" % tier)
 	play.test_town()
-	assert_gte(play.wood_row.x, 0, "the test town has room for them")
+	assert_gte(play.wood_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
 func test_markets() -> void:
