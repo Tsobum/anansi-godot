@@ -7,6 +7,9 @@ const POOL := Vector2(1.6, 2.0)          # middle of the great pool; stairs, upp
 const ROT := Vector2(-3.9, -2.9)         # the domed hall
 const TERR := Vector2(1.2, 1.2)          # middle of the round front
 const EDGE := 4.55                       # where the upper floor ends, measured from POOL
+const HALL := 3.55                        # foot of the domed hall
+const OUT := 9.1                         # back of the arcade, measured from POOL
+const ENDS := 311.0                      # angle where the arcade ends
 const WATER := Color(0.92, 1.0, 1.0)
 
 var fine := true
@@ -30,14 +33,24 @@ func layout() -> void:
 		_dragon()
 
 
+## The outside of the house from the pavilion around the back to the pergola: the hall's round foot, then the arcade's long curve.
+func _outside(n_hall: int, n_arc: int) -> PackedVector2Array:
+	var line := arc_points(ROT, HALL, 140, 288, n_hall)
+	line.append_array(arc_points(POOL, OUT, 248.5, ENDS, n_arc))
+	return line
+
+
 func _ground_floor() -> void:
 	var n := 12 if fine else 6
-	var line := PackedVector2Array([Vector2(-7.7, -7.7), Vector2(7.7, -7.7), Vector2(7.7, 1.2), Vector2(7.2, 1.2)])
+	var line := _outside(10 if fine else 6, 6 if fine else 4)
+	var back := line.size() - 1
+	line.append_array([Vector2(7.75, -4.0), Vector2(7.75, 0.2), Vector2(7.6, 0.85), Vector2(7.2, 1.2)])
 	line.append_array(arc_points(TERR, 6.0, 0, 90, n).slice(1))
-	line.append_array([Vector2(-0.9, 7.2), Vector2(-0.9, 5.9), Vector2(-4.3, 5.9), Vector2(-4.3, 6.3), Vector2(-7.7, 6.3)])
+	line.append_array([Vector2(-0.9, 7.2), Vector2(-0.9, 5.9), Vector2(-4.3, 5.9), Vector2(-4.3, 6.3), Vector2(-7.4, 6.3), Vector2(-7.4, 1.9), Vector2(-6.6, 1.9)])
 	prism("", "paving", "", line, DEEP, F1, Color(1.0, 0.95, 0.9), IVORY)
-	# Outer walls: marble with a base and a ledge
 	for i in line.size():
+		if i < back:     # the back has walls of its own
+			continue
 		var p := line[i]
 		var q := line[(i + 1) % line.size()]
 		var f := frame(p, q, (p + q) / 2.0 - (q - p).orthogonal())
@@ -47,6 +60,90 @@ func _ground_floor() -> void:
 		if fine:
 			poly("", "plain", [P(f, 0, F1 - 0.22, 0.1), P(f, f.len, F1 - 0.22, 0.1), P(f, f.len, F1 + 0.02, 0.1), P(f, 0, F1 + 0.02, 0.1)], f.n, IVORY_L)
 			poly("", "plain", [P(f, 0, F1 + 0.02, 0.1), P(f, f.len, F1 + 0.02, 0.1), P(f, f.len, F1 + 0.02, -0.2), P(f, 0, F1 + 0.02, -0.2)], Vector3.UP, IVORY_L)
+	_back()
+
+
+## Curved wall at the back: a sloping foot, marble, a gold frieze under the floor above, pilasters between the pieces.
+func _curved_back(c: Vector2, r_: float, a0: float, a1: float, n: int, high: float, every := 1) -> void:
+	curve(c, r_ + 0.3, DEEP, 0.7, a0, a1, n, IVORY.darkened(0.12), Rect2(), 1, false, r_ + 0.16)
+	flat_ring(c, r_, r_ + 0.16, 0.7, a0, a1, n, IVORY_L)
+	curve(c, r_, 0.7, F2 - 0.5, a0, a1, n, Color.WHITE, MARBLE, 3)
+	curve(c, r_ + 0.05, F2 - 0.5, F2, a0, a1, n, Color.WHITE, FRIEZE, 4)
+	curve(c, r_ + 0.05, F2, F2 + 0.16, a0, a1, n, IVORY_L, Rect2(), 1, false, r_ + 0.18)
+	flat_ring(c, r_ - 0.4, r_ + 0.18, F2 + 0.16, a0, a1, n, IVORY_L)
+	for i in n + 1:
+		if i % (every if fine else 2) != 0:
+			continue
+		var a := lerpf(a0, a1, float(i) / n)
+		var out := polar(Vector2.ZERO, 1.0, a)
+		var side := Vector3(-out.z, 0, out.x) * 0.16
+		var foot := polar(c, r_ + 0.13, a, 0.7)
+		var top := foot + Vector3(0, high - 0.7, 0)
+		poly("", "plain", [foot - side, foot + side, top + side, top - side], out, ROSE.lerp(IVORY_L, 0.4))
+		for s: float in [-1.0, 1.0]:
+			poly("", "plain", [foot + side * s, foot + side * s - out * 0.2, top + side * s - out * 0.2, top + side * s], side * s, ROSE.lerp(IVORY, 0.4))
+		if fine:
+			pole(top - Vector3(0, 0.38, 0) - out * 0.06, top - out * 0.06, 0.2, 0.33, 4, GOLD)
+
+
+func _on_curve(cell: Rect2, c: Vector2, r_: float, a: float, half: float, y0: float, y1: float, both := false) -> void:
+	var out := polar(Vector2.ZERO, 1.0, a)
+	var t := Vector3(-out.z, 0, out.x) * -half     # to the right as seen from outside
+	var m := polar(c, r_, a)
+	b(cell, [m - t + Vector3(0, y0, 0), m + t + Vector3(0, y0, 0), m + t + Vector3(0, y1, 0), m - t + Vector3(0, y1, 0)], out, both)
+
+
+func _bush(at: Vector3, r_: float, flowers := false) -> void:
+	pole(at - Vector3(0, 0.4, 0), at + Vector3(0, r_ * 0.7, 0), r_ * 0.8, r_, 6 if fine else 4, Color("55823f"))
+	pole(at + Vector3(0, r_ * 0.7, 0), at + Vector3(0, r_ * 1.3, 0), r_, r_ * 0.35, 6 if fine else 4, Color("6d9a4c") if not flowers else Color("c0708c"), true)
+
+
+func _back() -> void:
+	var nh := 10 if fine else 6
+	var na := 6 if fine else 4
+	_curved_back(ROT, HALL, 140, 288, nh, F2 - 0.02, 2)
+	_curved_back(POOL, OUT, 248.5, ENDS, na, 7.45)
+	# The arcade's back rises to the roof, with a mosaic band under the windows
+	curve(POOL, OUT, F2 + 0.16, 7.45, 248.5, ENDS, na, Color.WHITE, MARBLE, 3)
+	curve(POOL, OUT + 0.04, F2 + 0.3, F2 + 0.85, 248.5, ENDS, na, Color.WHITE, MOSAIC, 3)
+	for i in na:
+		var a := lerpf(248.5, ENDS, (i + 0.5) / na)
+		_on_curve(LATTICE_WINDOW, POOL, OUT + 0.0, a, 0.5, F2 + 1.0, F2 + 2.75)
+		if fine and i == 3:     # garden door on round steps
+			_on_curve(FINE_DOOR, POOL, OUT + 0.02, a, 0.68, 0.75, 3.1)
+			var m := polar(POOL, OUT, a)
+			for k in 2:
+				var c := Vector2(m.x, m.z)
+				var rr := 0.8 - 0.28 * k
+				curve(c, rr, DEEP, 0.4 + 0.35 * k, a - 90, a + 90, 5, IVORY.darkened(0.08))
+				flat_ring(c, 0.01, rr, 0.4 + 0.35 * k, a - 90, a + 90, 5, IVORY_L)
+		else:
+			_on_curve(LATTICE_WINDOW, POOL, OUT - 0.02, a, 0.45, 1.2, 2.9)
+	for i in nh:
+		var a := lerpf(140, 288, (i + 0.5) / nh)
+		if absf(a - 225.0) > 12.0:
+			_on_curve(LATTICE_WINDOW, ROT, HALL + 0.02, a, 0.36, 1.35, 2.85)
+	# Wall fountain under the dome: a shell of water at the back corner
+	var wa := 225.0
+	var basin := polar(ROT, HALL + 0.55, wa)
+	var c := Vector2(basin.x, basin.z)
+	var m := 9 if fine else 6
+	curve(c, 0.95, DEEP, 0.65, 0, 360, m, IVORY)
+	flat_ring(c, 0.72, 0.95, 0.65, 0, 360, m, IVORY_L)
+	flat_ring(c, 0, 0.74, 0.52, 0, 360, m, WATER, "water")
+	if not fine:
+		return
+	var out := polar(Vector2.ZERO, 1.0, wa)
+	var spout := polar(ROT, HALL, wa, 2.3)
+	pole(spout, spout + out * 0.3 - Vector3(0, 0.06, 0), 0.32, 0.2, 6, GOLD, true)
+	falls([spout + out * 0.3, spout + out * 0.48 - Vector3(0, 0.3, 0), spout + out * 0.55 - Vector3(0, 1.76, 0)], Vector3(-out.z, 0, out.x) * 0.17, out)
+	# Flowers over the ledge, and green at the foot of the walls
+	for f: Array in [[ROT, HALL + 0.2, 186.0], [ROT, HALL + 0.2, 262.0], [POOL, OUT + 0.2, 263.5]]:
+		_on_curve(FLOWERS, f[0], f[1], f[2], 0.85, F2 - 1.15, F2 + 0.3)
+	for f: Array in [[Vector3(-2.6, 0, -7.1), 0.5, true], [Vector3(1.0, 0, -7.45), 0.36, true], [Vector3(-7.4, 0, -3.9), 0.4, true], [Vector3(6.2, 0, -6.6), 0.5, false], [Vector3(7.1, 0, -6.0), 0.42, true]]:
+		_bush(f[0], f[1], f[2])
+
+
 	# Entrance steps
 	for i in (4 if fine else 2):
 		var k := 4.0 if fine else 2.0
@@ -64,38 +161,34 @@ func _ground_floor() -> void:
 
 func _upper_floor() -> void:
 	var n := 14 if fine else 7
-	var edge := arc_points(POOL, EDGE, 188, 318, n)
+	var edge := arc_points(POOL, EDGE, 188, ENDS, n)
 	var line := edge.duplicate()
-	line.append_array([Vector2(5.0, -3.5), Vector2(7.7, -3.5), Vector2(7.7, -7.7), Vector2(-7.7, -7.7), Vector2(-7.7, 1.9), Vector2(-4.9, 1.9)])
+	var outside := _outside(10 if fine else 6, 6 if fine else 4)
+	outside.reverse()
+	line.append_array(outside)
+	line.append_array([Vector2(-6.6, 1.9), Vector2(-4.9, 1.9)])
 	prism("", "paving", "", line, F1, F2, Color(1.0, 0.95, 0.9), IVORY)
-	for i in line.size():
+	for i in n + 1:     # walls over the pools, and the short one towards the pergola
 		var p := line[i]
-		var q := line[(i + 1) % line.size()]
+		var q := line[i + 1]
 		var f := frame(p, q, (p + q) / 2.0 + (q - p).orthogonal())
 		var share := clampf(f.len / 5.0, 0.15, 1.0)
 		var from := fmod(i * share, maxf(0.001, 1.0 - share)) if share < 1.0 else 0.0
 		b(part_of(MARBLE, from, from + share), [P(f, 0, F1, 0), P(f, f.len, F1, 0), P(f, f.len, F2, 0), P(f, 0, F2, 0)], f.n, false, true)
-		if i < n:     # ledge over the pools
-			poly("", "plain", [P(f, 0, F2 - 0.18, 0.12), P(f, f.len, F2 - 0.18, 0.12), P(f, f.len, F2 + 0.16, 0.12), P(f, 0, F2 + 0.16, 0.12)], f.n, IVORY_L)
-			poly("", "plain", [P(f, 0, F2 + 0.16, 0.12), P(f, f.len, F2 + 0.16, 0.12), P(f, f.len, F2 + 0.16, -0.25), P(f, 0, F2 + 0.16, -0.25)], Vector3.UP, IVORY_L)
-			if fine:
-				poly("", "plain", [P(f, 0, F2, -0.25), P(f, f.len, F2, -0.25), P(f, f.len, F2 + 0.16, -0.25), P(f, 0, F2 + 0.16, -0.25)], -f.n, IVORY)
-	# Railing and green along the back
-	var back := [Vector3(7.5, F2, -3.7), Vector3(7.5, F2, -7.5), Vector3(-7.5, F2, -7.5), Vector3(-7.5, F2, 1.1)]
-	for i in 3:
-		var p: Vector3 = back[i]
-		var q: Vector3 = back[i + 1]
-		rail_between(p, q)
-		for u: float in ([0.0, 0.33, 0.66] if fine and i > 0 else [0.0]):
-			pedestal(p.lerp(q, u), 1.05, 0.24)
-	pedestal(back[3], 1.05, 0.24)
-	for p: Vector3 in ([Vector3(6.6, F2 - 0.15, -6.4), Vector3(-6.7, F2 - 0.15, -6.6), Vector3(-6.8, F2 - 0.15, 0.2)] if fine else [Vector3(6.6, F2 - 0.15, -6.4), Vector3(-6.7, F2 - 0.15, -6.6)]):
-		cypress(p, 2.6)
+		poly("", "plain", [P(f, 0, F2 - 0.18, 0.12), P(f, f.len, F2 - 0.18, 0.12), P(f, f.len, F2 + 0.16, 0.12), P(f, 0, F2 + 0.16, 0.12)], f.n, IVORY_L)
+		poly("", "plain", [P(f, 0, F2 + 0.16, 0.12), P(f, f.len, F2 + 0.16, 0.12), P(f, f.len, F2 + 0.16, -0.25), P(f, 0, F2 + 0.16, -0.25)], Vector3.UP, IVORY_L)
+		if fine:
+			poly("", "plain", [P(f, 0, F2, -0.25), P(f, f.len, F2, -0.25), P(f, f.len, F2 + 0.16, -0.25), P(f, 0, F2 + 0.16, -0.25)], -f.n, IVORY)
+	# The narrow side between the pavilion and the hall
+	var g := frame(_outside(4, 3)[0], Vector2(-6.6, 1.9), Vector2(-4, 0))
+	b(part_of(MARBLE, 0, 0.7), [P(g, 0, DEEP, 0), P(g, g.len, DEEP, 0), P(g, g.len, F2, 0), P(g, 0, F2, 0)], g.n, false, true)
+	b(part_of(FRIEZE, 0, 0.5), [P(g, 0, F2 - 0.5, 0.06), P(g, g.len, F2 - 0.5, 0.06), P(g, g.len, F2, 0.06), P(g, 0, F2, 0.06)], g.n, false, true)
+	on_bath(LATTICE_WINDOW, g, 0.75, 1.55, 1.25, 2.85, 0.05)
+	rail_between(P(g, 0, F2, -0.1), P(g, g.len, F2, -0.1))
+	var h := frame(outside[outside.size() - 11 if fine else outside.size() - 7], outside[outside.size() - 12 if fine else outside.size() - 8], Vector2(-2, -4))     # where hall and arcade meet
+	b(part_of(MARBLE, 0, 0.25), [P(h, 0, DEEP, 0), P(h, h.len, DEEP, 0), P(h, h.len, F2, 0), P(h, 0, F2, 0)], h.n, false, true)
 	if not fine:
 		return
-	for p: Vector3 in [Vector3(7.0, F2, -4.4), Vector3(-5.6, F2, -6.9)]:
-		pole(p, p + Vector3(0, 0.55, 0), 0.42, 0.5, 6, Color("5f8a45"))
-		pole(p + Vector3(0, 0.55, 0), p + Vector3(0, 0.95, 0), 0.5, 0.15, 6, Color("d8709a").lerp(Color("5f8a45"), 0.45), true)
 	for a in [302.0, 262.0]:     # flowers over the ledge
 		var p := polar(POOL, EDGE - 0.2, a, F2 + 0.3)
 		var t := Vector3(-sin(deg_to_rad(a)), 0, cos(deg_to_rad(a)))
@@ -118,7 +211,7 @@ func _pool(c: Vector2, r: float, foot: float, top: float, a0: float, a1: float, 
 
 
 func _pools() -> void:
-	var n := 20 if fine else 10
+	var n := 18 if fine else 10
 	flat_ring(POOL, 3.9, 4.3, F1 + 0.02, 0, 360, n, Color("6fa9a6"))
 	_pool(POOL, 3.5, F1, F1 + 0.42, 0, 360, n)
 	var mid := Vector2(0.9, 0.1)
@@ -180,7 +273,7 @@ func _stairs() -> void:
 		var back := polar(Vector2.ZERO, 1.0, a0 - 90.0)
 		poly("", "plain", [polar(POOL, EDGE, a0, y - h), polar(POOL, 6.3, a0, y - h), polar(POOL, 6.3, a0, y), polar(POOL, EDGE, a0, y)], back, IVORY.darkened(0.12))
 	# Side walls with balustrades
-	var m := 5 if fine else 3
+	var m := 4 if fine else 3
 	for side: float in [EDGE, 6.3]:
 		for i in m:
 			var a0 := lerpf(133, 187, float(i) / m)
@@ -190,7 +283,7 @@ func _stairs() -> void:
 			var p := polar(POOL, side, a0, y0 + 0.28)
 			var q := polar(POOL, side, a1, y1 + 0.28)
 			var out := polar(Vector2.ZERO, 1.0, (a0 + a1) / 2.0) * (1.0 if side > 5.0 else -1.0)
-			b(part_of(MARBLE, 0.2 * i, 0.2 * i + 0.2), [Vector3(p.x, F1 - 0.1, p.z), Vector3(q.x, F1 - 0.1, q.z), q, p], out, false, true)
+			b(part_of(MARBLE, 0.25 * i, 0.25 * i + 0.25), [Vector3(p.x, F1 - 0.1, p.z), Vector3(q.x, F1 - 0.1, q.z), q, p], out, false, true)
 			poly("", "plain", [Vector3(p.x, y0 - 0.1, p.z), Vector3(q.x, y1 - 0.1, q.z), q, p], -out, IVORY)
 			rail_between(p, q, 0.75)
 		for a: float in [133.0, 187.0]:
@@ -203,7 +296,7 @@ func _stairs() -> void:
 
 func _domed_hall() -> void:
 	var c := ROT
-	var n := 16 if fine else 8
+	var n := 20 if fine else 10
 	curve(c, 3.25, F2, F2 + 0.3, 0, 360, n, IVORY)
 	flat_ring(c, 0, 3.25, F2 + 0.3, 0, 360, n, Color(1.0, 0.96, 0.92), "paving")
 	# Round bath in the middle
@@ -222,7 +315,7 @@ func _domed_hall() -> void:
 	curve(c, 3.4, y + 1.0, y + 1.2, 0, 360, n, IVORY_L)
 	flat_ring(c, 2.9, 3.4, y + 1.2, 0, 360, n, IVORY_L)
 	# Dome: scales between gold ribs
-	var rows := 5 if fine else 3
+	var rows := 4 if fine else 3
 	var base := y + 1.2
 	for j in rows:
 		var t0 := PI / 2.0 * j / rows * 0.94
@@ -266,7 +359,6 @@ func _arcade() -> void:
 	curve(c, r_in - 0.35, F2, y, a0 - 4, a1, n, Color.WHITE, MOSAIC, 2, true)
 	flat_ring(c, r_in - 0.35, r_out, y, a0 - 4, a1, n, Color(1.0, 0.95, 0.9), "paving")
 	# Back wall
-	curve(c, r_out - 0.05, F2, eave, a0 - 6, a1, bays, Color.WHITE, MARBLE, 3)
 	curve(c, r_out - 0.25, y, eave, a0 - 6, a1, bays, Color(0.94, 0.9, 0.86), MARBLE, 3, true)
 	for i in bays:
 		var p := polar(c, r_in, lerpf(a0, a1, float(i) / bays))
@@ -284,8 +376,6 @@ func _arcade() -> void:
 			on_bath(HEARTH, g, g.len / 2 - 0.85, g.len / 2 + 0.85, y, y + 1.2, 0.12)
 		else:
 			on_bath(LATTICE_WINDOW, g, g.len / 2 - 0.42, g.len / 2 + 0.42, y + 0.9, y + 2.3, 0.04)
-		var h := frame(Vector2(pb.x, pb.z), Vector2(qb.x, qb.z), c)
-		on_bath(LATTICE_WINDOW, h, h.len / 2 - 0.42, h.len / 2 + 0.42, y + 0.9, y + 2.3, 0.3)
 		if fine:     # curtains, by turns red and teal
 			var left := i % 2 == 0
 			var u0: float = 0.2 if left else f.len - 0.2
@@ -300,7 +390,7 @@ func _arcade() -> void:
 		var v := lerpf(a0 - 7, a1 + 1.5, float(i + 1) / n)
 		var out := polar(Vector2.ZERO, 1.0, (u + v) / 2.0)
 		_teal(polar(c, r_in - 0.4, u, eave - 0.05), polar(c, r_in - 0.4, v, eave - 0.05), polar(c, r_mid, v, ridge), polar(c, r_mid, u, ridge), -out + Vector3.UP)
-		_teal(polar(c, r_out + 0.12, u, eave - 0.05), polar(c, r_out + 0.12, v, eave - 0.05), polar(c, r_mid, v, ridge), polar(c, r_mid, u, ridge), out + Vector3.UP)
+		_teal(polar(c, r_out + 0.4, u, eave - 0.05), polar(c, r_out + 0.4, v, eave - 0.05), polar(c, r_mid, v, ridge), polar(c, r_mid, u, ridge), out + Vector3.UP)
 		pole(polar(c, r_mid, u, ridge + 0.05), polar(c, r_mid, v, ridge + 0.05), 0.15, 0.15, 4 if fine else 3, GOLD)
 		if fine:
 			poly("", "plain", [polar(c, r_in - 0.4, u, eave - 0.2), polar(c, r_in - 0.4, v, eave - 0.2), polar(c, r_in - 0.4, v, eave - 0.02), polar(c, r_in - 0.4, u, eave - 0.02)], -out, GOLD_D)
@@ -316,9 +406,10 @@ func _arcade() -> void:
 	marble_column(polar(c, r_out - 0.25, a1, y), spring - y, 0.2)
 	# Chimney of the furnace
 	var ch := polar(c, r_out - 0.55, 279)
-	for f in room(ch.x - 0.55, ch.x + 0.55, ch.z - 0.55, ch.z + 0.55):
-		b(part_of(MARBLE, 0, 0.3), [P(f, 0, 7.6, 0), P(f, 1.1, 7.6, 0), P(f, 1.1, 10.8, 0), P(f, 0, 10.8, 0)], f.n, false, true, Color(0.95, 0.88, 0.84))
-	block("plain", ch.x - 0.7, ch.x + 0.7, 10.6, 11.0, ch.z - 0.7, ch.z + 0.7, IVORY_L, DARK)
+	var cc := Vector2(ch.x, ch.z)
+	curve(cc, 0.6, 7.6, 10.5, 0, 360, 8 if fine else 5, Color(0.96, 0.88, 0.83), MARBLE, 8, false, 0.5)
+	curve(cc, 0.54, 10.5, 10.95, 0, 360, 8 if fine else 5, GOLD, Rect2(), 1, false, 0.74)
+	flat_ring(cc, 0, 0.74, 10.95, 0, 360, 8 if fine else 5, DARK)
 	if not fine:
 		return
 	pole(polar(c, 5.6, 283, F2), polar(c, 5.6, 283, F2 + 0.45), 0.1, 0.12, 4, GOLD_D)     # brazier
@@ -380,6 +471,12 @@ func _pavilion() -> void:
 		if i != 0:
 			for u: float in ([f.len * 0.3, f.len * 0.7] if f.len > 3 else [f.len * 0.5]):
 				on_bath(LATTICE_WINDOW, f, u - 0.42, u + 0.42, 4.7, 6.2, 0.05)
+				if i == 3:
+					on_bath(LATTICE_WINDOW, f, u - 0.42, u + 0.42, 1.2, 2.8, 0.05)
+		if i == 3:     # the side that faces outwards
+			b(MOSAIC, [P(f, 0.1, 3.15, 0.05), P(f, f.len - 0.1, 3.15, 0.05), P(f, f.len - 0.1, 3.7, 0.05), P(f, 0.1, 3.7, 0.05)], f.n, false, true)
+			for u: float in [0.12, f.len / 2.0, f.len - 0.12]:
+				poly("", "plain", [P(f, u - 0.17, DEEP, 0.08), P(f, u + 0.17, DEEP, 0.08), P(f, u + 0.17, eave - 0.5, 0.08), P(f, u - 0.17, eave - 0.5, 0.08)], f.n, ROSE.lerp(IVORY_L, 0.4))
 	for x: float in [x0, x1]:
 		for z: float in ([z0, z1] if fine else [z1]):
 			block("plain", x - 0.2, x + 0.2, F2, eave - 0.95, z - 0.2, z + 0.2, ROSE, ROSE)
@@ -419,7 +516,7 @@ func _pavilion() -> void:
 func _pergola() -> void:
 	var x0 := 5.35
 	var x1 := 7.45
-	var z0 := -3.1
+	var z0 := -2.05
 	var z1 := 0.75
 	var h := 3.0
 	for x: float in [x0, x1]:
@@ -440,12 +537,12 @@ func _pergola() -> void:
 	b(FLOWERS, [Vector3(7.75, y - 1.35, 1.0), Vector3(7.75, y - 1.35, -0.9), Vector3(7.75, y + 0.1, -0.9), Vector3(7.75, y + 0.1, 1.0)], Vector3.RIGHT, true)
 	b(CURTAIN_RED, [Vector3(x0, F1, z1 - 0.05), Vector3(x0 + 0.75, F1, z1 - 0.05), Vector3(x0 + 0.75, F1 + h - 0.2, z1 - 0.05), Vector3(x0, F1 + h - 0.2, z1 - 0.05)], Vector3(0, 0, 1), true)
 	b(CURTAIN_RED, [Vector3(x0, F1, z0), Vector3(x0, F1, z0 + 0.75), Vector3(x0, F1 + h - 0.2, z0 + 0.75), Vector3(x0, F1 + h - 0.2, z0)], Vector3.LEFT, true)
-	for z: float in [-2.1, -0.6]:     # couches
+	for z: float in [-1.35, -0.1]:     # couches
 		block("plain", 5.95, 7.2, F1 + 0.28, F1 + 0.46, z - 0.33, z + 0.33, LOG_D, Color("ecdcae"))
 		hexa("", "plain", [Vector3(6.85, F1 + 0.46, z - 0.33), Vector3(7.2, F1 + 0.46, z - 0.33), Vector3(7.2, F1 + 0.46, z + 0.33), Vector3(6.85, F1 + 0.46, z + 0.33), Vector3(7.1, F1 + 0.95, z - 0.33), Vector3(7.25, F1 + 0.95, z - 0.33), Vector3(7.25, F1 + 0.95, z + 0.33), Vector3(7.1, F1 + 0.95, z + 0.33)], Color("ecdcae"))
 		pole(Vector3(6.85, F1 + 0.6, z - 0.3), Vector3(6.85, F1 + 0.6, z + 0.3), 0.13, 0.13, 5, Color("3f8f8a"), true)
-	amphora(Vector3(5.0, F1, -2.5), 1.0)
-	amphora(Vector3(4.55, F1, -1.9), 0.8)
+	amphora(Vector3(7.2, F1, -3.3), 1.0)
+	rail_between(Vector3(7.55, F1, -3.9), Vector3(7.55, F1, z0), 0.8)
 
 
 func _front() -> void:
@@ -479,7 +576,6 @@ func _front() -> void:
 	b(FLOWERS, [p + t * 1.0 - Vector3(0, 1.5, 0), p - t * 1.0 - Vector3(0, 1.5, 0), p - t * 1.0, p + t * 1.0], out, true)
 	pole(p - t * 0.8, p + t * 0.8, 0.2, 0.2, 5, Color("5f8a45"))
 	amphora(polar(TERR, 5.2, 83, F1), 0.9)
-	amphora(polar(TERR, 5.25, 75, F1), 0.7)
 	var h0 := polar(POOL, 3.2, 52, F1 + 0.3)     # handrail into the pool
 	var h1 := polar(POOL, 4.2, 52, F1)
 	for k: float in [-0.3, 0.3]:
@@ -515,16 +611,20 @@ func _dragon() -> void:
 func _far() -> void:
 	var stone := Color("ddcab4")
 	var teal := Color("3f9089")
-	var line := PackedVector2Array([Vector2(-7.7, -7.7), Vector2(7.7, -7.7), Vector2(7.7, 1.2)])
+	var line := _outside(4, 3)
+	line.append(Vector2(7.7, 0.6))
 	line.append_array(arc_points(TERR, 6.0, 10, 90, 4))
-	line.append(Vector2(-7.7, 7.2))
+	line.append(Vector2(-7.4, 7.0))
 	prism("", "plain", "plain", line, DEEP, F1, IVORY_L, stone)
-	var up := arc_points(POOL, EDGE, 188, 318, 5)
-	up.append_array([Vector2(7.7, -3.5), Vector2(7.7, -7.7), Vector2(-7.7, -7.7), Vector2(-7.7, 1.9)])
+	var up := arc_points(POOL, EDGE, 188, ENDS, 5)
+	var outside := _outside(4, 3)
+	outside.reverse()
+	up.append_array(outside)
+	up.append(Vector2(-7.4, 1.9))
 	prism("", "plain", "plain", up, F1, F2, IVORY_L, stone)
 	for p: Array in [[POOL, 3.6, F1 + 0.4], [Vector2(0.9, 0.1), 2.2, 3.0], [Vector2(-0.1, -1.5), 1.8, 4.5]]:
-		curve(p[0], p[1] + 0.3, F1, p[2], 0, 360, 8, Color("9dbdb2"))
-		flat_ring(p[0], 0, p[1] + 0.3, p[2], 0, 360, 8, Color("63b0ae"))
+		curve(p[0], p[1] + 0.3, F1, p[2], 0, 360, 7, Color("9dbdb2"))
+		flat_ring(p[0], 0, p[1] + 0.3, p[2], 0, 360, 7, Color("63b0ae"))
 	hexa("", "plain", [Vector3(-4.8, F1, 1.9), Vector3(-3.0, F1, 1.9), Vector3(-1.2, F1, 5.6), Vector3(-3.8, F1, 5.8), Vector3(-4.8, F2, 1.9), Vector3(-3.0, F2, 1.9), Vector3(-1.2, F1 + 0.1, 5.6), Vector3(-3.8, F1 + 0.1, 5.8)], IVORY)
 	for i in 4:
 		pole(polar(ROT, 2.7, 45 + 90 * i, F2), polar(ROT, 2.7, 45 + 90 * i, 7.8), 0.4, 0.4, 3, IVORY)
@@ -546,7 +646,7 @@ func _far() -> void:
 		poly("", "plain", [Vector3(-6.22 + 1.6 * s, 7.3, 6.2), Vector3(-6.22 + 1.6 * s, 7.3, 0.9), Vector3(-6.22, 9.3, 0.9), Vector3(-6.22, 9.3, 6.2)], Vector3(s, 1, 0), teal)
 	for z: float in [6.1, 1.0]:
 		poly("", "plain", [Vector3(-7.7, 7.4, z), Vector3(-4.75, 7.4, z), Vector3(-6.22, 9.2, z)], Vector3(0, 0, z - 3), GOLD.lerp(IVORY, 0.5))
-	block("plain", 5.0, 7.8, 4.5, 4.9, -3.3, 1.0, LOG, LOG.lightened(0.15))
+	block("plain", 5.0, 7.8, 4.5, 4.9, -2.4, 1.0, LOG, LOG.lightened(0.15))
 	for x: float in [5.3, 7.5]:
 		pole(Vector3(x, F1, 0.7), Vector3(x, 4.6, 0.7), 0.25, 0.25, 3, IVORY)
 	block("plain", 2.4, 3.5, 7.6, 11.0, -7.2, -6.1, stone, DARK)

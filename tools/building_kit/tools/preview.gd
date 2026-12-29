@@ -43,6 +43,7 @@ func _initialize() -> void:
 		ground.visible = true
 	vp.size = Vector2i(1000, 1200)
 	await _shot(nm + "_front", [[m.near, 45]], tall, wide)
+	await _shot(nm + "_back", [[m.near, 225]], tall, wide)
 	quit()
 
 func _look(kind: String) -> ShaderMaterial:

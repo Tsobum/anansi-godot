@@ -98,9 +98,9 @@ func pedestal(at: Vector3, h := 1.05, r := 0.24) -> void:
 
 
 func flower_urn(at: Vector3, col: Color) -> void:
-	pole(at, at + Vector3(0, 0.4, 0), 0.12, 0.3, 5, IVORY_L)
-	pole(at + Vector3(0, 0.36, 0), at + Vector3(0, 0.62, 0), 0.38, 0.32, 5, Color("5f8a45"))
-	pole(at + Vector3(0, 0.6, 0), at + Vector3(0, 0.84, 0), 0.33, 0.06, 5, col)
+	pole(at, at + Vector3(0, 0.4, 0), 0.12, 0.3, 4, IVORY_L)
+	pole(at + Vector3(0, 0.36, 0), at + Vector3(0, 0.62, 0), 0.38, 0.32, 4, Color("5f8a45"))
+	pole(at + Vector3(0, 0.6, 0), at + Vector3(0, 0.84, 0), 0.33, 0.06, 4, col)
 
 
 func cypress(at: Vector3, h := 2.7) -> void:
@@ -127,9 +127,9 @@ func falls(points: Array, side: Vector3, out: Vector3) -> void:
 func figure(at: Vector3, turn: float) -> void:
 	var f := Basis(Vector3.UP, deg_to_rad(turn))
 	var c := GREY.lerp(IVORY_L, 0.65)
-	pole(at, at + Vector3(0, 0.85, 0), 0.3, 0.17, 6, c)
-	pole(at + Vector3(0, 0.85, 0), at + Vector3(0, 1.3, 0), 0.16, 0.24, 6, c.lightened(0.08))
-	pole(at + Vector3(0, 1.3, 0), at + Vector3(0, 1.42, 0), 0.22, 0.07, 6, c.lightened(0.1))
+	pole(at, at + Vector3(0, 0.85, 0), 0.3, 0.17, 5, c)
+	pole(at + Vector3(0, 0.85, 0), at + Vector3(0, 1.3, 0), 0.16, 0.24, 5, c.lightened(0.08))
+	pole(at + Vector3(0, 1.3, 0), at + Vector3(0, 1.42, 0), 0.22, 0.07, 5, c.lightened(0.1))
 	pole(at + Vector3(0, 1.4, 0), at + Vector3(0, 1.72, 0), 0.11, 0.12, 5, c.lightened(0.1), true)
 	pole(at + f * Vector3(0.2, 1.25, 0), at + f * Vector3(0.5, 1.85, 0.1), 0.07, 0.05, 3, c)
 	pole(at + f * Vector3(-0.2, 1.25, 0), at + f * Vector3(-0.3, 0.85, 0.15), 0.07, 0.05, 3, c)
@@ -137,6 +137,6 @@ func figure(at: Vector3, turn: float) -> void:
 
 
 func amphora(at: Vector3, h: float) -> void:
-	pole(at, at + Vector3(0, h * 0.6, 0), h * 0.16, h * 0.34, 6, TERRA)
-	pole(at + Vector3(0, h * 0.6, 0), at + Vector3(0, h * 0.85, 0), h * 0.34, h * 0.14, 6, TERRA.lightened(0.08))
-	pole(at + Vector3(0, h * 0.85, 0), at + Vector3(0, h, 0), h * 0.13, h * 0.2, 6, TERRA.darkened(0.12), true)
+	pole(at, at + Vector3(0, h * 0.6, 0), h * 0.16, h * 0.34, 5, TERRA)
+	pole(at + Vector3(0, h * 0.6, 0), at + Vector3(0, h * 0.85, 0), h * 0.34, h * 0.14, 5, TERRA.lightened(0.08))
+	pole(at + Vector3(0, h * 0.85, 0), at + Vector3(0, h, 0), h * 0.13, h * 0.2, 5, TERRA.darkened(0.12), true)
