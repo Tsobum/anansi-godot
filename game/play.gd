@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -73,6 +73,8 @@ func _ready() -> void:
 	else:
 		new_game()
 
+var house_row := Vector2i(-1, -1) ## where the test town shows halls and residences
+
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
 func test_town(baths := 0) -> void:
 	save()
@@ -102,28 +104,35 @@ func test_town(baths := 0) -> void:
 	hud.show_numbers()
 	hud.toast("Test town. Menu: back to your own town.", Look.SPUN)
 
-## Baths and towers in a row on open land, with nothing in front of them.
+## Finished buildings in rows on open land, with nothing in front of them.
 func _show_row() -> void:
+	campaign.cycle = 3 # the fog is as far back as it goes
+	var first := _line_up(Vector2i(13, 7), [["public_bath", 0, 7], ["public_bath", 3, 4], ["tower", 6, 1], ["tower", 8, 4], ["tower", 10, 7]])
+	house_row = _line_up(Vector2i(15, 5), [["public_bath", 0, 1], ["builders_hall", 3, 1], ["builders_hall", 5, 4], ["builders_hall", 7, 7], ["fighter_house", 9, 1], ["fighter_house", 11, 4], ["fighter_house", 13, 7]])
+	if first.x >= 0:
+		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
+		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+
+## Puts buildings ([id, place in the row, level]) on the open land nearest to the middle. Returns its corner, or x = -1 without room.
+func _line_up(size: Vector2i, what: Array) -> Vector2i:
 	var c := campaign
-	c.cycle = 3 # the fog is as far back as it goes
 	var k := c.known_tiles()
-	var row := Rect2i(0, 0, 13, 7)
 	var best := Vector2i(-1, -1)
-	for y in range(SIZE / 2 - k, SIZE / 2 + k - row.size.y):
-		for x in range(SIZE / 2 - k, SIZE / 2 + k - row.size.x):
-			var r := Rect2i(Vector2i(x, y), row.size)
-			var mid := Vector2(r.position) + Vector2(r.size) * 0.5
-			if c.town.can_place(r) and (best.x < 0 or mid.distance_to(Vector2.ONE * SIZE * 0.5) < (Vector2(best) + Vector2(r.size) * 0.5).distance_to(Vector2.ONE * SIZE * 0.5)):
-				best = r.position
+	var near := INF
+	for y in range(SIZE / 2 - k, SIZE / 2 + k - size.y):
+		for x in range(SIZE / 2 - k, SIZE / 2 + k - size.x):
+			var far := (Vector2(x, y) + Vector2(size) * 0.5).distance_to(Vector2.ONE * SIZE * 0.5)
+			if far < near and c.town.can_place(Rect2i(Vector2i(x, y), size)):
+				near = far
+				best = Vector2i(x, y)
 	if best.x < 0:
-		return
-	c.chop(Rect2i(best, row.size))
-	for what: Array in [["public_bath", 0, 7], ["public_bath", 3, 4], ["tower", 6, 1], ["tower", 8, 4], ["tower", 10, 7]]:
-		var b := c._place(what[0], best + Vector2i(what[1], 2))
+		return best
+	c.chop(Rect2i(best, size))
+	for w: Array in what:
+		var b := c._place(w[0], best + Vector2i(w[1], 2))
 		b.built = true
-		b.level = what[2]
-	rig.focus = Vector3(best.x + 5.0, 0.0, best.y + 3.2)
-	rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+		b.level = w[2]
+	return best
 
 ## Farms of every tier where the test town's hills fall most evenly, so that their terraces show.
 func _show_farms() -> void:
@@ -757,6 +766,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "trees":
 			var wild := campaign.field.trees[0]
 			rig.focus = Vector3((wild.x + campaign.field.half) / Raid.TILE, 0.4, (wild.y + campaign.field.half) / Raid.TILE)
+		if args.models == "houses":
+			rig.focus = Vector3(house_row.x + 7.0, 0.0, house_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill

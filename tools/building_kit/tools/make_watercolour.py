@@ -1,7 +1,7 @@
 # Paints the shared sheet in watercolour: assets/buildings/surfaces.png -> surfaces_wet.png, and makes assets/paint/wash.png,
 # the tiling washes that the shaders lay over buildings, land and trees. Run it again after any change to the sheet.
 #   python3 tools/make_watercolour.py        Needs Pillow + numpy.
-import os
+import os, multiprocessing
 import numpy as np
 from PIL import Image
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../assets/'; S = 512
@@ -44,8 +44,13 @@ def paint(layer, seed, leafy):
     out = out * (1 - ink[..., None] * broken) + SEPIA * ink[..., None] * broken
     return Image.fromarray((np.dstack([np.clip(out, 0, 1), alpha]) * 255 + .5).astype('uint8'))
 sheet = Image.open(R + 'buildings/surfaces.png').convert('RGBA'); out = sheet.copy()
-for i in range((sheet.width // S) * (sheet.height // S)):
-    x, y = i % 5 * S, i // 5 * S; l = sheet.crop((x, y, x + S, y + S))
-    if np.array(l)[..., :3].min() < 250: out.paste(paint(l, 7 + i * 3, i in (11, 14, 22)), (x, y))
-    if i == 24: out.paste(Image.blend(paint(l, 7 + i * 3, True), l, .52).crop((0, 352, S, S)), (x, y + 352))     # foliage of the old trees: finer, so half of the drawing stays
+def layer(i):
+    l = sheet.crop((i % 5 * S, i // 5 * S, i % 5 * S + S, i // 5 * S + S))
+    if np.array(l)[..., :3].min() >= 250: return l     # nothing drawn here
+    p = paint(l, 7 + i * 3, i in (11, 14, 22))
+    if i == 24: p.paste(Image.blend(paint(l, 7 + i * 3, True), l, .52).crop((0, 352, S, S)), (0, 352))     # foliage of the old trees: finer, so half of the drawing stays
+    if i == 25: p.paste(Image.blend(paint(l, 7 + i * 3, True), l, .60).crop((352, 416, S, S)), (352, 416))     # roses
+    return p
+with multiprocessing.get_context('fork').Pool() as pool:
+    for i, p in enumerate(pool.map(layer, range((sheet.width // S) * (sheet.height // S)), 1)): out.paste(p, (i % 5 * S, i // 5 * S))
 out.save(R + 'buildings/surfaces_wet.png')

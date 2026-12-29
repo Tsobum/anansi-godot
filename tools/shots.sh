@@ -33,6 +33,10 @@ for n in ${@:-$all}; do
     winter) shot $n 1280x720 "" --models --zoom=16 --season=3 --sky=snow ;;
     rain) shot $n 1280x720 "" --models --zoom=16 --season=1 --sky=rain ;;
     trees) shot $n 1280x720 "" --models=trees --zoom=11 ;;
+    houses) shot $n 1280x720 "" --models=houses --zoom=13 --clock=0.42 ;;
+    houses-back) shot $n 1280x720 "" --models=houses --zoom=13 --turn=180 --clock=0.42 ;;
+    houses-night) shot $n 1280x720 "" --models=houses --zoom=12 --clock=0.0 ;;
+    houses-winter) shot $n 1280x720 "" --models=houses --zoom=13 --season=3 --sky=snow ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;

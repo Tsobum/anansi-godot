@@ -350,7 +350,7 @@ func test_trees() -> void:
 		assert_true(BuildingArt.is_art(BuildingModels.mesh("tree", tier, Vector2i.ONE)), "tree tier %d" % tier)
 
 func test_bath_models() -> void:
-	for tier in [2, 3]:
+	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("public_bath", tier, Vector2i(2, 2))
 		assert_true(BuildingArt.is_art(near), "bath %d" % tier)
 		for d: Array in [[10.0, 5000], [30.0, 1900 if tier == 3 else 2800], [90.0, 300]]:
@@ -359,6 +359,25 @@ func test_bath_models() -> void:
 			var box := m.get_aabb()
 			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "bath %d stays on its plot" % tier)
 	assert_ne(BuildingModels.mesh("public_bath", 2, Vector2i(2, 2)), BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)))
+
+func test_halls_and_residences() -> void:
+	for id: String in ["builders_hall", "fighter_house"]:
+		for tier in [1, 2, 3]:
+			var near := BuildingModels.mesh(id, tier, Vector2i.ONE)
+			assert_true(BuildingArt.is_art(near), "%s %d" % [id, tier])
+			for d: Array in [[10.0, 650], [30.0, 480], [90.0, 120]]:
+				var m := BuildingArt.version(near, d[0])
+				assert_lte(m.get_faces().size() / 3, d[1], "%s %d at distance %d" % [id, tier, d[0]])
+				var box := m.get_aabb()
+				assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "%s %d stays on its plot" % [id, tier])
+	play.test_town()
+	var shown := {}
+	for b: Town.Building in play.campaign.town.living():
+		if b.rect.position.y == play.house_row.y + 2:
+			shown["%s %d" % [b.id, b.tier()]] = true
+	for what: String in ["public_bath 1", "builders_hall 1", "builders_hall 2", "builders_hall 3", "fighter_house 1", "fighter_house 2", "fighter_house 3"]:
+		assert_has(shown, what, "the test town shows it")
+	play.leave_test_town()
 
 func test_watercolour_can_be_turned_off() -> void:
 	var near := BuildingModels.mesh("tower", 1, Vector2i.ONE)
@@ -417,7 +436,7 @@ func test_finished_models_and_the_test_town() -> void:
 	var near := BuildingModels.mesh("public_bath", 3, Vector2i(2, 2))
 	assert_true(BuildingArt.is_art(near))
 	assert_lte(near.get_aabb().size.x, 2.0, "it stays on its plot")
-	assert_false(BuildingArt.is_art(BuildingModels.mesh("public_bath", 1, Vector2i(2, 2))))
+	assert_false(BuildingArt.is_art(BuildingModels.mesh("temple", 1, Vector2i(2, 2))), "no files, so it keeps its simple model")
 	play.view.refresh()
 	for d: Array in [[10.0, near], [40.0, near.get_meta("mid")]]:
 		play.rig.zoom_to(d[0], true)
