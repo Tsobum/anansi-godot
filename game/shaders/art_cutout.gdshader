@@ -40,7 +40,8 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.25, 0.5, f.r - f.b) * 1.1;
 	}
-	if (layer == 28.0 && uv.y > 0.594 && uv.y < 0.79 && ((uv.x > 0.6 && uv.x < 0.652 && uv.y < 0.695) || (uv.x > 0.688 && uv.x < 0.876))) { // coloured glass
+	if ((layer == 33.0 && ((uv.y < 0.234 && uv.x < 0.74 && (uv.x < 0.62 || uv.y < 0.125)) || (uv.x > 0.75 && uv.x < 0.84 && uv.y > 0.5 && uv.y < 0.67)))
+		|| layer == 28.0 && uv.y > 0.594 && uv.y < 0.79 && ((uv.x > 0.6 && uv.x < 0.652 && uv.y < 0.695) || (uv.x > 0.688 && uv.x < 0.876))) { // coloured glass
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.55, 0.78, max(f.r, max(f.g, f.b))) * 0.95;
 	}

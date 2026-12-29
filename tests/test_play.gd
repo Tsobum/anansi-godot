@@ -405,6 +405,19 @@ func test_enchanted_woods() -> void:
 	assert_gte(play.wood_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_temples() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("temple", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "temple %d" % tier)
+		for d: Array in [[10.0, [1000, 2400, 3600]], [30.0, [450, 1000, 1700]], [90.0, [200, 480, 540]]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1][tier - 1], "temple %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "temple %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.temple_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_markets() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("marketplace", tier, Vector2i(2, 2))
@@ -537,7 +550,7 @@ func test_finished_models_and_the_test_town() -> void:
 	var near := BuildingModels.mesh("public_bath", 3, Vector2i(2, 2))
 	assert_true(BuildingArt.is_art(near))
 	assert_lte(near.get_aabb().size.x, 2.0, "it stays on its plot")
-	assert_false(BuildingArt.is_art(BuildingModels.mesh("temple", 1, Vector2i(2, 2))), "no files, so it keeps its simple model")
+	assert_false(BuildingArt.is_art(BuildingModels.mesh("cleric_house", 1, Vector2i(1, 1))), "no files, so it keeps its simple model")
 	play.view.refresh()
 	for d: Array in [[10.0, near], [40.0, near.get_meta("mid")]]:
 		play.rig.zoom_to(d[0], true)
