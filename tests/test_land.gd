@@ -1,10 +1,10 @@
 extends GutTest
 ## The painted land never gets in the way of the rules: no water, cliff or peak where one can build.
 
-func test_forty_lands_leave_room_for_the_town() -> void:
+func test_many_lands_leave_room_for_the_town() -> void:
 	var worst := {"slope": 0.0, "home": 0.0, "high": 0.0, "shore": INF, "camp": INF, "peak": INF}
 	var data := MasterData.new()
-	for s in 40:
+	for s in 120:
 		var c := Campaign.new_game(data, 100 + s * 17, 80)
 		var dirs: Array[Vector2] = []
 		for l: String in c.lanes:

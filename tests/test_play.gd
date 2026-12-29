@@ -339,7 +339,7 @@ func test_buildings_stand_on_the_hills() -> void:
 	var home := Campaign.HOME
 	for y in range(40 - home, 40 + home + 1, 4): # soft slopes only in the town of cycle 1
 		for x in range(40 - home, 40 + home - 1, 4):
-			assert_lt(absf(play.view.ground(Vector2(x, y)) - play.view.ground(Vector2(x + 2, y))), 0.5)
+			assert_lt(absf(play.view.ground(Vector2(x, y)) - play.view.ground(Vector2(x + 2, y))), 0.70) # two tiles at 0.35, the limit test_land.gd keeps on 120 lands
 
 func test_finished_models_and_the_test_town() -> void:
 	var c: Campaign = play.campaign

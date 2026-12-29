@@ -105,7 +105,7 @@ func _shape(p: Vector2) -> float:
 	var d := p - Vector2(_c, _c)
 	var box := maxf(absf(d.x), absf(d.y))
 	var far := d.length()
-	var h := 0.62 + 1.05 * _roll.get_noise_2d(p.x, p.y)
+	var h := 0.62 + 0.95 * _roll.get_noise_2d(p.x, p.y)
 	h = clampf(h, 0.06, 1.45) * smoothstep(2.5, 8.0, far) + 0.12 * (1.0 - smoothstep(2.5, 8.0, far)) # level around the Monolith
 	var wild := smoothstep(TOWN, TOWN + 11.0, box)
 	h += maxf(0.0, _hill.get_noise_2d(p.x, p.y) + 0.30) * 2.4 * wild
