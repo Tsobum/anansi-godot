@@ -43,6 +43,7 @@ var brightness := 1.0: ## of the whole picture
 		if view != null:
 			view.set_brightness(brightness)
 var _clash := 0.0
+var _losses := {} ## name -> how many buildings fell in this raid
 var save_path := "user://town.json"
 var _saved_tick := -1
 var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
@@ -369,7 +370,7 @@ func _town_events() -> void:
 				hud.toast("Now a %s." % hud.pages.name_of(e.building), Look.GOOD)
 				sfx.play("ready")
 			"collapsed":
-				hud.toast("A %s has collapsed." % campaign.data.row("Buildings", e.building.id).name_l1, Look.BAD)
+				_lost(e.building, "The shock waves at the Monolith brought it down.")
 			"famine":
 				hud.toast("Famine! Build farms, or your people will starve.", Look.BAD)
 			"starved":
@@ -382,11 +383,14 @@ func _town_events() -> void:
 				hud.toast("Satos Blessings: your heroes are stronger for one minute!", Look.SPUN)
 			"raid":
 				hud.toast("Raid from the %s!" % e.lane, Look.BAD)
+				_losses.clear()
+				view.ruins.clear()
 				sfx.play("alarm")
 				view.mark_danger(e.lane)
 				boss_name = "The boss"
 			"raid_won":
 				hud.toast("Raid beaten: +%s gold.%s" % [Look.num(e.gold), _loot(e.loot)], Look.GOOD)
+				_count_losses()
 				sfx.play("chime")
 				view.mark_danger("")
 			"sanctuary":
@@ -423,6 +427,23 @@ func _town_events() -> void:
 	if redraw:
 		hud.rebuild()
 		hud.update_badges()
+
+## A building is gone: never without a word, its name, the reason and rubble where it stood.
+func _lost(b: Town.Building, why: String) -> void:
+	var name_ := hud.pages.name_of(b)
+	_losses[name_] = _losses.get(name_, 0) + 1
+	view.ruins.append(b.rect)
+	hud.banner("%s destroyed" % name_, why)
+	sfx.play("breach", 1.0)
+
+func _count_losses() -> void:
+	if _losses.is_empty():
+		return
+	var list: Array[String] = []
+	for name_: String in _losses:
+		list.append("%d x %s" % [_losses[name_], name_])
+	hud.banner("Lost in this raid", ", ".join(list) + ". Rubble marks the places.", 20.0)
+	_losses.clear()
 
 func _ask_path() -> void:
 	_ask_class("Choose your path", "This choice stays for the whole game. A free hero of this class joins you.", ["paladin", "red_wizard", "astrologer"], func(id: String) -> void: campaign.choose_subclass(id))
@@ -483,7 +504,7 @@ func _field_events() -> void:
 				hud.toast("%s has come!" % e.name, Look.BAD)
 				sfx.play("roar")
 			"razed":
-				hud.toast("%s destroyed: there was no open road, so they broke through." % hud.pages.name_of(e.building), Look.BAD)
+				_lost(e.building, "There was no open road, so the raiders broke through it.")
 				sfx.play("breach")
 			"hero_down":
 				hud.toast("%s has fallen." % e.hero.name, Look.BAD)

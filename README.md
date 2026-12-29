@@ -54,3 +54,4 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - Tilt: slide two fingers up or down, or drag with the right mouse button.
 - Brightness: one setting for the whole picture (`WorldView.set_brightness`, menu 70 to 120%); never tuned per building or model.
 - Walls: buildings are never destroyed while a road is open (`Raid.spare`, `tests/test_walls.gd`); a raider thrown onto a building walks to the nearest free tile. The comparison tests with the HTML game run without this rule.
+- A building that falls is named in a message with the reason, leaves rubble until the next raid, and is counted when the raid is won.

@@ -388,6 +388,7 @@ func test_music_follows_the_raid_and_sounds_are_made() -> void:
 	play.sfx.play("hit")
 	DirAccess.remove_absolute("user://test_settings.json")
 
+<<<<<<< HEAD
 func test_two_fingers_sliding_together_tilt_the_view() -> void:
 	var rig: CameraRig = play.rig
 	_touch(0, Vector2(200, 300), true)
@@ -406,3 +407,57 @@ func test_two_fingers_sliding_together_tilt_the_view() -> void:
 	rig.tilt = -999.0
 	rig.place()
 	assert_gt(rig.global_position.y, play.view.ground(Vector2(rig.global_position.x, rig.global_position.z)) + 1.0, "never inside a hill")
+=======
+func test_a_lost_building_is_never_silent() -> void:
+	var c: Campaign = play.campaign
+	c.gold = 99999
+	var b := c.build("inn", c.free_tile("inn"))
+	b.built = true
+	play.view.refresh()
+	c.start_raid()
+	c.town.damage(b, 9999.0)
+	c.field.event("razed", 0, 0, {"building": b})
+	play._field_events()
+	play.view.refresh()
+	var said := " ".join(play.hud._toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	assert_string_contains(said, "Guest House destroyed")
+	assert_string_contains(said, "no open road")
+	assert_eq(play.view.ruins, [b.rect] as Array[Rect2i])
+	play._count_losses()
+	said = " ".join(play.hud._toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	assert_string_contains(said, "1 x Guest House")
+
+func test_the_screen_shows_every_building_through_a_boss_raid() -> void:
+	var c: Campaign = play.campaign
+	for y in range(26, 54, 3):
+		for x in range(26, 54, 3):
+			if c.why_not("inn", Vector2i(x, y)) == "":
+				c.chop(Rect2i(x, y, 2, 2))
+				var b := c._place("inn", Vector2i(x, y))
+				b.built = true
+	c.town.changed()
+	c.rank = 8
+	c.field.rank = 8
+	var all := c.town.living().size()
+	assert_gt(all, 50)
+	c.start_raid()
+	c.field.raiders.clear()
+	c.field.call_boss()
+	for i in 60 * 20:
+		c.field.monolith = 1500.0
+		c.field.boss.hp = c.field.boss.max_hp
+		c.frame(0.05)
+		if i % 40 == 0:
+			play._field_events()
+			play.view.refresh()
+	assert_eq(c.town.living().size(), all)
+	var inn := BuildingModels.mesh("inn", 1, Vector2i(2, 2))
+	var drawn := 0
+	for n: Node in play.view._batches:
+		if is_instance_valid(n) and n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh.mesh == inn:
+			drawn += (n as MultiMeshInstance3D).multimesh.instance_count
+	assert_eq(drawn, c.town.living().filter(func(b: Town.Building) -> bool: return b.id == "inn" and b.built and b.tier() == 1).size(), "all of them are on the screen")
+	assert_true(play.view.ruins.is_empty())
+	var copy := SaveGame.unpack(play.data, JSON.parse_string(SaveGame.text(c)))
+	assert_eq(copy.town.living().size(), all, "and come back when the town is loaded")
+>>>>>>> origin/main

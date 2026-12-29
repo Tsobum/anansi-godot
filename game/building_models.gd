@@ -397,6 +397,17 @@ func builders_hall() -> void:
 	block(-0.04, 0.30, 0.008, 0.008, h - 0.34, h, DARK)
 	block(-0.04, 0.30, 0.06, 0.06, h - 0.44, h - 0.33, STONE)
 
+## What is left of a building: burnt ground, broken walls, beams.
+func rubble() -> void:
+	lp.box(Vector3(-w + 0.04, -0.4, -d + 0.04), Vector3(w - 0.04, 0.03, d - 0.04), Color(0.23, 0.20, 0.18))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 77
+	for i in int(9 * w * d * 4.0):
+		var x := dice.randf_range(-w + 0.2, w - 0.2)
+		var z := dice.randf_range(-d + 0.2, d - 0.2)
+		var a := dice.randf_range(0.06, 0.15)
+		block(x, z, a, a * dice.randf_range(0.5, 1.2), 0.0, dice.randf_range(0.08, 0.30), Color(0.52, 0.49, 0.45) if i % 3 != 0 else WOOD)
+
 func public_bath() -> void:
 	plinth(0.12, Color(0.74, 0.72, 0.66))
 	block(0, d * 0.10, w * 0.60, d * 0.50, 0.12, 0.16, Color(0.30, 0.68, 0.78), LowPoly.GLOW)
