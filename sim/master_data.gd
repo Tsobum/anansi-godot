@@ -35,7 +35,7 @@ func _init(html_numbers := true) -> void:
 	raiders = html.raiders
 	quest_loot = html.quest_loot
 	for key: String in html.tuning:
-		if not _tuning.has(key):
+		if html_numbers or not _tuning.has(key):
 			_tuning[key] = html.tuning[key]
 	for tab: String in html.rows:
 		for id: String in html.rows[tab]:

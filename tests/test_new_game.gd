@@ -354,3 +354,16 @@ func test_the_last_boss_keeps_coming_until_the_cycle_is_won() -> void:
 	c.field.raiders.clear()
 	c.field.call_boss()
 	assert_eq(c.field.boss.boss_id, "lich")
+
+func test_balance_pass_changes_cycle_1_only() -> void:
+	var ours := MasterData.new(false)
+	var html := MasterData.new()
+	for slot in 7:
+		var a := BossBook.stats(ours, BossBook.lineup(ours, 1)[slot], 1, slot, 5)
+		var b := BossBook.stats(html, BossBook.lineup(html, 1)[slot], 1, slot, 5)
+		assert_almost_eq(float(a.hp) / b.hp, [4.0, 2.0, 1.6, 2.0, 1.8, 2.0, 2.0][slot], 0.001)
+		assert_eq(a.atk, b.atk)
+		for cycle in [2, 3]:
+			assert_eq(BossBook.stats(ours, BossBook.lineup(ours, cycle)[slot], cycle, slot, 7), BossBook.stats(html, BossBook.lineup(html, cycle)[slot], cycle, slot, 7))
+	assert_eq(ours.row("Classes", "thief").prime_stat, "DEX")
+	assert_eq(html.row("Classes", "thief").prime_stat, "STR")

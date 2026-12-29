@@ -43,6 +43,7 @@ jobs:
         run: |
           mkdir -p build/web build/windows && touch build/.gdignore
           godot --headless --export-release Web
+          mkdir -p build/web/music && cp assets/music/*.mp3 build/web/music/
           godot --headless --export-release Windows
           test -s build/web/index.wasm && test -s build/windows/Anansi.exe
       - uses: actions/upload-artifact@v4

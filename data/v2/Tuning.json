@@ -1069,5 +1069,20 @@
   "group": "Fortune wheel",
   "unit": "seconds",
   "note": "Satos Blessings"
+ },
+ {
+  "key": "BOSS_HP_CYCLE_1",
+  "value": [
+   4,
+   2,
+   1.6,
+   2,
+   1.8,
+   2,
+   2
+  ],
+  "group": "Bosses and cycles",
+  "unit": "x",
+  "note": "Godot only (#298): extra HP of the seven cycle 1 bosses, in order. Later cycles do not grow with it."
  }
 ]

@@ -35,6 +35,9 @@ var _dragged := false
 var _pictures := {}
 var _numbers := 0.0
 var sfx := Sfx.new()
+var music := Music.new()
+var settings_path := "user://settings.json"
+var _clash := 0.0
 var save_path := "user://town.json"
 var _saved_tick := -1
 var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
@@ -46,14 +49,19 @@ func _ready() -> void:
 	rig.farthest = 62.0
 	add_child(rig)
 	add_child(sfx)
+	add_child(music)
+	get_tree().node_added.connect(_hear_button)
 	add_child(hud)
 	hud.setup(self)
 	var args := {}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if not args.has("shot"):
+		load_settings()
 	if args.has("shot"):
 		save_path = ""
+		settings_path = ""
 		_take_shot(args)
 	elif _load():
 		hud.banner("Welcome back", "Your town is as you left it.", 5.0)
@@ -218,6 +226,9 @@ func _process(delta: float) -> void:
 		if campaign.ticks != _saved_tick and not campaign.in_raid():
 			_saved_tick = campaign.ticks
 			save()
+	music.want("" if campaign.over else "raid" if campaign.in_raid() else "peace")
+	if campaign.in_raid() and not paused and not hud.busy():
+		_swords(delta)
 	view.refresh()
 	hud._compass.show_state(rig.yaw, campaign.lanes, campaign.next_lane if campaign.in_raid() or campaign.scouted else "")
 	crowd.yaw = rig.yaw
@@ -233,6 +244,46 @@ func _process(delta: float) -> void:
 	if _numbers <= 0.0:
 		_numbers = 0.25
 		hud.show_numbers()
+
+func _exit_tree() -> void:
+	get_tree().node_added.disconnect(_hear_button)
+
+func _hear_button(n: Node) -> void:
+	if n is Button and not n.has_meta("heard"): # a button may leave the tree and come back
+		n.set_meta("heard", true)
+		(n as Button).pressed.connect(sfx.play.bind("click"))
+
+## How well a spot on the map can be heard: near the middle of the view and close to it is loudest.
+func hears(at: Vector3) -> float:
+	var away := Vector2(at.x - rig.focus.x, at.z - rig.focus.z).length()
+	return clampf(1.0 - away / (rig.distance * 1.1), 0.0, 1.0) * clampf(22.0 / rig.distance, 0.35, 1.0)
+
+## Blades meet wherever a hero stands next to a raider.
+func _swords(delta: float) -> void:
+	_clash -= delta
+	if _clash > 0.0:
+		return
+	_clash = randf_range(0.18, 0.40)
+	for i in 6:
+		var h: Hero = campaign.heroes.pick_random()
+		if h.status == Hero.Status.ACTIVE and campaign.field.raiders.any(func(r: Raider) -> bool: return r.hp > 0.0 and absf(r.x - h.x) + absf(r.y - h.y) < 48.0):
+			sfx.play("hit", hears(view.to_world(h.x, h.y)))
+			return
+
+func load_settings() -> void:
+	if settings_path == "" or not FileAccess.file_exists(settings_path):
+		return
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(settings_path))
+	if d is Dictionary:
+		music.volume = float(d.get("music", music.volume))
+		sfx.volume = float(d.get("sounds", sfx.volume))
+
+func save_settings() -> void:
+	if settings_path == "":
+		return
+	var f := FileAccess.open(settings_path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume}))
 
 func toggle_pause() -> void:
 	paused = not paused
@@ -302,8 +353,10 @@ func _town_events() -> void:
 		match e.what:
 			"built":
 				hud.toast("%s is ready." % hud.pages.name_of(e.building), Look.GOOD)
+				sfx.play("ready")
 			"upgraded":
 				hud.toast("Now a %s." % hud.pages.name_of(e.building), Look.GOOD)
+				sfx.play("ready")
 			"collapsed":
 				hud.toast("A %s has collapsed." % campaign.data.row("Buildings", e.building.id).name_l1, Look.BAD)
 			"famine":
@@ -326,6 +379,7 @@ func _town_events() -> void:
 				sfx.play("chime")
 				view.mark_danger("")
 			"sanctuary":
+				sfx.play("shield")
 				hud.toast("Sanctuary: the raid is over and the timer for the next one has started.", Look.SPUN)
 				view.mark_danger("")
 			"quest":
@@ -334,6 +388,7 @@ func _town_events() -> void:
 					sfx.play("chime")
 				elif e.won:
 					hud.toast("Quest done: %s. +%s gold.%s" % [e.quest.name, Look.num(e.quest.reward_gold), _loot(e.loot)], Look.GOOD)
+					sfx.play("coin")
 				else:
 					hud.toast("Quest failed: %s. The party is back, wounded." % e.quest.name, Look.BAD)
 			"weatherman":
@@ -352,6 +407,7 @@ func _town_events() -> void:
 			"cycle_won":
 				_cycle_won()
 			"game_over":
+				sfx.play("lost")
 				hud.ask("The Monolith has fallen", "You survived %d raids and reached the rank of %s." % [campaign.raids_survived, campaign.title()], [["Start a new game", func() -> void: new_game()]])
 	if redraw:
 		hud.rebuild()
@@ -400,6 +456,8 @@ func _field_events() -> void:
 	var words := 0
 	for e: Dictionary in campaign.field.events:
 		var at := view.to_world(e.x, e.y)
+		if HEARD.has(e.what):
+			sfx.play(HEARD[e.what], hears(at))
 		match e.what:
 			"arrow":
 				crowd.shoot(at + Vector3(0, 0.9, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(1.0, 0.92, 0.7))
@@ -412,8 +470,10 @@ func _field_events() -> void:
 			"boss_arrives":
 				boss_name = e.name
 				hud.toast("%s has come!" % e.name, Look.BAD)
+				sfx.play("roar")
 			"razed":
 				hud.toast("Raiders have broken through!", Look.BAD)
+				sfx.play("breach")
 			"hero_down":
 				hud.toast("%s has fallen." % e.hero.name, Look.BAD)
 			"killed":
@@ -424,6 +484,8 @@ func _field_events() -> void:
 					crowd.say(WORDS[e.what][0], at, WORDS[e.what][1])
 	campaign.field.events.clear()
 
+const HEARD := {"arrow": "arrow", "bolt": "bolt", "tower": "tower", "bomb": "boom", "boulder": "boom", "bombardment": "boom", "shockwave": "boom", "lava": "boom", "killed": "kill", "heal": "heal", "revived": "heal", "cure": "heal",
+	"level_up": "level", "hero_down": "fall", "boss_cast": "cast", "summon": "cast", "cyclone": "cast", "djinn": "cast", "avatar": "shield", "rebirth": "shield", "deathward": "shield", "divine_blessings": "shield", "crit": "hit", "backstab": "hit"}
 const WORDS := {"level_up": ["Level up!", Color("ffe08a")], "heal": ["Healed", Color("9fe08a")], "revived": ["Back up!", Color("9fe08a")], "crit": ["Critical!", Color("ffcf5a")], "dodged": ["Dodged", Color("cfe6ff")],
 	"immune": ["Immune", Color("cfe6ff")], "stunned": ["Stunned", Color("ffb08a")], "paralyzed": ["Paralysed", Color("ffb08a")], "frozen": ["Frozen", Color("a8e4ff")], "charm": ["Charmed", Color("ffa8e0")], "taunt": ["Taunt!", Color("ffcf5a")],
 	"backstab": ["Backstab!", Color("ffcf5a")], "assassinated": ["Assassinated!", Color("ff9a8a")], "breach": ["Breaking through!", Color("ff8f78")], "cure": ["Cured", Color("9fe08a")], "summon": ["More of them!", Color("ff8f78")],
@@ -602,6 +664,7 @@ func confirm_place() -> void:
 		var id := _placing
 		if campaign.build(id, _spot) == null:
 			return
+		sfx.play("build")
 		if campaign.gold >= campaign.cost(id) and Input.is_key_pressed(KEY_SHIFT):
 			_first_spot(id)
 		else:

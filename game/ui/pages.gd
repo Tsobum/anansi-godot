@@ -591,6 +591,21 @@ func won_text(e: Dictionary) -> String:
 
 # ---------- menu ----------
 
+## "Music 70%" with a quieter and a louder button.
+func _loudness(what: String, node: Node) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var v := roundi(node.volume * 10.0)
+	var l := Look.label("%s: %s" % [what, "off" if v == 0 else "%d%%" % (v * 10)], 17, Look.SPUN)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	for step: Array in [["Quieter", -1, v > 0], ["Louder", 1, v < 10]]:
+		row.add_child(Look.button(step[0], func() -> void:
+			node.volume = clampf((v + step[1]) / 10.0, 0.0, 1.0)
+			hud.play.save_settings()
+			hud.rebuild(), false, step[2]))
+	return row
+
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
 	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: two fingers, right mouse button, or Q and E\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
@@ -604,8 +619,8 @@ func _menu(box: VBoxContainer) -> String:
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
-	box.add_child(Look.button("Sound: on" if hud.play.sfx.on else "Sound: off", func() -> void:
-		hud.play.sfx.on = not hud.play.sfx.on
-		hud.rebuild()))
+	box.add_child(_loudness("Music", hud.play.music))
+	box.add_child(_loudness("Sounds", hud.play.sfx))
+	box.add_child(Look.label("Special thanks to David Joiner, aka Talin, for letting us use his music composition for game tracks such as \"Brand New Day\" and \"Battle Theme\".", 15, Look.TEXT, true))
 	box.add_child(Look.label("Test build %s. The town is saved on this device every tick between raids." % ProjectSettings.get_setting("application/config/version"), 14, Look.SOFT, true))
 	return "Menu"

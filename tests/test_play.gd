@@ -7,6 +7,7 @@ func before_each() -> void:
 	DirAccess.remove_absolute("user://test_town.json")
 	play = load("res://game/play.tscn").instantiate()
 	play.save_path = "user://test_town.json"
+	play.settings_path = "user://test_settings.json"
 	add_child_autofree(play)
 	await wait_process_frames(2)
 	_answer_all()
@@ -319,3 +320,26 @@ func test_finished_models_and_the_test_town() -> void:
 	play.leave_test_town()
 	assert_false(play.testing)
 	assert_eq(play.campaign.gold, 4321, "the own town is back")
+
+func test_music_follows_the_raid_and_sounds_are_made() -> void:
+	play._process(0.02)
+	assert_eq(play.music.playing, "peace")
+	play.campaign.start_raid()
+	play._process(0.02)
+	assert_eq(play.music.playing, "raid")
+	for what: String in Sfx.BOOK:
+		var w := Sfx.make(what)
+		assert_eq(w.data.size(), int(Sfx.BOOK[what][2] * Sfx.RATE) * 2, what)
+	for what: String in play.HEARD.values():
+		assert_true(Sfx.BOOK.has(what), what)
+	play.hud.open("menu")
+	assert_string_contains(_texts(), "David Joiner, aka Talin")
+	play.music.volume = 0.3
+	play.sfx.volume = 0.0
+	play.save_settings()
+	play.music.volume = 1.0
+	play.load_settings()
+	assert_almost_eq(play.music.volume, 0.3, 1e-6)
+	assert_eq(play.sfx.volume, 0.0)
+	play.sfx.play("hit")
+	DirAccess.remove_absolute("user://test_settings.json")

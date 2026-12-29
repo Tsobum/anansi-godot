@@ -17,7 +17,7 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `game/ui/` `hud.gd` is the frame (upright phone or wide screen), `pages.gd` the panels, `look.gd` the theme, `wheel_disc.gd` the wheel.
 - The map is 80x80, the strongholds in its corners; 32x32 is known in cycle 1 and the fog moves back 3 tiles a side in cycles 2 and 3 (`Campaign.known_tiles`). Raids come out of the fog.
 - `tests/test_play.gd` plays the screen without a display. `tools/shots.sh <folder> [names]` takes screenshots.
-- Not in yet: music, nights, art by an artist.
+- Not in yet: nights, art by an artist.
 
 ## G2 rules
 - **Done:** heroes, gear numbers, the effect system, whole raids (wave, then boss), all 21 bosses, all classes and fighting buildings; and the game around them: gold and food, building and upgrading, the Tavern, jobs, training, workshops, quests, strongholds, loot, ranks, subclass and path picks, cycles.
@@ -46,3 +46,6 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - Hills: `TownView` makes them (looks only; the rules don't know about height). They stay under the fog plane (`FOG_Y`). A building stands at `TownView.base()` and gets a stone plinth where the land falls away below it. Farms are terraced instead: `BuildingArt.lay()` turns them downhill and gives the height of their four steps, which the `art_*` shaders apply, so one model fits every slope.
 - New models are made in `tools/building_kit` (its README says how). `tools/fit_building.gd` only fits models from the older kit, like the bath.
 - Balance: `tools/balance.gd` plays whole cycle 1 campaigns by itself and compares the classes; any number can be tried from the command line (its header shows how).
+- Sound: `game/music.gd` plays "Brand New Day" in peace and "Battle Theme" in raids; in a browser the page streams `music/*.mp3` (CI copies them), elsewhere they come from `assets/music`. `game/sfx.gd` makes every sound itself from its `BOOK`; `HEARD` in `play.gd` says which event makes which. Loudness is in the menu.
+- Music credit, also in the game's menu: special thanks to David Joiner, aka Talin, for letting us use his music composition for game tracks such as "Brand New Day" and "Battle Theme". The recordings are for this game only and are not covered by any licence of this repository.
+- Balance pass 1: `BOSS_HP_CYCLE_1` and the class columns `prime_stat`, `effects`. `data/html_parity.json` keeps the HTML game's values for the comparison tests.

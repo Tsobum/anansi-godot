@@ -1,19 +1,25 @@
 {
- "_note": "What is still different between the live HTML game and the sheet (Archer main score, minimum scores of subclasses), plus the raid recipe and the quest item prices, which have no tab of their own.",
+ "_note": "What is still different between the live HTML game and the sheet (Archer main score, minimum scores of subclasses, the balance pass of #298), plus the raid recipe and the quest item prices, which have no tab of their own.",
  "rows": {
   "Classes": {
    "archer": {
     "prime_stat": "",
-    "level_stat": "DEX"
+    "level_stat": "DEX",
+    "dps_tier": "A",
+    "effects": ""
    },
    "paladin": {
     "min_stat_floor": "STR>=14,CON>=12"
    },
    "assassin": {
-    "min_stat_floor": "DEX>=15"
+    "min_stat_floor": "DEX>=15",
+    "prime_stat": "STR"
    },
    "pirate": {
-    "min_stat_floor": "DEX>=15"
+    "min_stat_floor": "DEX>=15",
+    "prime_stat": "STR",
+    "attack_range_px": 28,
+    "effects": ""
    },
    "forest_ranger": {
     "min_stat_floor": "DEX>=12"
@@ -31,11 +37,25 @@
     "min_stat_floor": "INT>=15"
    },
    "red_wizard": {
-    "min_stat_floor": "INT>=15"
+    "min_stat_floor": "INT>=15",
+    "effects": ""
+   },
+   "thief": {
+    "prime_stat": "STR"
    }
   }
  },
- "tuning": {},
+ "tuning": {
+  "BOSS_HP_CYCLE_1": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
  "raiders": {
   "raider": {
    "name": "Incursion Raider",

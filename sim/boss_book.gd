@@ -30,7 +30,7 @@ static func stats(data: MasterData, boss: Dictionary, cycle: int, slot: int, ran
 	var armor := 25.0 * rank_mult(rank)
 	if cycle < 2:
 		var own := _first_cycle(data, boss, rank)
-		hp = own.hp
+		hp = own.hp * float((data.tuning("BOSS_HP_CYCLE_1") as Array)[int(boss.slot) - 1]) # cycle 1 only: later cycles grow from the plain numbers
 		atk = own.atk
 	else:
 		# each cycle starts a little above the last one's final boss, then climbs slot by slot

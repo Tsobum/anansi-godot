@@ -87,7 +87,7 @@
   "base_class": "archer",
   "unlock": "rank 0 (30% of Fighter rolls)",
   "role": "DPS",
-  "dps_tier": "A",
+  "dps_tier": "C",
   "base_hp": 100,
   "hp_per_level": 16,
   "base_atk": 15,
@@ -104,7 +104,8 @@
   "trains_at": "barracks",
   "signature_job": "Lookout",
   "notes": "Introduced from start (Rank 1): 30% of Fighters auto-become Archers. Ranged bows instead of sword & shield; can wear all armor types; NO Forge/Smithy benefit.",
-  "gear_class": "fighter"
+  "gear_class": "fighter",
+  "effects": "damage+40%"
  },
  {
   "id": "knight",
@@ -283,7 +284,8 @@
   "signature_job": "Evoker",
   "magic_school": "Elemental",
   "notes": "Rank 5 (Archduke) exclusive subclass (choose 1 of Paladin/Astrologer/Red Wizard per game). Alternates Frozen Orb (AoE + slow, never slows bosses, +15% vs bosses) and Fireball. Evoker job; builds Elemental Nexus (T3 chain lightning tower). Trains in University and Nexus. Free path hero joins at Lv 6.",
-  "gear_class": "mage"
+  "gear_class": "mage",
+  "effects": "damage+25%"
  },
  {
   "id": "psionist",
@@ -322,7 +324,7 @@
   "hp_per_level": 17,
   "base_atk": 19,
   "mitigation": 0.38,
-  "prime_stat": "STR",
+  "prime_stat": "DEX",
   "min_stat_floor": "DEX>=15",
   "attack_range_px": 28,
   "attack_interval_sec": 0.85,
@@ -349,7 +351,7 @@
   "hp_per_level": 17,
   "base_atk": 22,
   "mitigation": 0.3,
-  "prime_stat": "STR",
+  "prime_stat": "DEX",
   "min_stat_floor": "DEX>=16",
   "attack_range_px": 28,
   "attack_interval_sec": 0.8,
@@ -735,9 +737,9 @@
   "hp_per_level": 19,
   "base_atk": 19,
   "mitigation": 0.32,
-  "prime_stat": "STR",
+  "prime_stat": "DEX",
   "min_stat_floor": "DEX>=15,CHA>=13",
-  "attack_range_px": 28,
+  "attack_range_px": 130,
   "attack_interval_sec": 0.95,
   "move_spd": 54,
   "base_crit_pct": 14,
@@ -747,6 +749,7 @@
   "trains_at": "continental",
   "signature_job": "Swashbuckler",
   "notes": "Cycle 3 path pick (#146). Thief subclass (one per game with Assassin). Swashbuckler job; builds Landing Strip / Airfield / Air Docks: +1 gold per Marketplace tier owned; each Air Docks summons an Airship (current wave raider stats, area bombs). Melee-geared, also shoots self-made guns with its melee weapon's stats.",
-  "gear_class": "thief"
+  "gear_class": "thief",
+  "effects": "damage-25%"
  }
 ]
