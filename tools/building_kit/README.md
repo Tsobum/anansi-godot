@@ -8,5 +8,6 @@ This bakes `out/<name>_near|mid|far.res`, takes pictures of them (`out/*.png`) a
 
 - `buildings/<id>_<tier>.gd`: the layout. `lod` 0 = near, 1 = mid, 2 = far (plain shapes, under 80 triangles). 8 kit units = 1 tile, +Z is the front, walls start at `DEEP` because the land is not flat.
 - `kit/building_kit.gd`: general parts. `kit/tower_parts.gd`: poles, blocks, buttresses, doors, torches, and the picture cells of the "extras" layer.
-- `assets/buildings/surfaces.png` is the one texture sheet for all buildings: 5 x 4 layers of 512 px. `tools/make_tower_layer.py` draws layer 19 (thatch, timber walls, rubble, banner, shields...) and leaves the others alone. The sheet is now full; one more layer means another row, and `slices/vertical=5` in both `surfaces.png.import` files.
+- `assets/buildings/surfaces.png` is the one texture sheet for all buildings: 5 x 5 layers of 512 px. `tools/make_tower_layer.py` draws layer 19 (thatch, timber walls, rubble, banner, shields...), `tools/make_farm_layers.py` layers 20 to 22 (soil, ploughed soil, crops and fences); each leaves the others alone. Layers 23 and 24 are free.
 - Draw a picture on a flat face with `pic` or `on_wall`: "extras" when it has see-through parts, "solid" for walls (cheaper, and it hides what is behind it).
+- Terraced buildings (`kit/farm_parts.gd`): set `step` (1 = back and highest, to 4 = front) before placing parts; `bank` and `stairs` join two steps and grow with the slope. Build on flat land; `out/<name>_slope.png` shows the result on a hill. The shaders are copied from `game/shaders` by `build.sh`.
