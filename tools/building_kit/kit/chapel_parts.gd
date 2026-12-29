@@ -83,11 +83,13 @@ func ridged(x0: float, x1: float, z0: float, z1: float, eave: float, top: float,
 
 
 ## Slope from a wall down to an eave: a, b_ are the lower corners (left, right as seen from outside), c, d the upper ones (right, left).
-func lean(cell: Rect2, a: Vector3, b_: Vector3, c: Vector3, d: Vector3, edge := LOG_D) -> void:
+func lean(cell: Rect2, a: Vector3, b_: Vector3, c: Vector3, d: Vector3, edge := LOG_D, sheet := "chapelsolid", reps := 1) -> void:
 	var out := (b_ - a).cross(d - a)
 	if out.y < 0.0:
 		out = -out
-	c_(cell, [a, b_, c, d], out, true)
+	for i in reps if lod == 0 else 1:
+		var m := float(reps if lod == 0 else 1)
+		pic(cell, [a.lerp(b_, i / m), a.lerp(b_, (i + 1) / m), d.lerp(c, (i + 1) / m), d.lerp(c, i / m)], out, false, sheet)
 	if lod > 0:
 		return
 	var k := Vector3.DOWN * 0.2

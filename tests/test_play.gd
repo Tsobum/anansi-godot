@@ -418,6 +418,19 @@ func test_temples() -> void:
 	assert_gte(play.temple_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_inns() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("inn", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "inn %d" % tier)
+		for d: Array in [[10.0, [800, 1300, 1800]], [30.0, [400, 550, 650]], [90.0, [160, 260, 340]]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1][tier - 1], "inn %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "inn %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.inn_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_markets() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("marketplace", tier, Vector2i(2, 2))

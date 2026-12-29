@@ -55,6 +55,9 @@ def layer(i):
     if i == 34: p = Image.blend(p, l, .72)     # small patterns all over
     if i == 35:
         for box in ((0, 128, S, 240), (0, 240, 160, 336), (160, 240, S, 368), (0, 336, S, S)): p.paste(Image.blend(p, l, .62).crop(box), box[:2])     # windows and plants; the roofs stay wet
+    if i == 36:
+        keep = np.array(p.crop((384, 128, S, 256))); keep[:, :8] = keep[:, 8:16][:, ::-1]; keep[:, -8:] = keep[:, -16:-8][:, ::-1]     # the slates stay wet, but nothing from next door runs into them
+        p = Image.blend(p, l, .8); p.paste(Image.fromarray(keep), (384, 128))
     if i == 28:
         fine = Image.blend(paint(l, 7 + i * 3, True), l, .55)     # crowns, flowers and coloured glass
         for box in ((0, 304, 160, 512), (384, 144, 512, 296), (288, 304, 448, 400)): p.paste(fine.crop(box), box[:2])

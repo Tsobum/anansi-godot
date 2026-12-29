@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -80,6 +80,7 @@ var market_row := Vector2i(-1, -1) ## and the markets
 var wood_row := Vector2i(-1, -1) ## and the druids' wood
 var cleric_row := Vector2i(-1, -1) ## and the clerics' houses
 var mage_row := Vector2i(-1, -1) ## and the mages' cottages
+var inn_row := Vector2i(-1, -1) ## and the guest house, tavern and inn
 var temple_row := Vector2i(-1, -1) ## and the shrine, church and temple
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
@@ -118,6 +119,7 @@ func _show_row() -> void:
 	house_row = _line_up(Vector2i(15, 5), [["public_bath", 0, 1], ["builders_hall", 3, 1], ["builders_hall", 5, 4], ["builders_hall", 7, 7], ["fighter_house", 9, 1], ["fighter_house", 11, 4], ["fighter_house", 13, 7]])
 	cleric_row = _line_up(Vector2i(7, 5), [["cleric_house", 0, 1], ["cleric_house", 2, 4], ["cleric_house", 4, 7]])
 	mage_row = _line_up(Vector2i(7, 5), [["mage_house", 0, 1], ["mage_house", 2, 4], ["mage_house", 4, 7]])
+	inn_row = _line_up(Vector2i(9, 5), [["inn", 0, 1], ["inn", 3, 4], ["inn", 6, 7]])
 	garden_row = _line_up(Vector2i(9, 5), [["secret_garden", 0, 1], ["secret_garden", 3, 4], ["secret_garden", 6, 7]])
 	arena_row = _line_up(Vector2i(15, 8), [["arena", 0, 1], ["arena", 5, 4], ["arena", 10, 7]])
 	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
@@ -804,6 +806,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "mages":
 			rig.focus = Vector3(mage_row.x + 2.5, 0.0, mage_row.y + 2.5)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.4
+		if args.models == "inns":
+			rig.focus = Vector3(inn_row.x + 4.0, 0.0, inn_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill

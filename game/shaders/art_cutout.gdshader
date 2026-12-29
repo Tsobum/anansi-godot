@@ -46,7 +46,8 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		return f * smoothstep(0.55, 0.78, max(f.r, max(f.g, f.b))) * 0.95;
 	}
 	if ((layer == 34.0 && uv.y < 0.312 && (uv.x < 0.25 || (uv.x > 0.469 && uv.x < 0.781 && uv.y < 0.172)))
-		|| (layer == 35.0 && uv.y > 0.25 && ((uv.y < 0.44 && uv.x < 0.42) || (uv.y > 0.47 && uv.y < 0.656 && uv.x < 0.156)))) { // lamplight in windows and in the open door
+		|| (layer == 35.0 && uv.y > 0.25 && ((uv.y < 0.44 && uv.x < 0.42) || (uv.y > 0.47 && uv.y < 0.656 && uv.x < 0.156)))
+		|| (layer == 36.0 && uv.y < 0.875 && uv.x < 0.625)) { // lamplight in windows and in the open door
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.40, 0.56, max(f.r, max(f.g, f.b)) - min(f.r, min(f.g, f.b))) * smoothstep(0.62, 0.80, f.r);
 	}
