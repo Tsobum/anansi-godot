@@ -263,6 +263,42 @@ func test_tower_models() -> void:
 			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "tower %d stays on its tile" % tier)
 	assert_eq(BuildingArt.version(BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)), 90.0).get_faces().size(), (load("res://assets/buildings/public_bath_3_mid.res") as ArrayMesh).get_faces().size(), "no far version: the mid one stays")
 
+func test_farms_follow_the_land() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("farm", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_terraced(near), "farm %d" % tier)
+		for d: Array in [[10.0, 1000], [30.0, 550], [90.0, 240]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "farm %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "farm %d stays on its plot" % tier)
+	assert_eq(BuildingArt.lay(Vector2.ZERO, func(_p: Vector2) -> float: return 1.0)[0], 0.0, "flat land: not turned")
+	for down: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0), Vector2(0.3, 0.9)]:
+		var land := func(p: Vector2) -> float: return -0.4 * p.dot(down)
+		var lie := BuildingArt.lay(Vector2(5, 5), func(p: Vector2) -> float: return land.call(p - Vector2(5, 5)))
+		var front := Basis(Vector3.UP, lie[0]) * Vector3(0, 0, 1)
+		assert_gt(Vector2(front.x, front.z).dot(down), 0.7, "the front looks downhill")
+		var h: Color = lie[1]
+		assert_true(h.r > h.g and h.g > h.b and h.b > h.a, "the steps go down")
+		for i in 4: # no hill sticks out of a field
+			for x: float in [-1.0, 0.0, 1.0]:
+				assert_lte(land.call(Vector2(x, BuildingArt.STEPS[i]).rotated(-lie[0])), h[i] + 0.05)
+
+func test_buildings_stand_on_the_hills() -> void:
+	for x in range(20, 58, 3):
+		for size: Vector2i in [Vector2i.ONE, Vector2i(2, 2), Vector2i(4, 4)]:
+			var r := Rect2i(Vector2i(x, 20), size)
+			for corner: Vector2 in [Vector2(r.position), Vector2(r.end)]:
+				assert_lte(play.view.ground(corner), play.view.base(r) + 0.13, "the uphill side is not buried")
+	var high := 0.0
+	for h in play.view._land.corner:
+		high = maxf(high, h)
+	assert_lt(high, TownView.FOG_Y, "hilltops stay under the fog")
+	var home := Campaign.HOME
+	for y in range(40 - home, 40 + home + 1, 4): # the town of cycle 1 is as good as flat
+		for x in range(40 - home, 40 + home - 1, 4):
+			assert_lt(absf(play.view.ground(Vector2(x, y)) - play.view.ground(Vector2(x + 2, y))), 0.25)
+
 func test_finished_models_and_the_test_town() -> void:
 	var c: Campaign = play.campaign
 	c.gold = 4321

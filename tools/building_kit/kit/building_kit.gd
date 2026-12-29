@@ -22,8 +22,8 @@ const LEAVES: Array[Color] = [Color("5d8a3a"), Color("6f9d45"), Color("4a7434"),
 const PINK := Color("ea7f8e")
 const LAYER := {"plain": 0, "brick": 1, "stone": 2, "plaster": 3, "wood": 4, "paving": 5, "mosaic": 6, "roundel": 7,
 	"tiles": 8, "strip": 9, "balusters": 10, "leaf": 11, "decals": 12, "decals2": 13, "ivy": 14, "awnings": 15, "water": 16, "eave": 17, "quoins": 18, "canvas": 0, "jet": 0,
-	"extras": 19, "solid": 19}     # one picture layer: "extras" with see-through parts, "solid" for walls
-const CUTOUT := [10, 12, 13, 14, 15, 17, 18, 19]
+	"extras": 19, "solid": 19, "soil": 20, "furrow": 21, "crops": 22, "cropsolid": 22}     # one picture layer: "extras" with see-through parts, "solid" for walls
+const CUTOUT := [10, 12, 13, 14, 15, 17, 18, 19, 22]
 const DOOR := Rect2(0, 0, 0.5, 0.5)
 const WINDOW := Rect2(0.5, 0, 0.5, 0.5)
 const LION := Rect2(0, 0.5, 0.5, 0.5)
@@ -38,6 +38,9 @@ const STRIPES := [     # awning cloths, in the order they appear in the surface 
 	[[0.12, BLUE], [0.2, CREAM], [0.24, MAROON], [0.32, CREAM], [0.44, BLUE], [0.52, CREAM], [0.56, MAROON], [0.66, CREAM], [0.8, BLUE], [0.86, CREAM], [0.9, MAROON], [1.0, CREAM]]]
 
 var lod := -1
+var step := 0.0          # terraced models: the step that parts stand on, 1 (back, highest) to 4; 0 = the building has no steps
+var foot_step := -1.0    # if set, corners below foot_y stand on this step instead: a wall between two steps
+var foot_y := 0.0
 var root := Node3D.new()             # detailed model ends up here
 var tris: Array[Dictionary] = []     # game models end up here, for tools/bake_building.gd
 var mats := {}
@@ -142,6 +145,12 @@ func poly(part: String, mat: String, p: Array, out: Vector3, col := Color.WHITE,
 			st.add_vertex(p[k])
 
 
+func _step_of(p: Vector3) -> float:
+	if foot_step < 0.0:
+		return step
+	return (foot_step if p.y < foot_y else step) + 8.0
+
+
 func _lite_poly(mat: String, p: Array, out: Vector3, col := Color.WHITE, uvs: Array = []) -> void:
 	var n := Vector3.ZERO
 	for i in p.size():
@@ -158,7 +167,8 @@ func _lite_poly(mat: String, p: Array, out: Vector3, col := Color.WHITE, uvs: Ar
 		if (p[i] - p[0]).cross(p[i + 1] - p[0]).length_squared() < 1e-9:
 			continue
 		var k := [0, i, i + 1] if flip else [0, i + 1, i]
-		tris.append({"p": k.map(func(j): return p[j]), "n": n, "col": col, "layer": LAYER[mat], "cut": LAYER[mat] in CUTOUT and mat != "solid",
+		tris.append({"p": k.map(func(j): return p[j]), "n": n, "col": col, "layer": LAYER[mat], "cut": LAYER[mat] in CUTOUT and not mat.ends_with("solid"),
+			"s": k.map(func(j): return _step_of(p[j])),
 			"uv": k.map(func(j): return uvs[j] if uvs.size() > 0 else Vector2(p[j].dot(t), -p[j].dot(b)) * 0.5)})
 
 

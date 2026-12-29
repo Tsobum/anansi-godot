@@ -40,6 +40,8 @@ func _initialize() -> void:
 		var space := root.world_3d.direct_space_state
 		_shade(space, b.tris)
 		var any := b.tris.filter(func(t): return _seen(space, t, around))
+		if b.tris.any(func(t): return t.s[0] > 0.0):
+			any = await _seen_on_slope(b.tris, any, body, around)
 		_save(any, "%s_%s" % [nm, VERSIONS[lod]])
 		print("STAT %s built %d kept %d triangles" % [VERSIONS[lod], b.tris.size(), any.size()])
 		b.root.free()
@@ -99,6 +101,30 @@ func _shade(space: PhysicsDirectSpaceState3D, tris: Array[Dictionary]) -> void:
 					occ += r.y * (1.0 - p.distance_to(hit.position) / 2.2)
 			t.ao[k] = 1.0 - 0.6 * occ / sum
 
+## Terraced models: what the flat model hides (the walls between the steps) shows on a slope.
+func _seen_on_slope(tris: Array[Dictionary], flat: Array, body: StaticBody3D, around: Array[Vector3]) -> Array:
+	var high := [7.5, 5.0, 2.5, 0.0]
+	var lifted: Array[Dictionary] = []
+	var faces := PackedVector3Array()
+	for t in tris:
+		var u := t.duplicate()
+		u.p = range(3).map(func(k):
+			var s: float = clampf((t.s[k] - 8.0 if t.s[k] > 8.0 else t.s[k]) - 1.0, 0.0, 3.0)
+			return t.p[k] + Vector3.UP * lerpf(high[int(s)], high[mini(int(s) + 1, 3)], fposmod(s, 1.0)))
+		lifted.append(u)
+		if not t.cut:
+			faces.append_array(u.p)
+	((body.get_child(0) as CollisionShape3D).shape as ConcavePolygonShape3D).set_faces(faces)
+	await physics_frame
+	await physics_frame
+	var space := root.world_3d.direct_space_state
+	var out := []
+	for i in tris.size():
+		var c: Vector3 = lifted[i].p[1] - lifted[i].p[0]
+		if tris[i] in flat or (c.cross(lifted[i].p[2] - lifted[i].p[0]).length() > 0.001 and _seen(space, lifted[i], around)):
+			out.append(tris[i])
+	return out
+
 func _save(tris: Array, nm: String) -> void:
 	var mesh := ArrayMesh.new()
 	for s in 2:
@@ -115,11 +141,13 @@ func _save(tris: Array, nm: String) -> void:
 				st.set_normal(t.n)
 				st.set_color(c)
 				st.set_uv(t.uv[k])
-				st.set_uv2(Vector2(t.layer, 0))
+				st.set_uv2(Vector2(t.layer, t.s[k]))
 				st.add_vertex(t.p[k] / PER_TILE)
 		if n == 0:
 			continue
 		st.index()
 		st.commit(mesh)
 		mesh.surface_set_name(mesh.get_surface_count() - 1, ["opaque", "cutout"][s])
+	if tris.any(func(t): return t.s[0] > 0.0):
+		mesh.set_meta("steps", true)
 	ResourceSaver.save(mesh, "res://out/%s.res" % nm, ResourceSaver.FLAG_COMPRESS)

@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -37,6 +37,7 @@ var _numbers := 0.0
 var sfx := Sfx.new()
 var save_path := "user://town.json"
 var _saved_tick := -1
+var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
 var testing := false ## the test town: nothing is saved
 
 func _ready() -> void:
@@ -81,6 +82,7 @@ func test_town(baths := 1) -> void:
 			if rig.focus.x == SIZE * 0.5:
 				rig.focus = Vector3(b.centre().x, view.ground(b.centre()), b.centre().y)
 	_show_towers()
+	_show_farms()
 	c.town.changed()
 	rig.zoom_to(12.0 if baths == 1 else 34.0, true)
 	hud.show_numbers()
@@ -107,6 +109,33 @@ func _show_towers() -> void:
 		b.built = true
 		b.level = 1 + i * 3
 	rig.focus = rig.focus.lerp(Vector3(best.x + 2.5, rig.focus.y, best.y + 0.5), 0.6)
+
+## Farms of every tier where the test town's hills fall most evenly, so that their terraces show.
+func _show_farms() -> void:
+	campaign.cycle = 3 # the fog is as far back as it goes
+	var spots := []
+	var k := campaign.known_tiles()
+	for y in range(SIZE / 2 - k, SIZE / 2 + k - 1):
+		for x in range(SIZE / 2 - k, SIZE / 2 + k - 1):
+			var h: Color = BuildingArt.lay(Vector2(x + 1, y + 1), view.ground)[1]
+			spots.append([h.r - h.a, Vector2i(x, y)])
+	spots.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var done := 0
+	var first := Vector2i.ZERO
+	farm_hill = Vector2.ZERO
+	for s: Array in spots:
+		var t: Vector2i = s[1]
+		if done >= 6 or (done > 0 and Vector2(t).distance_to(first) > 7.0) or campaign.why_not("farm", t) != "" or not campaign.town.can_place(Rect2i(t, Vector2i(2, 2)).grow(1)):
+			continue
+		if done == 0:
+			first = t
+		campaign.chop(Rect2i(t, Vector2i(2, 2)))
+		var b := campaign._place("farm", t)
+		b.built = true
+		b.level = 1 + 3 * (done % 3)
+		done += 1
+		farm_hill += Vector2(t) + Vector2.ONE
+	farm_hill /= maxf(1.0, done)
 
 func leave_test_town() -> void:
 	testing = false
@@ -606,7 +635,7 @@ func model_picture(id: String) -> Texture2D:
 	mm.instance_count = 1
 	mm.set_instance_transform(0, Transform3D())
 	mm.set_instance_color(0, Color.WHITE)
-	mm.set_instance_custom_data(0, BuildingModels.roof(id, data.row("Buildings", id).category))
+	mm.set_instance_custom_data(0, Color(0, 0, 0, 0) if BuildingArt.is_terraced(mm.mesh) else BuildingModels.roof(id, data.row("Buildings", id).category))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.material_override = null if BuildingArt.is_art(mm.mesh) else view._mat
@@ -639,6 +668,9 @@ func _take_shot(args: Dictionary) -> void:
 		_sample_town(scene)
 	if args.has("models"):
 		test_town()
+		if args.models == "farms":
+			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
+			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill
 	if args.has("turn"):
 		rig.yaw += deg_to_rad(float(args.turn))
 	if args.has("page"):
