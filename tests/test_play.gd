@@ -396,7 +396,7 @@ func test_enchanted_woods() -> void:
 	var near := BuildingModels.mesh("enchanted_woods", 3, Vector2i(2, 2))
 	assert_true(BuildingArt.is_art(near))
 	assert_false(BuildingArt.is_art(BuildingModels.mesh("enchanted_woods", 1, Vector2i(2, 2))), "tiers 1 and 2 wait for their art")
-	for d: Array in [[10.0, 4800], [30.0, 1700], [90.0, 500]]:
+	for d: Array in [[10.0, 4800], [30.0, 1700], [90.0, 540]]:
 		var m := BuildingArt.version(near, d[0])
 		assert_lte(m.get_faces().size() / 3, d[1], "woods at distance %d" % d[0])
 		var box := m.get_aabb()

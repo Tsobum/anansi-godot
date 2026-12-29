@@ -2,9 +2,10 @@ extends WoodsParts
 ## Enchanted Woods: old trees stand in a ring around a circle of standing stones with a well of light. A stream runs past it into
 ## a pond in the front corner. The ring is open there, and leaves a gap behind, so that the circle shows from both sides.
 
-const G := 1.0            # the forest floor
+const G := 0.95           # the forest floor: a low mound that runs out into the meadow, so that no wall shows on flat land
 const S := 1.75           # floor of the circle
-const POND := 0.35
+const POND := 0.20
+const RIM := 1.7           # width of the grassy bank all around
 
 
 func layout() -> void:
@@ -31,19 +32,45 @@ func _edge() -> PackedVector2Array:
 	return line
 
 
+## Height of the ground at a place: level inside, falling to the meadow at the edge.
+func floor_at(x: float, z: float) -> float:
+	var v := Vector2(x, z)
+	var line := _edge()
+	var reach := 9.0
+	for i in range(5, line.size()):
+		var hit: Variant = Geometry2D.segment_intersects_segment(O_, v.normalized() * 14.0, line[i], line[(i + 1) % line.size()])
+		if hit != null:
+			reach = (hit as Vector2).length()
+	return lerpf(0.03, G, clampf((reach - v.length()) / RIM, 0.0, 1.0))
+
+
+func on(x: float, z: float) -> Vector3:
+	return Vector3(x, floor_at(x, z) - 0.02, z)
+
+
 func _ground(fine: bool) -> void:
 	var line := _edge()
-	yard(line, G, "plain", TURF, TURF, false)
 	var n := line.size()
-	for i in n:     # rock and earth under a rim of grass
-		var f := frame(line[i], line[(i + 1) % n], Vector2(-0.5, -0.5) if i > 5 else Vector2(-6, -6))
-		wall("fieldstone", f, DEEP, G - 0.22 if lod < 2 else G, Color(0.80, 0.74, 0.66))
-		if lod == 2:
-			continue
-		poly("", "plain", [P(f, 0, G - 0.3, 0.06), P(f, f.len, G - 0.3, 0.06), P(f, f.len, G, 0), P(f, 0, G, 0)], f.n, TURF.darkened(0.12 + 0.08 * (i % 2)))
+	var inner := PackedVector2Array()
+	var high: Array[float] = []
+	for i in n:
+		inner.append(line[i] + (line[i] * -1.0).normalized() * (0.5 if i < 6 else RIM))
+		high.append([POND + 0.15, G - 0.1, G, G, G, POND + 0.15][i] if i < 6 else 0.03)
+	yard(inner, G, "plain", TURF, TURF, false)
+	for i in n:
+		var k := (i + 1) % n
+		var a := v3(line[i], high[i])
+		var z := v3(line[k], high[k])
+		var c := TURF.darkened(0.04 + 0.07 * (i % 2))
+		poly("", "plain", [a, z, v3(inner[k], G)], Vector3.UP, c)
+		poly("", "plain", [a, v3(inner[k], G), v3(inner[i], G)], Vector3.UP, c.lightened(0.03))
+		# Below the grass: rock. By the pond it is the bank; all around it only shows where the land falls away
+		var f := frame(line[i], line[k], O_)
+		var out: Vector3 = f.n if i > 4 else Vector3(1, 0, 1)
+		face("fieldstone", [Vector3(a.x, DEEP, a.z), Vector3(z.x, DEEP, z.z), z, a], out, Color(0.80, 0.74, 0.66))
 	if not fine:
 		return
-	for q: Array in [[-3.8, 5.0, 2.0], [4.6, -4.6, 1.9], [-5.2, -1.6, 1.7], [0.6, -5.6, 1.8], [5.9, 0.4, 1.3], [-1.2, 5.9, 1.6]]:     # lighter and darker grass
+	for q: Array in [[-3.8, 5.0, 2.0], [4.6, -4.6, 1.9], [-5.2, -1.6, 1.7], [0.6, -5.6, 1.8], [4.6, -1.0, 0.1], [-1.2, 5.9, 1.6]]:     # lighter and darker grass
 		poly("", "plain", range(7).map(func(i: int) -> Vector3: return polar(Vector2(q[0], q[1]), float(q[2]) * (0.8 + 0.25 * (i % 2)), 51.4 * i, G + 0.02)), Vector3.UP, TURF.lightened(0.10) if q[0] > 0 else TURF.darkened(0.10))
 	for q: Array in [[3.0, 3.1, 0.5], [2.3, 4.1, 0.45], [3.3, 3.9, 0.36], [1.5, 4.9, 0.45], [0.6, 5.5, 0.4], [1.9, 5.6, 0.34]]:     # stepping stones
 		poly("", "plain", range(6).map(func(i: int) -> Vector3: return polar(Vector2(q[0], q[1]), float(q[2]) * (0.85 + 0.18 * (i % 2)), 60.0 * i, G + 0.05)), Vector3.UP, ROCK_.lightened(0.18))
@@ -90,9 +117,9 @@ func _trees() -> void:
 	var big := [[Vector3(0, 0.2, 0), 2.3, 1.7], [Vector3(-1.7, -0.5, 1.6), 1.6, 1.2], [Vector3(1.6, -0.3, -1.7), 1.7, 1.25], [Vector3(1.5, -1.1, 1.3), 1.25, 0.9]]
 	var mid := [[Vector3(0, 0, 0), 1.9, 1.45], [Vector3(1.3, -0.8, 0.5), 1.2, 0.9], [Vector3(-1.2, -0.9, -0.6), 1.2, 0.9]]
 	var slim := [[Vector3(0, 0, 0), 1.65, 1.3], [Vector3(0.7, -1.2, -0.8), 1.05, 0.8]]
-	for q: Array in [[133, 7.0, 8.4, 0.95, big, 1.1], [317, 7.0, 8.6, 0.95, big, 1.1], [104, 6.4, 7.0, 0.5, slim, 0.3], [162, 6.7, 8.0, 0.62, mid, 0.5], [186, 6.6, 8.8, 0.6, mid, 0.4], [206, 7.0, 7.8, 0.5, slim, 0.0], [246, 7.0, 8.2, 0.5, slim, 0.0], [266, 6.6, 9.0, 0.62, mid, 0.4], [290, 6.7, 7.8, 0.6, mid, 0.5], [345, 6.5, 6.8, 0.5, slim, 0.3]]:
+	for q: Array in [[133, 7.0, 8.4, 0.95, big, 1.1], [317, 7.0, 8.6, 0.95, big, 1.1], [104, 6.4, 7.0, 0.5, slim, 0.3], [162, 6.7, 8.0, 0.62, mid, 0.5], [186, 6.6, 8.8, 0.6, mid, 0.4], [206, 7.0, 7.8, 0.5, slim, 0.0], [246, 7.0, 8.2, 0.5, slim, 0.0], [266, 6.6, 9.0, 0.62, mid, 0.4], [290, 6.7, 7.8, 0.6, mid, 0.5], [351, 7.0, 6.8, 0.5, slim, 0.3]]:
 		var c := polar(O_, q[1], q[0])
-		old_oak(Vector2(c.x, c.z), G, q[2], q[3], -polar(O_, q[5], q[0]), q[4], BROWN if int(q[0]) % 3 else GREY_B)
+		old_oak(Vector2(c.x, c.z), floor_at(c.x, c.z), float(q[2]) + G - floor_at(c.x, c.z), q[3], -polar(O_, q[5], q[0]), q[4], BROWN if int(q[0]) % 3 else GREY_B)
 	if lod > 0:
 		return
 	# Vines between the great trees and the circle
@@ -108,31 +135,39 @@ func _water(fine: bool) -> void:
 	var tint := Color(0.86, 0.96, 1.0)
 	# Pond in the front corner, held by a low bank of stones
 	var pond := PackedVector2Array([Vector2(2.9, 7.0), Vector2(3.3, 5.6), Vector2(3.9, 4.6), Vector2(4.7, 3.9), Vector2(5.7, 3.3), Vector2(7.1, 2.9), Vector2(7.75, 4.0), Vector2(7.7, 5.9), Vector2(7.0, 7.0), Vector2(5.9, 7.7), Vector2(4.2, 7.75)])
-	yard(pond, POND, "water", tint, SLATE, false)
+	var water := pond.duplicate()
+	for i in pond.size():
+		if i == 0 or i > 4:     # inside the bank
+			water[i] = pond[i].move_toward(Vector2(5.4, 5.2), 0.5)
+	yard(water, POND, "water", tint, SLATE, false)
 	for i in range(5, pond.size()):
 		var a := pond[i]
 		var z := pond[(i + 1) % pond.size()]
 		var f := frame(a, z, Vector2(5, 5))
-		wall("fieldstone", f, DEEP, POND + 0.18, Color(0.80, 0.74, 0.66))
-		poly("", "plain", [P(f, 0, POND + 0.18, 0), P(f, f.len, POND + 0.18, 0), P(f, f.len, POND + 0.18, -0.35), P(f, 0, POND + 0.18, -0.35)], Vector3.UP, TURF.lerp(ROCK_, 0.4))
-		poly("", "plain", [P(f, 0, POND - 0.1, -0.35), P(f, f.len, POND - 0.1, -0.35), P(f, f.len, POND + 0.18, -0.35), P(f, 0, POND + 0.18, -0.35)], -f.n, ROCK_.darkened(0.15))
+		var mid := Vector2(5.4, 5.2)
+		var ai := a.move_toward(mid, 0.55)
+		var zi := z.move_toward(mid, 0.55)
+		var top := POND + 0.15
+		wall("fieldstone", f, DEEP, 0.03, Color(0.80, 0.74, 0.66))
+		poly("", "plain", [v3(a, 0.03), v3(z, 0.03), v3(zi, top), v3(ai, top)], f.n + Vector3(0, 2, 0), TURF.lerp(ROCK_, 0.25 + 0.2 * (i % 2)))
+		poly("", "plain", [v3(ai, 0.05), v3(zi, 0.05), v3(zi, top), v3(ai, top)], -f.n, ROCK_.darkened(0.15))
 	# Stream: out of the rocks at the right, around the circle, down into the pond
-	var l := [Vector2(6.7, -2.6), Vector2(6.0, -1.0), Vector2(5.3, 0.6), Vector2(5.5, 2.0), Vector2(5.2, 3.65)]
-	var r := [Vector2(7.6, -2.3), Vector2(7.2, -0.7), Vector2(6.5, 0.9), Vector2(6.9, 2.1), Vector2(6.5, 3.15)]
+	var l := [Vector2(5.3, -3.0), Vector2(4.9, -1.4), Vector2(4.7, 0.4), Vector2(4.8, 1.9), Vector2(4.62, 3.8)]
+	var r := [Vector2(6.1, -2.8), Vector2(5.9, -1.1), Vector2(5.7, 0.6), Vector2(5.9, 1.9), Vector2(5.8, 3.2)]
 	for i in 4:
 		poly("", "water", [v3(l[i], G + 0.05), v3(r[i], G + 0.05), v3(r[i + 1], G + 0.05), v3(l[i + 1], G + 0.05)], Vector3.UP, tint)
-	little_falls(Vector3(5.2, G + 0.07, 3.6), Vector3(6.5, G + 0.07, 3.1), G - POND, Vector3(0.36, 0, 0.93))
+	little_falls(Vector3(4.62, G + 0.07, 3.85), Vector3(5.8, G + 0.07, 3.22), G - POND, Vector3(0.36, 0, 0.93))
 	if lod == 2:
 		return
-	little_falls(Vector3(6.6, G + 0.95, -2.7), Vector3(7.5, G + 0.95, -2.4), 0.9, Vector3(-0.3, 0, 0.95))
-	for q: Array in [[6.5, -3.4, 0.75], [7.2, -3.1, 0.62], [5.0, 3.6, 0.42], [6.9, 3.1, 0.45], [3.5, 5.1, 0.5], [2.9, 6.3, 0.45], [7.25, 1.2, 0.4]]:
-		boulder(Vector3(q[0], G - 0.05, q[1]), q[2])
-	for q: Array in [[4.3, 5.2, 0.45], [7.0, 4.0, 0.4]]:
+	little_falls(Vector3(5.2, G + 0.9, -3.1), Vector3(6.1, G + 0.9, -2.9), 0.9, Vector3(-0.3, 0, 0.95))
+	for q: Array in [[5.2, -3.8, 0.8], [6.1, -3.6, 0.7], [4.3, 3.9, 0.42], [6.25, 3.1, 0.5], [3.4, 5.1, 0.5], [2.9, 6.4, 0.42], [6.3, 0.7, 0.4], [7.0, 3.0, 0.36]]:
+		boulder(on(q[0], q[1]), q[2])
+	for q: Array in [[4.3, 5.2, 0.45], [6.6, 4.4, 0.36], [7.2, 5.4, 0.34], [5.2, 7.2, 0.36], [3.6, 7.1, 0.34]]:
 		boulder(Vector3(q[0], POND - 0.1, q[1]), q[2])
-	for q: Array in [[5.6, 6.0, 0.75], [4.4, 6.7, 0.6]]:
+	for q: Array in [[5.5, 5.8, 0.75], [4.5, 6.3, 0.55]]:
 		w_(LILIES, [Vector3(q[0] - q[2], POND + 0.04, q[1] + q[2]), Vector3(q[0] + q[2], POND + 0.04, q[1] + q[2]), Vector3(q[0] + q[2], POND + 0.04, q[1] - q[2]), Vector3(q[0] - q[2], POND + 0.04, q[1] - q[2])], Vector3.UP)
 	if fine:
-		at_place(4.75, 2.45, 80.0, _stag, G)
+		at_place(4.2, 2.7, 80.0, _stag, G)
 
 
 ## A small stag that drinks; its antlers shine.
@@ -155,13 +190,13 @@ func _stag() -> void:
 
 
 func _crystals(fine: bool) -> void:
-	crystals(Vector3(-1.4, G, 6.4), 2.7, [3, 2, 0, 1, 0])
+	crystals(on(-1.4, 6.0), 2.7, [3, 2, 0, 1, 0])
 	crystals(polar(O_, 5.3, 146, G), 2.9, [0, 1, 3, 0])
 	crystals(polar(O_, 5.3, 304, G), 2.9, [3, 2, 1, 0])
-	crystals(polar(O_, 6.3, 226, G), 2.3, [1, 0, 3])
+	crystals(on(polar(O_, 6.2, 226).x, polar(O_, 6.2, 226).z), 2.3, [1, 0, 3])
 	if lod == 2:
 		return
-	crystals(Vector3(4.9, G, -5.6), 1.6, [0, 1, 0])
+	crystals(on(4.6, -5.6), 1.6, [0, 1, 0])
 	for q: Array in [[15.0, 1], [75.0, 0], [135.0, 1], [195.0, 0], [255.0, 1], [315.0, 0]]:     # small ones between the stones
 		var c := polar(O_, 3.45, q[0], S)
 		crystal(c, 0.85, 0.16, q[1], Vector3(0.1, 0, 0.05))
@@ -171,15 +206,15 @@ func _crystals(fine: bool) -> void:
 
 func _undergrowth(fine: bool) -> void:
 	for q: Array in [[-6.4, 3.0, 1.9], [-4.6, 6.4, 1.8], [6.9, -4.9, 1.8], [-6.8, -3.2, 1.7], [-3.0, -6.7, 1.7], [2.6, -6.6, 1.8]]:
-		fern(Vector3(q[0], G, q[1]), q[2], q[0] * 40.0)
-	for q: Array in [[-3.4, 6.5, 1.5], [0.6, 6.7, 1.4], [5.6, -3.2, 1.3], [-6.6, 0.4, 1.4], [-0.4, -6.9, 1.4], [4.9, 1.2, 1.1]]:
-		posy(Vector3(q[0], G, q[1]), q[2], 0.8, q[1] * 30.0)
+		fern(on(q[0], q[1]), q[2], q[0] * 40.0)
+	for q: Array in [[-3.4, 6.5, 1.5], [0.6, 6.7, 1.4], [6.6, -4.4, 1.2], [-6.6, 0.4, 1.4], [-0.4, -6.9, 1.4], [6.6, 1.8, 1.1]]:
+		posy(on(q[0], q[1]), q[2], 0.8, q[1] * 30.0)
 	if not fine:
 		return
-	boulder(Vector3(-5.6, G, 4.7), 0.95)
-	boulder(Vector3(-4.7, G, 5.5), 0.6)
-	boulder(Vector3(-6.9, G, -1.4), 0.6)
-	for q: Array in [[1.9, 6.6, 1.0], [1.5, 6.9, 0.65], [-2.9, 4.4, 0.9], [-3.3, 4.7, 0.6], [5.8, -2.0, 0.8], [-5.0, -4.2, 1.0], [-4.6, -4.5, 0.6]]:
-		mushroom(Vector3(q[0], G, q[1]), q[2])
+	boulder(on(-5.6, 4.7), 0.95)
+	boulder(on(-4.7, 5.5), 0.6)
+	boulder(on(-6.9, -1.4), 0.6)
+	for q: Array in [[1.9, 6.6, 1.0], [1.5, 6.9, 0.65], [-2.9, 4.4, 0.9], [-3.3, 4.7, 0.6], [6.7, 0.3, 0.8], [-5.0, -4.2, 1.0], [-4.6, -4.5, 0.6]]:
+		mushroom(on(q[0], q[1]), q[2])
 	for i in 12:
 		posy(polar(O_, 4.7 + 0.5 * (i % 3), 30.0 * i + 80.0, G), 0.9, 0.5, 47.0 * i)
