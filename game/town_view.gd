@@ -21,6 +21,7 @@ var _art := {} ## finished model -> its MultiMesh
 var _forest: Array[Array] = [] ## [tree, MultiMesh] of the wild woods
 var land: Landscape
 var weather := Weather.new()
+var smoke := Smoke.new()
 var _heights: ImageTexture
 var _water := ShaderMaterial.new()
 var _sky := ShaderMaterial.new()
@@ -58,6 +59,7 @@ func show_campaign(c: Campaign, seed_value: int) -> void:
 	add_child(_ghost_tiles)
 	hide_ghost()
 	add_child(weather)
+	add_child(smoke)
 	weather.setup(seed_value)
 	set_clock(0.36)
 	refresh()
@@ -131,6 +133,7 @@ func _choose_detail() -> void:
 	env.fog_depth_begin = haze.x
 	env.fog_depth_end = haze.y
 	weather.follow(cam, cam.focus)
+	smoke.look_from(cam.distance)
 	for f in _forest:
 		var tree := BuildingArt.version(f[0], cam.distance * 0.75)
 		if (f[1] as MultiMesh).mesh != tree:
@@ -171,6 +174,7 @@ func _place_everything() -> void:
 		node.queue_free()
 	_batches.clear()
 	_art.clear()
+	smoke.clear()
 	var groups := {} ## mesh -> [[transform, tint]]
 	var put := func(mesh: Mesh, at: Vector2, tint: Color, turn := 0.0, size := 1.0) -> void:
 		if not groups.has(mesh):
@@ -190,9 +194,12 @@ func _place_everything() -> void:
 		if BuildingArt.is_terraced(mesh):
 			var lie := BuildingArt.lay(c, ground)
 			groups[mesh].append([Transform3D(Basis(Vector3.UP, lie[0]), Vector3(c.x, ground(c), c.y)), lie[1]])
+			smoke.add(b.id, b.tier(), groups[mesh][-1][0], (lie[1] as Color).r)
 			continue
 		var at := Vector3(c.x, base(b.rect), c.y)
 		groups[mesh].append([Transform3D(Basis(), at), tint])
+		if b.built:
+			smoke.add(b.id, b.tier(), groups[mesh][-1][0])
 		if at.y + mesh.get_aabb().position.y > _lowest(b.rect) - 0.03 and at.y - _lowest(b.rect) > 0.04:
 			var plinth := BuildingArt.plinth(b.rect.size)
 			if not groups.has(plinth):
@@ -204,6 +211,7 @@ func _place_everything() -> void:
 	for i in campaign.field.trees.size():
 		var p := campaign.field.trees[i]
 		put.call(BuildingArt.tree(BuildingArt.kind_at(p / Raid.TILE)), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color.WHITE, p.x, 1.0 + 0.2 * fmod(absf(p.y) * 0.61, 1.0))
+	smoke.done()
 	_plants(put)
 	var camps := campaign.quests.strongholds()
 	for i in mini(camps.size(), CAMPS.size()):

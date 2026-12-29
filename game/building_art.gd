@@ -21,8 +21,16 @@ static func mesh(id: String, tier: int) -> ArrayMesh:
 			near.set_meta("mid", _dress(load(path % "mid")))
 			if ResourceLoader.exists(path % "far"):
 				near.set_meta("far", _dress(load(path % "far")))
+		elif tier > 1:
+			near = mesh(id, tier - 1) # until it has art of its own it keeps the finished look of the tier before
 		_made[key] = near
 	return _made[key]
+
+## The tier whose model is drawn: its own, or the one before if that has none yet.
+static func drawn_tier(id: String, tier: int) -> int:
+	while tier > 1 and not ResourceLoader.exists("res://assets/buildings/%s_%d_near.res" % [id, tier]):
+		tier -= 1
+	return tier
 
 ## The version of a finished model to draw at this camera distance.
 static func version(near: ArrayMesh, distance: float) -> ArrayMesh:

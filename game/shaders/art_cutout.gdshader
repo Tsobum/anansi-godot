@@ -40,6 +40,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.25, 0.5, f.r - f.b) * 1.1;
 	}
+	if (layer == 28.0 && uv.y > 0.594 && uv.y < 0.79 && ((uv.x > 0.6 && uv.x < 0.652 && uv.y < 0.695) || (uv.x > 0.688 && uv.x < 0.876))) { // coloured glass
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return f * smoothstep(0.55, 0.78, max(f.r, max(f.g, f.b))) * 0.95;
+	}
 	if (!pane) { return vec3(0.0); }
 	float dark = dot(texture(surfaces, vec3(uv, layer)).rgb, vec3(0.33));
 	float home = step(0.30, hash_at(floor(world.xz * 2.2) + floor(world.y * 2.0)));

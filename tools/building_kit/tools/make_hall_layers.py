@@ -1,5 +1,5 @@
-# Draws layers 25 to 28 of the shared sheet: "hall" cells (half-timber, gates, leaded windows, hides, weapon racks), clay shingles,
-# grey fieldstone, and "villa" cells (niches, greek keys, oven). Run after make_tree_cells.py and before make_watercolour.py.
+# Draws layers 25 to 29 of the shared sheet: "hall" cells (half-timber, gates, leaded windows, hides, weapon racks), clay shingles,
+# grey fieldstone, "villa" cells (niches, greek keys, oven; tree houses: foliage, copper roofs, coloured glass, rope), and round green shingles. Run after make_tree_cells.py and before make_watercolour.py.
 #   python3 tools/make_hall_layers.py [PREVIEW.png]     Cell positions match kit/hall_parts.gd. Needs Pillow + numpy.
 import os, math, random, sys
 import numpy as np
@@ -170,6 +170,77 @@ for r in range(8, 70, 8): c.arc(64, 64, r, 0, 360, (116, 168, 164), 1);
 for i in range(34): a = i * TAU / 34 if (TAU := 2 * math.pi) else 0; c.disc(64 + 50 * math.cos(a), 64 + 50 * math.sin(a), 3.2, (44, 126, 132), None); c.disc(64 + 42 * math.cos(a + .1), 64 + 42 * math.sin(a + .1), 2.2, (214, 206, 176), None)
 c.done()
 
+# ---- tree houses (free places of the villa page)
+keep_ = random.getstate(); random.seed(31); LEAF = (104, 146, 62)
+def leafblob(c, x, y, r, col):      # one scalloped tuft
+    p = []
+    for i in range(18): a = i * math.pi / 9; q = r * (1.0 if i % 2 else .82) * random.uniform(.93, 1.07); p.append((x + q * math.cos(a), y + q * math.sin(a)))
+    c.poly(p, col, mul(col, .52), 1.1)
+c = Cell('villa', 0, 304, 160, 160)                                # crown from above: deep at the rim, sunny in the middle
+c.disc(80, 80, 66, mul(LEAF, .62), None)
+for ring, k, f in ((70, 26, .70), (58, 24, .84), (42, 18, 1.0), (26, 12, 1.16), (9, 5, 1.3)):
+    for i in range(k):
+        a = i * 2 * math.pi / k + random.uniform(-.15, .15); q = ring * random.uniform(.92, 1.04); leafblob(c, 80 + q * math.cos(a), 80 + q * math.sin(a), random.uniform(8.5, 12), mul(random.choice([LEAF, (120, 158, 66), (92, 138, 70)]), f * random.uniform(.92, 1.08)))
+for _ in range(60): a, q = random.uniform(0, 6.28), 46 * math.sqrt(random.random()); c.disc(80 + q * math.cos(a), 80 + q * math.sin(a), random.uniform(1.2, 2.6), (206, 206, 104), None)
+c.done()
+c = Cell('villa', 160, 304, 128, 128); COP = (120, 182, 162); c.rect(-3, -3, 131, 131, COP, None)                          # copper panel gone green, gold tracery, a rib at each side
+for i in range(9): c.line([(random.uniform(8, 120), 0), (random.uniform(8, 120), 128)], mul(COP, random.uniform(.88, 1.1)), random.uniform(3, 9))
+for s_ in (-1, 1):
+    c.bow((64, 122), (64 + s_ * 62, 88), (64, 50), 2, GOLD); c.bow((64, 84), (64 + s_ * 40, 48), (64, 10), 2, GOLD); c.arc(64 + s_ * 30, 26, 9, 0, 290, GOLD, 2.4); c.arc(64 + s_ * 34, 106, 10, 60, 350, GOLD, 2.4)
+c.rect(-3, 118, 131, 131, OAK)
+for x in (0, 128): c.rect(x - 6, -3, x + 6, 131, OAK)
+c.done()
+c = Cell('villa', 288, 304, 64, 96); r_ = arch(32, 30, 34, 97, 1.08); c.poly(r_, OAK, INK, 2)                              # round door with a small lit window
+k = Cell('villa', 0, 0, 64, 96); k.planks(8, 6, 56, 98, 6, (158, 106, 64)); dm = Image.new('L', c.im.size); ImageDraw.Draw(dm).polygon([(a * Q, b * Q) for a, b in arch(32, 23, 34, 97, 1.1)], fill=255)
+k.strap(8, 34, 62); k.strap(8, 34, 84); k.disc(32, 34, 8.5, (250, 198, 84), OAK_D, 2.4); k.line([(32, 26), (32, 42)], OAK_D, 1.6); k.line([(24, 34), (40, 34)], OAK_D, 1.6); k.disc(50, 66, 2.6, IRON); c.im.paste(k.im, (0, 0), dm); c.line(arch(32, 23, 34, 97, 1.1), INK, 1.8); c.done()
+GLASSES = [(240, 176, 64), (228, 104, 72), (112, 178, 140), (150, 118, 196), (248, 214, 112), (104, 160, 206)]
+def pane(c, shape, cells):      # coloured glass inside an outline
+    k = Cell('villa', 0, 0, c.w, c.h)
+    for q in cells: k.poly(q, random.choice(GLASSES), (70, 50, 40), 1.4)
+    m = Image.new('L', c.im.size); ImageDraw.Draw(m).polygon([(a * Q, b * Q) for a, b in shape], fill=255); c.im.paste(k.im, (0, 0), m); c.line(shape + [shape[0]], INK, 1.6)
+c = Cell('villa', 352, 304, 48, 72); c.poly(arch(24, 22, 26, 71), OAK, INK, 2)
+pane(c, arch(24, 16, 26, 65), [[(x - 7, y), (x, y - 9), (x + 7, y), (x, y + 9)] for y in range(0, 80, 9) for x in range((y // 9 % 2) * 7, 56, 14)]); c.done()
+c = Cell('villa', 400, 304, 48, 48); c.disc(24, 24, 22.5, OAK, INK, 2)
+pane(c, [(24 + 17 * math.cos(i * math.pi / 12), 24 + 17 * math.sin(i * math.pi / 12)) for i in range(24)], [[(24, 24), (24 + 20 * math.cos(i * math.pi / 4), 24 + 20 * math.sin(i * math.pi / 4)), (24 + 20 * math.cos((i + 1) * math.pi / 4), 24 + 20 * math.sin((i + 1) * math.pi / 4))] for i in range(8)]); c.disc(24, 24, 5, (248, 214, 112)); c.done()
+c = Cell('villa', 400, 352, 40, 48); c.poly(arch(20, 18, 21, 47), OAK, INK, 2); pane(c, arch(20, 13, 21, 42), [[(-2, -2), (42, -2), (42, 50), (-2, 50)]]); c.d.polygon([(a * Q, b * Q) for a, b in arch(20, 13, 21, 42)], fill=(246, 188, 82))      # amber light
+for i in range(-3, 6): c.line([(max(7, 7), 8 * i + 6), (33, 8 * i + 26)], OAK_D, 1.1); c.line([(33, 8 * i + 6), (7, 8 * i + 26)], OAK_D, 1.1)
+m = Image.new('L', c.im.size); ImageDraw.Draw(m).polygon([(a * Q, b * Q) for a, b in arch(20, 18, 21, 47)], fill=255); c.im.putalpha(m); c.done()
+def wisteria(x, cols):
+    c = Cell('villa', x, 144, 64, 96)
+    for i in range(26): c.disc(random.uniform(8, 56), random.uniform(5, 17), random.uniform(4, 6.5), mul(LEAF, random.uniform(.7, 1.15)), mul(LEAF, .5), 1)
+    for (u, l), col in zip(((14, 60), (33, 80), (51, 54)), cols):
+        for i in range(34): t = i / 34; w = 8.5 * (1 - t) ** .7; c.disc(u + random.uniform(-w, w), 12 + l * t, 3.4 - t * 1.3, mul(col, random.uniform(.75, 1.2)), mul(col, .55), .8)
+    c.done()
+wisteria(384, [(150, 104, 190), (134, 92, 180), (168, 124, 204)]); wisteria(448, [(98, 144, 208), (232, 166, 62), (150, 104, 190)])
+c = Cell('villa', 384, 240, 128, 56); f = lambda x: 28 + 13 * math.sin(x * .055)                                          # vine with flowers
+c.line([(x, f(x)) for x in range(2, 127, 4)], (92, 104, 52), 3)
+for i in range(44): x = random.uniform(5, 123); y = f(x) + random.uniform(-9, 9); c.poly([(x - 5, y), (x, y - 3), (x + 5, y), (x, y + 3)], mul(LEAF, random.uniform(.75, 1.15)), mul(LEAF, .5), .9)
+for i in range(13):
+    x = 7 + i * 9.5; y = f(x) + random.uniform(-7, 7); col = random.choice([(104, 140, 214), (176, 112, 200), (232, 176, 72), (214, 120, 170)])
+    for a in range(5): c.disc(x + 3.4 * math.cos(a * 1.257), y + 3.4 * math.sin(a * 1.257), 2.7, col, mul(col, .55), .8)
+    c.disc(x, y, 1.6, (248, 220, 120), None)
+c.done()
+c = Cell('villa', 288, 400, 128, 48); ROPE_ = (176, 142, 92)                                                              # side of a rope bridge
+for y in (12, 26): c.line([(-2, y), (130, y)], INK, 4.4); c.line([(-2, y), (130, y)], ROPE_, 2.6)
+for x in range(8, 128, 16): c.line([(x, 8), (x, 40)], INK, 5); c.line([(x, 9), (x, 40)], mul(ROPE_, .85), 3)
+c.rect(-3, 38, 131, 48, OAK); c.done()
+c = Cell('villa', 160, 432, 128, 40); c.rect(-3, 32, 131, 40, OAK_D); c.rect(-3, 2, 131, 10, mul(OAK, 1.12))              # balcony rail with little arches
+for x in range(0, 129, 32): c.rect(x - 3.5, 4, x + 3.5, 38, OAK)
+for x in range(16, 128, 32): c.arc(x, 30, 12, 180, 360, OAK_D, 4.4); c.arc(x, 30, 12, 180, 360, mul(OAK, 1.1), 2.6); c.rect(x - 1.6, 10, x + 1.6, 34, OAK, INK, 1)
+c.done()
+c = Cell('villa', 288, 448, 128, 40); g = lambda x: 5 + 14 * (1 - ((x - 64) / 64) ** 2); c.line([(x, g(x)) for x in range(0, 129, 4)], INK, 2.4)      # little flags, plain colours
+for i in range(7): x = 10 + i * 18; col = ((206, 84, 66), (232, 184, 84), (92, 146, 160), (122, 156, 84))[i % 4]; c.poly([(x - 6, g(x - 6)), (x + 6, g(x + 6)), (x, g(x) + 17)], col, INK, 1.3)
+c.done()
+c = Cell('villa', 448, 304, 48, 128)                                                                                      # rope ladder
+for x in (8, 40): c.line([(x, 0), (x, 128)], INK, 5); c.line([(x, 0), (x, 128)], ROPE_, 3)
+for y in range(8, 128, 15): c.bar((3, y), (45, y), 5.5, mul(OAK, 1.2))
+c.done()
+c = Cell('villa', 416, 440, 96, 56); up = lambda x: 6 + 10 * (1 - ((x - 48) / 48) ** 2); lo = lambda x: 6 + 44 * (1 - ((x - 48) / 48) ** 2)      # hammock
+c.poly([(x, up(x)) for x in range(2, 95, 4)] + [(x, lo(x)) for x in range(94, 1, -4)], (226, 206, 164), INK, 2)
+for i in range(1, 12): x = i * 8; c.line([(x, up(x) + 2), (x + 6, lo(x + 6) - 2)], (184, 158, 112), 1.1); c.line([(x + 6, up(x + 6) + 2), (x, lo(x) - 2)], (184, 158, 112), 1.1)
+c.done()
+random.setstate(keep_)
+
 # ---- seamless pages
 def tile(draw):
     im = Image.new('RGB', (S * 2, S * 2)); draw(ImageDraw.Draw(im)); return im.resize((S, S), Image.LANCZOS).convert('RGBA')
@@ -187,6 +258,14 @@ def shingles(d):      # hand-cut clay shingles, row over row, with moss
     for _ in range(5):
         mx, my = random.uniform(0, 1024), random.uniform(0, 1024)
         for _ in range(26): x, y, r = mx + random.gauss(0, 46), my + random.gauss(0, 32), random.uniform(5, 15); wrap(d, [(x + r * math.cos(a), y + r * .8 * math.sin(a)) for a in [k * .9 for k in range(7)]], fill=mul((146, 142, 62), random.uniform(.8, 1.15)))
+def scales(d):        # round green shingles
+    d.rectangle([0, 0, 1024, 1024], fill=(34, 62, 54)); keep = random.getstate(); random.seed(8)
+    for r in range(8, -1, -1):
+        for i in range(8):
+            x = i * 128 + 64 * (r % 2) + 64; y = r * 128 - 60; base = mul(random.choice([(74, 128, 104), (88, 142, 112), (62, 112, 98), (102, 152, 112), (78, 132, 92)]), random.uniform(.92, 1.08))
+            p = [(x - 62, y - 70)] + [(x + 62 * math.cos(math.pi - a * math.pi / 12), y + 84 * math.sin(a * math.pi / 12)) for a in range(13)] + [(x + 62, y - 70)]
+            wrap(d, p, fill=base, outline=(38, 60, 52), width=6); wrap(d, [(x - 58, y - 50), (x + 58, y - 50), (x + 58, y - 20), (x - 58, y - 20)], fill=mul(base, .74)); wrap(d, [(x + 40 * math.cos(math.pi - a * math.pi / 12), y + 58 * math.sin(a * math.pi / 12)) for a in range(2, 11)], fill=mul(base, 1.14))
+    random.setstate(keep)
 def fieldstone(d):    # rough grey blocks in uneven rows
     d.rectangle([0, 0, 1024, 1024], fill=(104, 96, 88)); y = 0
     for h in (118, 142, 106, 134, 122, 150, 112, 140):
@@ -204,9 +283,9 @@ def bleed(im):
         new = ~known & (n > 0); rgb[new] = acc[new] / n[new][:, None]; known |= new
     return Image.fromarray(a.astype('uint8'))
 old = Image.open(SHEET).convert('RGBA'); sheet = Image.new('RGBA', (5 * S, 6 * S), (255, 255, 255, 255)); sheet.paste(old.crop((0, 0, 5 * S, 5 * S)), (0, 0))
-for i, im in enumerate([bleed(PAGES['hall']), tile(shingles), tile(fieldstone), bleed(PAGES['villa'])]): sheet.paste(im, (i * S, 5 * S))
+for i, im in enumerate([bleed(PAGES['hall']), tile(shingles), tile(fieldstone), bleed(PAGES['villa']), tile(scales)]): sheet.paste(im, (i * S, 5 * S))
 sheet.save(SHEET)
 if len(sys.argv) > 1:
     o = Image.new('RGBA', (1024, 1024), (120, 160, 90, 255))
-    for i, im in enumerate([PAGES['hall'], PAGES['villa'], tile(shingles), tile(fieldstone)]): o.alpha_composite(im, (i % 2 * S, i // 2 * S))
+    for i, im in enumerate([PAGES['hall'], PAGES['villa'], tile(scales), tile(fieldstone)]): o.alpha_composite(im, (i % 2 * S, i // 2 * S))
     o.convert('RGB').resize((1536, 1536)).save(sys.argv[1])

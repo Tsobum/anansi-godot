@@ -379,6 +379,41 @@ func test_halls_and_residences() -> void:
 		assert_has(shown, what, "the test town shows it")
 	play.leave_test_town()
 
+func test_gardens_in_the_trees() -> void:
+	for tier in [1, 3]:
+		var near := BuildingModels.mesh("secret_garden", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "garden %d" % tier)
+		for d: Array in [[10.0, 2300 if tier == 1 else 4500], [30.0, 900 if tier == 1 else 1700], [90.0, 340]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "garden %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "garden %d stays on its plot" % tier)
+	assert_eq(BuildingModels.mesh("secret_garden", 2, Vector2i(2, 2)), BuildingModels.mesh("secret_garden", 1, Vector2i(2, 2)), "no art of its own yet: it keeps the look of the tier before")
+	assert_eq(BuildingArt.drawn_tier("secret_garden", 2), 1)
+
+func test_smoke_and_steam() -> void:
+	for key: String in Smoke.PLACES: # every place belongs to a finished model, and chimneys smoke from the top of something
+		assert_true(ResourceLoader.exists("res://assets/buildings/%s_near.res" % key), key)
+		var box := (load("res://assets/buildings/%s_near.res" % key) as ArrayMesh).get_aabb()
+		for p: Array in Smoke.PLACES[key]:
+			var at := Vector3(p[0], p[1], p[2]) / 8.0
+			assert_true(box.grow(0.05).has_point(at), "%s smokes from inside its own shape" % key)
+	play.test_town()
+	play.view.refresh()
+	var smoke: Smoke = play.view.smoke
+	var n := smoke.multimesh.instance_count
+	assert_gt(n, 100, "the test town has chimneys and pools")
+	assert_lt(n, 1500)
+	smoke.look_from(12.0)
+	assert_true(smoke.visible)
+	smoke.look_from(80.0)
+	assert_false(smoke.visible, "nobody sees it from the realm view")
+	for b: Town.Building in play.campaign.town.living(): # building sites are cold
+		b.built = false
+	play.view.refresh()
+	assert_eq(smoke.multimesh.instance_count, 0)
+	play.leave_test_town()
+
 func test_watercolour_can_be_turned_off() -> void:
 	var near := BuildingModels.mesh("tower", 1, Vector2i.ONE)
 	assert_true(BuildingArt.is_terraced(BuildingModels.mesh("farm", 1, Vector2i(2, 2))), "the copy with ink directions keeps its marks")

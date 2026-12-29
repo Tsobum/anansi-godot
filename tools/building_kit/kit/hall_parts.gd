@@ -37,7 +37,7 @@ const KEYS := Rect2(0, 128, 256, 48)
 const OVEN := Rect2(0, 176, 96, 96)
 const FLUTES := Rect2(96, 176, 64, 128)
 const ROUND_MOSAIC := Rect2(256, 144, 128, 128)
-const PER := {"shingles": 4.6, "fieldstone": 4.2, "stone": 3.4, "brick": 2.8, "wood": 3.2, "tiles": 3.0, "plaster": 5.0, "teal": 3.0, "paving": 3.0}     # units that one copy of a surface covers
+const PER := {"shingles": 4.6, "scales": 4.4, "fieldstone": 4.2, "stone": 3.4, "brick": 2.8, "wood": 3.2, "tiles": 3.0, "plaster": 5.0, "teal": 3.0, "paving": 3.0}     # units that one copy of a surface covers
 
 
 ## Four corners (bottom-left, bottom-right, top-right, top-left) with a repeating surface.

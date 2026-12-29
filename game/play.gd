@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -74,6 +74,7 @@ func _ready() -> void:
 		new_game()
 
 var house_row := Vector2i(-1, -1) ## where the test town shows halls and residences
+var garden_row := Vector2i(-1, -1) ## and the gardens in the trees
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
 func test_town(baths := 0) -> void:
@@ -109,6 +110,7 @@ func _show_row() -> void:
 	campaign.cycle = 3 # the fog is as far back as it goes
 	var first := _line_up(Vector2i(13, 7), [["public_bath", 0, 7], ["public_bath", 3, 4], ["tower", 6, 1], ["tower", 8, 4], ["tower", 10, 7]])
 	house_row = _line_up(Vector2i(15, 5), [["public_bath", 0, 1], ["builders_hall", 3, 1], ["builders_hall", 5, 4], ["builders_hall", 7, 7], ["fighter_house", 9, 1], ["fighter_house", 11, 4], ["fighter_house", 13, 7]])
+	garden_row = _line_up(Vector2i(7, 5), [["secret_garden", 0, 1], ["secret_garden", 4, 7]])
 	if first.x >= 0:
 		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
 		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
@@ -769,6 +771,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "houses":
 			rig.focus = Vector3(house_row.x + 7.0, 0.0, house_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+		if args.models == "gardens":
+			rig.focus = Vector3(garden_row.x + 3.0, 0.0, garden_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill

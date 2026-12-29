@@ -12,6 +12,8 @@ This bakes `out/<name>_near|mid|far.res`, takes pictures of them (`out/*.png`) a
 - Draw a picture on a flat face with `pic` or `on_wall`: "extras" when it has see-through parts, "solid" for walls (cheaper, and it hides what is behind it).
 - Round and curved marble buildings: `kit/bath_parts.gd`.
 - Half-timbered houses, workshops, forts and villas: `kit/hall_parts.gd` (`yard` for the ground outline, `pitched` roofs, `timbered` storeys, `merlons`, `crane`, racks and shields), cells from `tools/make_hall_layers.py`. Run order of the sheet scripts: make_tower_layer, make_farm_layers, make_bath_layers, make_tree_cells, make_hall_layers, make_watercolour.
+- Houses in trees: `kit/tree_house_parts.gd` (trunks with moss, limbs with crowns, round decks, rope bridges, winding stairs, swept and round roofs). Crowns are leaves of kind 1, so they follow the seasons. The sheet's 30 places are now full: another layer needs a seventh row.
+- Give a new model with a chimney, forge or warm pool its place in `game/smoke.gd`.
 - `tools/check.sh OUT NAME:TILES:SIZE ...` bakes several models at once and shows each from four corners, for a quick look while designing.
 - Terraced buildings (`kit/farm_parts.gd`): set `step` (1 = back and highest, to 4 = front) before placing parts; `bank` and `stairs` join two steps and grow with the slope. Build on flat land; `out/<name>_slope.png` shows the result on a hill. The shaders are copied from `game/shaders` by `build.sh`.
 - Design every side, not only the one in the picture: the base follows the building's own outline (no filled-up square), and the back gets windows, doors, bands or plants. `out/<name>_near.png` and `_back.png` show it.

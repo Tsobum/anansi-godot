@@ -10,6 +10,10 @@ const GREY_BARK: Array[Color] = [Color("a98d67"), Color("8d7252"), Color("9c8060
 const RED_BARK: Array[Color] = [Color("b57350"), Color("93705a"), Color("a3603f"), Color("5d4540")]
 
 
+var page := "bath"        # where the foliage picture is, and which kind of leaf it is (0 = by its picture)
+var kind := 0.0
+
+
 func round_(a: float, r: float, y: float) -> Vector3:
 	return Vector3(cos(deg_to_rad(a)) * r, y, sin(deg_to_rad(a)) * r)
 
@@ -59,7 +63,7 @@ func knot(at: Vector3, out: Vector3, r: float, bark: Array[Color]) -> void:
 
 ## A dome of foliage. The picture is laid over it from the top, its ragged rim hangs free below.
 func dome(cell: Rect2, at: Vector3, r: float, high: float, reach: float) -> void:
-	leaf = 3.0 if cell == MAPLE else 4.0
+	leaf = kind if kind > 0.0 else 3.0 if cell == MAPLE else 4.0
 	var n := (7 if r > 1.0 else 5) if lod == 0 else 6
 	var turn := rng.randf() * TAU
 	var rows := [[0.0, 1.0, 0.0], [0.62, 0.72, 0.21], [1.0, 0.10, 0.37], [1.06, -0.36, 0.495]] if lod == 0 else [[0.0, 1.0, 0.0], [0.86, 0.45, 0.30], [1.06, -0.30, 0.495]]
@@ -80,9 +84,9 @@ func dome(cell: Rect2, at: Vector3, r: float, high: float, reach: float) -> void
 			var out: Vector3 = (p.call(k, i) + p.call(k + 1, i) + p.call(k + 1, i + 1)) / 3.0 - at
 			out.y = maxf(out.y, 0.05)
 			var c := tint.darkened(0.05 * k + rng.randf_range(0.0, 0.05))
-			poly("", "bath", [p.call(k, i), p.call(k + 1, i), p.call(k + 1, i + 1)], out, c, [uv.call(k, i), uv.call(k + 1, i), uv.call(k + 1, i + 1)])
+			poly("", page, [p.call(k, i), p.call(k + 1, i), p.call(k + 1, i + 1)], out, c, [uv.call(k, i), uv.call(k + 1, i), uv.call(k + 1, i + 1)])
 			if k > 0:
-				poly("", "bath", [p.call(k, i), p.call(k + 1, i + 1), p.call(k, i + 1)], out, c, [uv.call(k, i), uv.call(k + 1, i + 1), uv.call(k, i + 1)])
+				poly("", page, [p.call(k, i), p.call(k + 1, i + 1), p.call(k, i + 1)], out, c, [uv.call(k, i), uv.call(k + 1, i + 1), uv.call(k, i + 1)])
 	leaf = 0.0
 
 

@@ -1,0 +1,66 @@
+class_name Smoke
+extends MultiMeshInstance3D
+## Smoke from chimneys and forges, steam over warm pools: all of it in one draw call. Looks only.
+## A finished model gets it by its name here: [x, y, z, steam], in kit units (8 = 1 tile) as in tools/building_kit.
+## On a terraced farm the place rises with the back step, where the houses stand.
+
+const PLACES := {
+	"public_bath_1": [[0.0, 0.3, 5.6, 1], [-1.5, 0.3, 3.4, 1], [1.5, 0.3, 2.8, 1], [0.6, 0.3, 4.2, 1]],
+	"public_bath_2": [[0.4, 9.1, -7.0, 0], [0.0, 0.9, 0.0, 1], [2.6, 0.9, 1.2, 1], [-1.6, 0.9, 1.4, 1], [1.2, 0.9, -2.0, 1]],
+	"public_bath_3": [[2.95, 11.1, -6.6, 0], [1.6, 2.0, 4.6, 1], [4.4, 2.0, 1.2, 1], [-0.4, 2.0, 2.6, 1], [1.0, 4.6, -1.6, 1], [-4.0, 4.6, -2.4, 1]],
+	"tower_2": [[-2.0, 14.5, -0.1, 0]],
+	"farm_2": [[-1.9, 8.1, -6.3, 0]],
+	"farm_3": [[-4.3, 9.3, -6.6, 0], [3.7, 9.1, -6.7, 0]],
+	"builders_hall_1": [[0.75, 9.3, 0.0, 0]],
+	"builders_hall_2": [[-0.75, 9.7, 0.25, 0]],
+	"builders_hall_3": [[1.35, 12.0, -1.35, 0]],
+	"fighter_house_1": [[-2.6, 2.2, 3.5, 0]],
+	"fighter_house_2": [[-1.95, 8.9, -0.1, 0], [-2.4, 2.4, 3.6, 0]],
+	"fighter_house_3": [[-2.35, 4.2, 1.5, 0]],
+	"secret_garden_1": [[0.75, 13.1, 2.0, 0]],
+	"secret_garden_3": [[2.7, 15.7, -3.0, 0]],
+}
+const PUFFS: Array[int] = [8, 3] ## for one chimney, for one spot of a pool
+const FAR := 60.0 ## camera distance from which it is too small to see
+
+var _list: Array[Array] = []
+
+func _init() -> void:
+	multimesh = MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
+	multimesh.mesh = QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://game/shaders/smoke.gdshader")
+	mat.set_shader_parameter("wash", load("res://assets/paint/wash.png"))
+	mat.render_priority = 3
+	material_override = mat
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(200, 60, 200))
+
+func clear() -> void:
+	_list.clear()
+
+## A building that has just been placed; lift = how much higher its back step stands.
+func add(id: String, tier: int, where: Transform3D, lift := 0.0) -> void:
+	for p: Array in PLACES.get("%s_%d" % [id, BuildingArt.drawn_tier(id, tier)], []):
+		_list.append([where * (Vector3(p[0], p[1], p[2]) / 8.0) + Vector3(0, lift, 0), int(p[3])])
+
+func done() -> void:
+	var n := 0
+	for s in _list:
+		n += PUFFS[s[1]]
+	multimesh.instance_count = n
+	var k := 0
+	for i in _list.size():
+		var many := PUFFS[_list[i][1]]
+		for j in many:
+			multimesh.set_instance_transform(k, Transform3D(Basis(), _list[i][0]))
+			multimesh.set_instance_custom_data(k, Color(fposmod(float(j) / many + i * 0.37, 1.0), _list[i][1], fposmod(k * 0.618, 1.0), 0.0))
+			k += 1
+
+## Fades out while the camera moves away.
+func look_from(distance: float) -> void:
+	var much := 1.0 - smoothstep(FAR * 0.6, FAR, distance)
+	visible = much > 0.01 and multimesh.instance_count > 0
+	(material_override as ShaderMaterial).set_shader_parameter("strength", much)

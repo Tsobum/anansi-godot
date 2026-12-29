@@ -647,6 +647,10 @@ func _menu(box: VBoxContainer) -> String:
 			var at := Vector2(hud.play.house_row) + Vector2(7.0, 3.0)
 			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
 			hud.close(), false, hud.play.house_row.x >= 0))
+		box.add_child(Look.button("Go to the gardens in the trees", func() -> void:
+			var at := Vector2(hud.play.garden_row) + Vector2(3.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.garden_row.x >= 0))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
