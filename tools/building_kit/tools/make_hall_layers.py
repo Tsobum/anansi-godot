@@ -239,6 +239,18 @@ c = Cell('villa', 416, 440, 96, 56); up = lambda x: 6 + 10 * (1 - ((x - 48) / 48
 c.poly([(x, up(x)) for x in range(2, 95, 4)] + [(x, lo(x)) for x in range(94, 1, -4)], (226, 206, 164), INK, 2)
 for i in range(1, 12): x = i * 8; c.line([(x, up(x) + 2), (x + 6, lo(x + 6) - 2)], (184, 158, 112), 1.1); c.line([(x + 6, up(x + 6) + 2), (x, lo(x) - 2)], (184, 158, 112), 1.1)
 c.done()
+PINE_ = (206, 162, 108); c = Cell('villa', 160, 176, 96, 128); c.rect(-3, -3, 99, 131, PINE_, None)                         # light boards of the cabin
+for i in range(8):
+    y = i * 16; b_ = mul(PINE_, random.uniform(.90, 1.08)); c.rect(-3, y, 99, y + 16, b_, (112, 78, 50), 1.3); x = random.uniform(16, 84); c.line([(x, y), (x, y + 16)], (112, 78, 50), 1.3)
+    for _ in range(3): u = random.uniform(0, 70); v = y + random.uniform(4, 13); c.line([(u, v), (u + random.uniform(10, 26), v + random.uniform(-.8, .8))], mul(b_, .82), .9)
+c.done()
+c = Cell('villa', 0, 464, 160, 48)                                                                                        # flower bed
+for _ in range(120): x = random.uniform(6, 154); h = random.uniform(8, 26) * (1 - .35 * abs(x - 80) / 80); c.poly([(x - 2.4, 48), (x + random.uniform(-5, 5), 48 - h), (x + 2.4, 48)], mul(LEAF, random.uniform(.7, 1.25)), mul(LEAF, .5), .7)
+for i in range(34):
+    x = random.uniform(9, 151); y = random.uniform(9, 38) + 8 * abs(x - 80) / 80; col = random.choice([(232, 170, 54), (220, 92, 60), (206, 104, 168), (104, 132, 212), (244, 214, 110), (226, 126, 150)]); r = random.uniform(2.5, 3.5)
+    for a in range(5): c.disc(x + r * math.cos(a * 1.257), y + r * math.sin(a * 1.257), r * .82, col, mul(col, .6), .7)
+    c.disc(x, y, r * .5, (250, 226, 130), None)
+c.done()
 random.setstate(keep_)
 
 # ---- seamless pages

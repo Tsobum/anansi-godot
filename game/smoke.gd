@@ -17,7 +17,8 @@ const PLACES := {
 	"fighter_house_1": [[-2.6, 2.2, 3.5, 0]],
 	"fighter_house_2": [[-1.95, 8.9, -0.1, 0], [-2.4, 2.4, 3.6, 0]],
 	"fighter_house_3": [[-2.35, 4.2, 1.5, 0]],
-	"secret_garden_1": [[0.75, 13.1, 2.0, 0]],
+	"secret_garden_1": [[0.0, 10.3, 1.9, 0]],
+	"secret_garden_2": [[0.75, 13.1, 2.0, 0]],
 	"secret_garden_3": [[2.7, 15.7, -3.0, 0]],
 }
 const PUFFS: Array[int] = [8, 3] ## for one chimney, for one spot of a pool

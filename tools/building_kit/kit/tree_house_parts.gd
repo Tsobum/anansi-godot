@@ -19,6 +19,8 @@ const ROPES := Rect2(288, 400, 128, 48)
 const ARCH_RAIL := Rect2(160, 432, 128, 40)
 const FLAGS := Rect2(288, 448, 128, 40)
 const ROPE_LADDER := Rect2(448, 304, 48, 128)
+const BOARDS := Rect2(160, 176, 96, 128)
+const FLOWER_BED := Rect2(0, 464, 160, 48)
 const HAMMOCK := Rect2(416, 440, 96, 56)
 
 var _tree: OldTreeParts
@@ -325,6 +327,33 @@ func flags(a: Vector3, b_: Vector3) -> void:
 		return
 	var n := (b_ - a).cross(Vector3.UP).normalized()
 	pic(FLAGS, [a - Vector3(0, 0.8, 0), b_ - Vector3(0, 0.8, 0), b_, a], n, true, "villa")
+
+
+## Window box with flowers.
+func flower_box(f: Dictionary, u0: float, u1: float, y: float) -> void:
+	poly("", "wood", [P(f, u0, y, 0.42), P(f, u1, y, 0.42), P(f, u1, y + 0.35, 0.42), P(f, u0, y + 0.35, 0.42)], f.n, Color.WHITE)
+	pic(ROSES, [P(f, u0 - 0.05, y + 0.05, 0.5), P(f, u1 + 0.05, y + 0.05, 0.5), P(f, u1, y + 0.65, 0.3), P(f, u0, y + 0.65, 0.3)], f.n + Vector3.UP, false, "hall")
+
+
+## A tuft of flowers on the ground or on a root, seen from every side.
+func posy(at: Vector3, w: float, h: float, turn := 0.0) -> void:
+	for k in 2 if lod == 0 else 1:
+		var d := at_(Vector2.ZERO, turn + 90.0 * k, w / 2.0, 0.0)
+		for s: float in [-1.0, 1.0]:
+			pic(part_of(FLOWER_BED, 0.5 * (k % 2), 0.5 * (k % 2) + 0.5), [at - d * s, at + d * s, at + d * s + Vector3(0, h, 0), at - d * s + Vector3(0, h, 0)], d.cross(Vector3.UP) * s, false, "villa")
+
+
+## Swing on two ropes.
+func swing(a: Vector3, b_: Vector3, y: float) -> void:
+	for p: Vector3 in [a, b_]:
+		pole(Vector3(p.x, y, p.z), p, 0.05, 0.05, 3, ROPE)
+	var d := (b_ - a) * Vector3(1, 0, 1)
+	var s := d.cross(Vector3.UP).normalized() * 0.28
+	var m := (a + b_) / 2.0
+	var u := d / 2.0 + d.normalized() * 0.2
+	var c := [Vector3(m.x, y, m.z) - u - s, Vector3(m.x, y, m.z) + u - s, Vector3(m.x, y, m.z) + u + s, Vector3(m.x, y, m.z) - u + s]
+	for k: float in [1.0, -1.0]:
+		poly("", "plain", c.map(func(v: Vector3) -> Vector3: return v + Vector3(0, 0.05 * k, 0)), Vector3.UP * k, LOG.lightened(0.2 if k > 0 else -0.1))
 
 
 func mushroom(at: Vector3, k: float) -> void:

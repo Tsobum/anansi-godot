@@ -380,16 +380,17 @@ func test_halls_and_residences() -> void:
 	play.leave_test_town()
 
 func test_gardens_in_the_trees() -> void:
-	for tier in [1, 3]:
+	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("secret_garden", tier, Vector2i(2, 2))
 		assert_true(BuildingArt.is_art(near), "garden %d" % tier)
-		for d: Array in [[10.0, 2300 if tier == 1 else 4500], [30.0, 900 if tier == 1 else 1700], [90.0, 340]]:
+		for d: Array in [[10.0, [1800, 2300, 4500][tier - 1]], [30.0, [800, 900, 1700][tier - 1]], [90.0, 340]]:
 			var m := BuildingArt.version(near, d[0])
 			assert_lte(m.get_faces().size() / 3, d[1], "garden %d at distance %d" % [tier, d[0]])
 			var box := m.get_aabb()
 			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "garden %d stays on its plot" % tier)
-	assert_eq(BuildingModels.mesh("secret_garden", 2, Vector2i(2, 2)), BuildingModels.mesh("secret_garden", 1, Vector2i(2, 2)), "no art of its own yet: it keeps the look of the tier before")
-	assert_eq(BuildingArt.drawn_tier("secret_garden", 2), 1)
+	assert_ne(BuildingModels.mesh("secret_garden", 1, Vector2i(2, 2)), BuildingModels.mesh("secret_garden", 2, Vector2i(2, 2)), "an upgrade shows")
+	assert_eq(BuildingArt.drawn_tier("secret_garden", 2), 2)
+	assert_eq(BuildingArt.drawn_tier("secret_garden", 4), 3, "without art of its own a tier keeps the look of the tier before")
 
 func test_smoke_and_steam() -> void:
 	for key: String in Smoke.PLACES: # every place belongs to a finished model, and chimneys smoke from the top of something
