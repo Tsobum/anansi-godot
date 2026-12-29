@@ -608,7 +608,7 @@ func _loudness(what: String, node: Node) -> HBoxContainer:
 
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
-	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: two fingers, right mouse button, or Q and E\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
+	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: twist two fingers, right mouse button, or Q and E\nTilt: slide two fingers up or down, or the right mouse button\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
 	box.add_child(Look.label("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], 17, Look.SPUN, true))
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
 	if hud.play.testing:

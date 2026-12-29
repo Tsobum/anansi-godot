@@ -49,7 +49,7 @@ func pyramid(centre: Vector3, half: float, h: float, col: Color, mode := TINT, s
 	for i in sides:
 		var p := centre + Vector3(cos(TAU * (i + 0.5) / sides), 0, sin(TAU * (i + 0.5) / sides)) * half
 		var q := centre + Vector3(cos(TAU * (i + 1.5) / sides), 0, sin(TAU * (i + 1.5) / sides)) * half
-		tri(centre + Vector3(0, h, 0), q, p, c)
+		tri(centre + Vector3(0, h, 0), p, q, c)
 	return self
 
 func mesh() -> ArrayMesh:

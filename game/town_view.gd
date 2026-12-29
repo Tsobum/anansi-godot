@@ -3,7 +3,7 @@ extends WorldView
 ## The player's town in 3D: land, roads, buildings that rise and grow, wild trees, rocks, fog and enemy strongholds.
 ## 1 metre = 1 tile. Reads the campaign, never changes it.
 
-const FOG_Y := 1.7 ## the highest hill stays just below it
+const FOG_Y := 1.7 ## town land stays below it; mountains stand out of it
 const CAMPS: Array[Vector2] = [Vector2(-34, -31), Vector2(33, -33), Vector2(32, 34), Vector2(-33, 33)] ## from the centre
 
 var campaign: Campaign
@@ -18,6 +18,10 @@ var _camps: Array[Node3D] = []
 var _route: MultiMeshInstance3D
 var _signs: Array[Label3D] = []
 var _art := {} ## finished model -> its MultiMesh
+var land: Landscape
+var _heights: ImageTexture
+var _water := ShaderMaterial.new()
+var _sky := ShaderMaterial.new()
 var _ghost := MeshInstance3D.new()
 var _ghost_tiles := MeshInstance3D.new()
 
@@ -25,13 +29,25 @@ func show_campaign(c: Campaign, seed_value: int) -> void:
 	campaign = c
 	_town = c.town
 	_data = c.data
-	_land = TerrainGen.new(_town.n, seed_value, 6.4, 0.50, FOG_Y - 0.05)
+	var dirs: Array[Vector2] = []
+	for name_: String in c.lanes:
+		dirs.append(Raid.DIRS[name_].normalized())
+	var camps: Array[Vector2] = []
+	for i in 4:
+		camps.append(camp_at(i))
+	land = Landscape.new(_town.n, seed_value, dirs, camps)
+	_land = land
+	_heights = ImageTexture.create_from_image(land.image)
+	_make_sky()
+	_make_water()
 	_roads = AutoRoads.new(_town, _land.tile_heights())
 	_road_image = Image.create_empty(_town.n, _town.n, false, Image.FORMAT_L8)
 	_road_tex = ImageTexture.create_from_image(_road_image)
 	_lay_lanes()
 	_make_land(seed_value)
 	_make_fog()
+	_make_wild(seed_value)
+	_make_bridges(dirs)
 	add_child(bars)
 	bars.setup(90)
 	_ghost.material_override = _ghost_look()
@@ -107,6 +123,8 @@ func _choose_detail() -> void:
 	var cam := get_viewport().get_camera_3d() as CameraRig
 	if cam == null:
 		return
+	env.fog_depth_begin = cam.distance * 1.15 + 14.0 # the haze starts behind the town, however far away the camera is
+	env.fog_depth_end = env.fog_depth_begin + 95.0
 	for near: ArrayMesh in _art:
 		var want := BuildingArt.version(near, cam.distance)
 		var mm: MultiMesh = _art[near]
@@ -175,8 +193,9 @@ func _place_everything() -> void:
 			put.call(BuildingModels.mesh("rock", 1, Vector2i.ONE), Vector2(r) + Vector2(0.5, 0.5), Color.WHITE, r.x * 0.7)
 	for i in campaign.field.trees.size():
 		var p := campaign.field.trees[i]
-		put.call(_tree_mesh(), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color(0.18, 0.38, 0.18).lerp(Color(0.32, 0.46, 0.17), fmod(i * 0.37, 1.0)), i * 1.9, 1.05 + 0.3 * fmod(i * 0.61, 1.0))
-	_wild_edge(put)
+		var id: String = ["round", "pine", "birch", "round", "slim"][absi(int(p.x * 3.0 + p.y)) % 5] # by its place, so it stays the same when others fall
+		put.call(Nature.mesh(id), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), (GREENS[id][0] as Color).lerp(GREENS[id][1], fmod(absf(p.x) * 0.37, 1.0)), p.x, 1.0 + 0.2 * fmod(absf(p.y) * 0.61, 1.0))
+	_plants(put)
 	var camps := campaign.quests.strongholds()
 	for i in mini(camps.size(), CAMPS.size()):
 		if int(camps[i].min_rank) > campaign.rank and not camps[i].id in campaign.razed:
@@ -213,17 +232,188 @@ static func _stone_mesh() -> ArrayMesh:
 		_stone = LowPoly.monolith()
 	return _stone
 
-## Forest on unknown land, half swallowed by the mist. It gives way when the known land grows.
-func _wild_edge(put: Callable) -> void:
-	var rng := SimRng.new(campaign.town.n * 7 + 5)
-	for i in int(_town.n * _town.n * 0.13):
-		var p := Vector2(rng.range_f(0.5, _town.n - 0.5), rng.range_f(0.5, _town.n - 0.5))
+## The ground of the whole land: one square a tile on the map, coarser beyond it. Gentle ground is smooth, cliffs keep their facets.
+func _make_land(_seed: int) -> void:
+	_ground.shader = preload("res://game/shaders/ground.gdshader")
+	_ground.set_shader_parameter("roads", _road_tex)
+	_ground.set_shader_parameter("tiles", float(_town.n))
+	_ground.set_shader_parameter("water", Landscape.WATER)
+	Paint.add(_ground)
+	var m := Landscape.MARGIN
+	for cy in range(-m, _town.n + m, 21):
+		for cx in range(-m, _town.n + m, 21):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for y in range(cy, mini(cy + 21, _town.n + m)):
+				for x in range(cx, mini(cx + 21, _town.n + m)):
+					var a := _spot(x, y)
+					var b := _spot(x + 1, y)
+					var c := _spot(x + 1, y + 1)
+					var d := _spot(x, y + 1)
+					for t: Array in ([[a, b, c], [a, c, d]] if (x + y) % 2 == 0 else [[a, b, d], [b, c, d]]):
+						var face: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+						var sharp := smoothstep(0.80, 0.62, face.y)
+						for p: Vector3 in t:
+							var soft := Vector3(land.height_at(p.x - 1, p.z) - land.height_at(p.x + 1, p.z), 2.0, land.height_at(p.x, p.z - 1) - land.height_at(p.x, p.z + 1)).normalized()
+							st.set_normal(soft.lerp(face, sharp).normalized())
+							st.set_color(_soil(p, soft.lerp(face, sharp).y))
+							st.add_vertex(p)
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = _ground
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+
+func _spot(x: int, y: int) -> Vector3:
+	return Vector3(x, land.high[clampi(y + Landscape.MARGIN, 0, land.wide - 1) * land.wide + clampi(x + Landscape.MARGIN, 0, land.wide - 1)], y)
+
+## Grass, meadow, bare rock on the steep, snow on the tops.
+func _soil(p: Vector3, flat_: float) -> Color:
+	var tone := land._hill.get_noise_2d(p.x * 1.7 + 300.0, p.z * 1.7)
+	var g := Color(0.46, 0.57, 0.37).lerp(Color(0.60, 0.62, 0.42), clampf(tone * 0.9 + 0.5, 0.0, 1.0))
+	g = g.lerp(Color(0.43, 0.54, 0.38), smoothstep(1.5, 4.0, p.y))
+	g = g.lerp(Color(0.72, 0.67, 0.64).lerp(Color(0.60, 0.61, 0.72), clampf(tone + 0.5, 0.0, 1.0)), maxf(smoothstep(0.84, 0.66, flat_), smoothstep(3.6, 5.4, p.y + tone * 1.5)))
+	return g.lerp(Color(0.94, 0.95, 0.97), smoothstep(6.0, 7.6, p.y + tone * 2.0) * smoothstep(0.30, 0.55, flat_))
+
+func _make_sky() -> void:
+	_sky.shader = preload("res://game/shaders/sky.gdshader")
+	_sky.set_shader_parameter("wash", load("res://assets/paint/wash.png"))
+	env.sky = Sky.new()
+	env.sky.sky_material = _sky
+	env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.background_mode = Environment.BG_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.fog_enabled = true # far things turn pale and blue, as in a painted landscape
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 34.0
+	env.fog_depth_end = 125.0
+	env.fog_depth_curve = 1.0
+	env.fog_density = 0.75
+	env.fog_sky_affect = 0.0
+
+func _make_water() -> void:
+	_water.shader = preload("res://game/shaders/water.gdshader")
+	_water.set_shader_parameter("land", _heights)
+	_water.set_shader_parameter("side", float(land.wide))
+	_water.set_shader_parameter("margin", float(Landscape.MARGIN))
+	_water.set_shader_parameter("wash", load("res://assets/paint/wash.png"))
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * (_town.n + 2 * Landscape.MARGIN)
+	var node := MeshInstance3D.new()
+	node.mesh = plane
+	node.material_override = _water
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = Vector3(_town.n * 0.5, Landscape.WATER, _town.n * 0.5)
+	add_child(node)
+
+const GREENS := {"pine": [Color(0.24, 0.42, 0.30), Color(0.34, 0.50, 0.30)], "slim": [Color(0.22, 0.40, 0.34), Color(0.30, 0.48, 0.36)], "round": [Color(0.42, 0.58, 0.24), Color(0.62, 0.68, 0.28)],
+	"birch": [Color(0.66, 0.70, 0.30), Color(0.82, 0.72, 0.30)], "bare": [Color.WHITE, Color.WHITE], "bush": [Color(0.40, 0.55, 0.26), Color(0.58, 0.64, 0.30)],
+	"grass": [Color(0.46, 0.60, 0.26), Color(0.68, 0.70, 0.34)], "reed": [Color(0.52, 0.58, 0.30), Color(0.70, 0.66, 0.38)], "flower": [Color(0.86, 0.48, 0.50), Color(0.94, 0.88, 0.62)],
+	"mushroom": [Color(0.78, 0.26, 0.20), Color(0.70, 0.42, 0.28)], "log": [Color.WHITE, Color.WHITE], "stones": [Color(0.72, 0.70, 0.66), Color(0.80, 0.78, 0.74)],
+	"rock": [Color(0.62, 0.60, 0.60), Color(0.74, 0.72, 0.68)], "crag": [Color(0.58, 0.57, 0.62), Color(0.70, 0.68, 0.66)]}
+
+## Forests, rocks and reeds of the land nobody can build on. Made once.
+func _make_wild(seed_value: int) -> void:
+	var rng := SimRng.new(seed_value * 31 + 5)
+	var lots := {}
+	var mid := Vector2.ONE * _town.n * 0.5
+	var put := func(id: String, p: Vector2, size: float, sink := 0.0) -> void:
+		if not lots.has(id):
+			lots[id] = []
+		lots[id].append([Transform3D(Basis(Vector3.UP, rng.next() * TAU).scaled(Vector3(size, size * rng.range_f(0.88, 1.15), size)), Vector3(p.x, ground(p) - sink, p.y)), (GREENS[id][0] as Color).lerp(GREENS[id][1], rng.next())])
+	for i in 8200:
+		var p := Vector2(rng.range_f(-30.0, _town.n + 30.0), rng.range_f(-30.0, _town.n + 30.0))
+		var dice := rng.next()
+		var kind := rng.next()
+		var d := p - mid
+		var box := maxf(absf(d.x), absf(d.y))
+		if box < Landscape.TOWN + 0.8 or land._road(p) < 1.7 or range(4).any(func(k: int) -> bool: return camp_at(k).distance_to(p) < 4.4):
+			continue
+		var wet := land.shore(p)
+		var y := ground(p)
+		var steep := land.slope_at(p)
+		var forest := land._ridge.get_noise_2d(p.x * 1.9 + 90.0, p.y * 1.9) * 1.3 + 0.50 # woods and clearings
+		if wet < 0.55:
+			continue
+		if wet < 1.7:
+			if dice < 0.5:
+				put.call("reed", p, rng.range_f(0.8, 1.3))
+			elif dice < 0.72:
+				put.call("rock", p, rng.range_f(0.35, 0.9), 0.05)
+		elif steep > 0.75 or y > 6.0:
+			if dice < 0.16 and steep < 1.1:
+				put.call("crag", p, rng.range_f(0.7, 1.7), 0.25)
+		elif y > 3.2:
+			if dice < forest * 0.55:
+				put.call("slim" if kind < 0.6 else "pine", p, rng.range_f(0.9, 1.4))
+		elif dice < forest * 0.62:
+			var leafy := land._roll.get_noise_2d(p.x * 0.8 - 200.0, p.y * 0.8) > 0.0
+			put.call(("round" if kind < 0.62 else "birch" if kind < 0.90 else "bush") if leafy else ("pine" if kind < 0.62 else "slim" if kind < 0.94 else "bare"), p, rng.range_f(0.95, 1.55))
+		elif dice > 0.93:
+			put.call("rock" if kind < 0.6 else "log" if kind < 0.8 else "bush", p, rng.range_f(0.6, 1.2), 0.04)
+	for id: String in lots:
+		_spread(id, lots[id])
+
+func _spread(id: String, list: Array) -> void:
+	var mm := _batch(Nature.mesh(id), list.size())
+	for i in list.size():
+		mm.set_instance_transform(i, list[i][0])
+		mm.set_instance_custom_data(i, list[i][1])
+	if id in ["grass", "flower", "stones", "reed", "mushroom"]:
+		(get_child(get_child_count() - 1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## Where a road meets the river.
+func _make_bridges(dirs: Array[Vector2]) -> void:
+	var mid := Vector2.ONE * _town.n * 0.5
+	for dir in dirs:
+		var first := -1.0
+		var last := -1.0
+		for i in 500:
+			var at := 18.0 + i * 0.1
+			if land.shore(mid + dir * at) < 0.9:
+				first = at if first < 0.0 else first
+				last = at
+		if first < 0.0:
+			continue
+		var mm := _batch(Nature.mesh("bridge"), 1)
+		var p := mid + dir * (first + last) * 0.5
+		var high := maxf(maxf(ground(mid + dir * (first - 0.4)), ground(mid + dir * (last + 0.4))), 0.10)
+		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, -dir.angle()).scaled_local(Vector3(last - first + 1.2, 1, 1)), Vector3(p.x, high + 0.04, p.y)))
+		mm.set_instance_custom_data(0, Color.WHITE)
+
+## Small plants and stones of the building land. They never stand in the way: whatever is built takes their place.
+func _plants(_put: Callable) -> void:
+	var rng := SimRng.new(_town.n * 7 + 11)
+	var lots := {}
+	var mid := _town.n * 0.5
+	for i in 1500:
+		var p := Vector2(rng.range_f(mid - 23.0, mid + 23.0), rng.range_f(mid - 23.0, mid + 23.0))
+		var dice := rng.next()
+		var turn := rng.next() * TAU
+		var size := rng.range_f(0.8, 1.35)
 		var tone := rng.next()
-		if campaign.known(Rect2i(Vector2i(p) - Vector2i.ONE, Vector2i(3, 3))) or _lanes[int(p.y) * _town.n + int(p.x)] == 1:
+		var t := Vector2i(p.floor())
+		var k := t.y * _town.n + t.x
+		if _town.at[k] >= 0 or _town.in_core(t) or p.distance_to(Vector2.ONE * mid) < 2.0 or t in campaign.rocks:
 			continue
-		if range(4).any(func(k: int) -> bool: return camp_at(k).distance_to(p) < 4.2):
+		var road := _lanes[k] == 1 or _roads.uses[k] > 0
+		var meadow := land._hill.get_noise_2d(p.x * 3.0, p.y * 3.0)
+		var id := ""
+		if road:
+			id = "stones" if dice < 0.16 else ""
+		elif meadow > 0.05:
+			id = "grass" if dice < 0.62 else "flower" if dice < 0.80 else ""
+		else:
+			id = "grass" if dice < 0.26 else "bush" if dice < 0.29 else "stones" if dice < 0.32 else "mushroom" if dice < 0.35 else "log" if dice < 0.36 else ""
+		if id == "":
 			continue
-		put.call(_tree_mesh(), p, Color(0.14, 0.30, 0.17).lerp(Color(0.24, 0.38, 0.16), tone), tone * 9.0, 1.1 + 0.6 * tone)
+		if not lots.has(id):
+			lots[id] = []
+		lots[id].append([Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size * (0.7 if id == "bush" else 1.0)), Vector3(p.x, ground(p) - 0.01, p.y)), (GREENS[id][0] as Color).lerp(GREENS[id][1], tone)])
+	for id: String in lots:
+		_spread(id, lots[id])
+		_batches.append(get_child(get_child_count() - 1))
 
 ## A sign with its name where each road leaves the fog.
 func _update_signs() -> void:
@@ -273,6 +463,10 @@ func building_on_ray(from: Vector3, dir: Vector3) -> Town.Building:
 
 func _make_fog() -> void:
 	_fog.shader = preload("res://game/shaders/fog.gdshader")
+	_fog.set_shader_parameter("land", _heights)
+	_fog.set_shader_parameter("side", float(land.wide))
+	_fog.set_shader_parameter("margin", float(Landscape.MARGIN))
+	_fog.set_shader_parameter("level", FOG_Y)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * (_town.n + 160)
 	var node := MeshInstance3D.new()
@@ -291,6 +485,9 @@ func _update_fog() -> void:
 		var seen: bool = i < camps.size() and (int(camps[i].min_rank) <= campaign.rank or camps[i].id in campaign.razed)
 		var p := camp_at(i)
 		holes.append(Vector4(p.x, p.y, 4.6 if seen else 0.0, 0.0))
+	for along: float in [-16.0, -5.5, 5.5, 16.0]: # the river and its lake can always be seen from the town
+		var p := land.river_point(along, -1.5)
+		holes.append(Vector4(p.x, p.y, 11.5, 0.0))
 	_fog.set_shader_parameter("holes", holes)
 
 func set_clock(t: float) -> void:
@@ -301,7 +498,11 @@ func set_clock(t: float) -> void:
 		sun.light_energy *= 0.62
 		sun.light_color = sun.light_color.lerp(Color(1.0, 0.97, 0.92), 0.4)
 		env.ambient_light_energy *= 1.04
-	_fog.set_shader_parameter("tint", env.background_color.lerp(Color(0.8, 0.84, 0.88), 0.25))
+	_fog.set_shader_parameter("tint", env.background_color.lerp(Color(0.86, 0.88, 0.90), 0.45))
+	env.fog_light_color = env.background_color.lerp(Color(0.84, 0.88, 0.90), 0.5)
+	_sky.set_shader_parameter("high", env.background_color)
+	_sky.set_shader_parameter("low", env.background_color.lerp(Color(0.93, 0.92, 0.87), 0.75))
+	_water.set_shader_parameter("sky", env.background_color.lerp(Color(0.9, 0.92, 0.92), 0.4))
 
 # ---------- building mode ----------
 

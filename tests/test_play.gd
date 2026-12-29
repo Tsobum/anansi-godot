@@ -169,8 +169,10 @@ func test_the_view_stays_put_when_a_pinch_ends() -> void:
 	_touch(0, Vector2(200, 300), true)
 	_touch(1, Vector2(300, 300), true)
 	_drag(1, Vector2(300, 300), Vector2(360, 300))
+	rig._two_fingers()
 	assert_lt(rig.distance, 24.0, "zoomed in")
 	assert_almost_eq(rig.yaw, play.VIEW_YAW, 1e-6, "a pinch does not turn the view")
+	assert_almost_eq(rig.tilt, 0.0, 1e-6, "nor tilt it")
 	var focus := rig.focus
 	var far := rig.distance
 	_touch(1, Vector2(360, 300), false)
@@ -306,14 +308,10 @@ func test_buildings_stand_on_the_hills() -> void:
 			var r := Rect2i(Vector2i(x, 20), size)
 			for corner: Vector2 in [Vector2(r.position), Vector2(r.end)]:
 				assert_lte(play.view.ground(corner), play.view.base(r) + 0.13, "the uphill side is not buried")
-	var high := 0.0
-	for h in play.view._land.corner:
-		high = maxf(high, h)
-	assert_lt(high, TownView.FOG_Y, "hilltops stay under the fog")
 	var home := Campaign.HOME
-	for y in range(40 - home, 40 + home + 1, 4): # the town of cycle 1 is as good as flat
+	for y in range(40 - home, 40 + home + 1, 4): # soft slopes only in the town of cycle 1
 		for x in range(40 - home, 40 + home - 1, 4):
-			assert_lt(absf(play.view.ground(Vector2(x, y)) - play.view.ground(Vector2(x + 2, y))), 0.25)
+			assert_lt(absf(play.view.ground(Vector2(x, y)) - play.view.ground(Vector2(x + 2, y))), 0.5)
 
 func test_finished_models_and_the_test_town() -> void:
 	var c: Campaign = play.campaign
@@ -358,3 +356,22 @@ func test_music_follows_the_raid_and_sounds_are_made() -> void:
 	assert_eq(play.sfx.volume, 0.0)
 	play.sfx.play("hit")
 	DirAccess.remove_absolute("user://test_settings.json")
+
+func test_two_fingers_sliding_together_tilt_the_view() -> void:
+	var rig: CameraRig = play.rig
+	_touch(0, Vector2(200, 300), true)
+	_touch(1, Vector2(300, 300), true)
+	for i in 10:
+		_drag(0, Vector2(200, 300 - i * 10), Vector2(200, 290 - i * 10))
+		_drag(1, Vector2(300, 300 - i * 10), Vector2(300, 290 - i * 10))
+		rig._two_fingers()
+	assert_lt(rig.tilt, -3.0, "up: look at the mountains")
+	assert_almost_eq(rig.distance, 24.0, 0.01)
+	assert_almost_eq(rig.yaw, play.VIEW_YAW, 1e-6, "sliding is not turning")
+	for i in 12:
+		_drag(1, Vector2(300, 200), Vector2(200, 200) + Vector2(100, 0).rotated((i + 1) * 0.05))
+		rig._two_fingers()
+	assert_gt(absf(rig.yaw - play.VIEW_YAW), 0.2, "a real twist still turns it")
+	rig.tilt = -999.0
+	rig.place()
+	assert_gt(rig.global_position.y, play.view.ground(Vector2(rig.global_position.x, rig.global_position.z)) + 1.0, "never inside a hill")

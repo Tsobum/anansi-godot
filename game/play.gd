@@ -171,8 +171,10 @@ func _show(c: Campaign, seed_value: int) -> void:
 	add_child(crowd)
 	crowd.setup(campaign, view)
 	rig.limit = SIZE
+	rig.ground = view.ground
 	rig.focus = Vector3(SIZE * 0.5, 0, SIZE * 0.5 + 1.0)
 	rig.yaw = VIEW_YAW
+	rig.tilt = 0.0
 	rig.zoom_to(24.0, true)
 	paused = false
 	_acc = 0.0
@@ -737,6 +739,13 @@ func _take_shot(args: Dictionary) -> void:
 	if args.has("dry"):
 		Paint.turn(false)
 		view.set_clock(view.clock)
+	if args.has("river"): # looks over the town's edge at the river and the mountains
+		var out: Vector2 = view.land.side
+		var p := view.land.river_point(float(args.river), -7.0)
+		rig.focus = Vector3(p.x, view.ground(p), p.y)
+		rig.yaw = atan2(-out.x, -out.y)
+	if args.has("tilt"):
+		rig.tilt = float(args.tilt)
 	if args.has("turn"):
 		rig.yaw += deg_to_rad(float(args.turn))
 	if args.has("page"):
