@@ -269,6 +269,20 @@ func test_tower_models() -> void:
 	bare.set_meta("mid", lighter)
 	assert_eq(BuildingArt.version(bare, 90.0), lighter, "no far version: the mid one stays")
 
+func test_trees() -> void:
+	for kind: String in BuildingArt.TREES:
+		var near := BuildingArt.tree(kind)
+		var old: bool = kind in ["pine", "maple", "blossom"]
+		assert_true(BuildingArt.is_art(near), kind)
+		for d: Array in [[10.0, 900 if old else 480], [30.0, 240 if old else 120], [90.0, 40]]:
+			assert_lte(BuildingArt.version(near, d[0]).get_faces().size() / 3, d[1], "%s at %d" % [kind, d[0]])
+		assert_eq(BuildingArt.version(BuildingArt.far_tree(kind), 10.0).get_faces().size(), (near.get_meta("mid") as ArrayMesh).get_faces().size(), "trees in the unknown land start one version lighter")
+		assert_eq(BuildingArt.version(BuildingArt.far_tree(kind), 30.0), near.get_meta("far"))
+		assert_has(BuildingArt.WOOD, kind)
+	assert_eq(BuildingArt.kind_at(Vector2(12.3, 40.9)), BuildingArt.kind_at(Vector2(12.3, 40.9)))
+	for tier in [1, 2, 3]:
+		assert_true(BuildingArt.is_art(BuildingModels.mesh("tree", tier, Vector2i.ONE)), "tree tier %d" % tier)
+
 func test_bath_models() -> void:
 	for tier in [2, 3]:
 		var near := BuildingModels.mesh("public_bath", tier, Vector2i(2, 2))
@@ -299,7 +313,7 @@ func test_farms_follow_the_land() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("farm", tier, Vector2i(2, 2))
 		assert_true(BuildingArt.is_terraced(near), "farm %d" % tier)
-		for d: Array in [[10.0, 1000], [30.0, 550], [90.0, 240]]:
+		for d: Array in [[10.0, 1050], [30.0, 600], [90.0, 240]]:
 			var m := BuildingArt.version(near, d[0])
 			assert_lte(m.get_faces().size() / 3, d[1], "farm %d at distance %d" % [tier, d[0]])
 			var box := m.get_aabb()

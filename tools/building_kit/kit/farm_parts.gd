@@ -38,27 +38,80 @@ func floor_(mat: String, x0: float, x1: float, y: float, col := Color.WHITE, z0 
 	poly("", mat, [Vector3(x0, y, b), Vector3(x1, y, b), Vector3(x1, y, a), Vector3(x0, y, a)], Vector3.UP, col)
 
 
+# ---------- the outline: fields follow the land, not a square ----------
+
+## Half the width of the current step at z. Override for another outline.
+func half(_z: float) -> float:
+	return X
+
+## Front edge of step k (0 = the back of the first one) at x. Override for winding edges.
+func front(k: int, _x: float) -> float:
+	return clampf(Z[k], -7.85, 7.85)
+
+## Where the sides of a step bend (0 = its back, 1 = its front), and into how many pieces its front is cut.
+func bends(_k: int) -> Array:
+	return [0.0, 1.0]
+
+func pieces() -> int:
+	return 1
+
+## Point on step k: u from -1 (left) to 1 (right), v from 0 (back) to 1 (front).
+func spot(k: int, u: float, v: float, y: float) -> Vector3:
+	var z := lerpf(front(k - 1, u * 7.0), front(k, u * 7.0), v)
+	return Vector3(u * half(z), y, z)
+
+
+## The whole ground of the current step.
+func field(mat: String, y: float, col := Color.WHITE) -> void:
+	var k := int(step)
+	var b_ := bends(k)
+	for i in b_.size() - 1:
+		for j in pieces():
+			var u0 := lerpf(-1, 1, float(j) / pieces())
+			var u1 := lerpf(-1, 1, float(j + 1) / pieces())
+			poly("", mat, [spot(k, u0, b_[i + 1], y), spot(k, u1, b_[i + 1], y), spot(k, u1, b_[i], y)], Vector3.UP, col)
+			poly("", mat, [spot(k, u0, b_[i + 1], y), spot(k, u1, b_[i], y), spot(k, u0, b_[i], y)], Vector3.UP, col)
+
+
+func _drop(mat: String, p: Vector3, q: Vector3, out: Vector3, col: Color) -> void:
+	poly("", mat, [Vector3(p.x, UNDER, p.z), Vector3(q.x, UNDER, q.z), q, p], out, col)
+
+
 ## Outer walls of all steps, down into the land.
 func skirts(mat: String, y: float, col: Color) -> void:
-	for k in 4:
-		step = k + 1
-		for s: float in [-1.0, 1.0]:
-			poly("", mat, [Vector3(X * s, UNDER, Z[k]), Vector3(X * s, UNDER, Z[k + 1]), Vector3(X * s, y, Z[k + 1]), Vector3(X * s, y, Z[k])], Vector3(s, 0, 0), col)
-	for e: Array in [[1.0, Z[0], -1.0], [4.0, Z[4], 1.0]]:
-		step = e[0]
-		var z: float = e[1] * 0.99
-		poly("", mat, [Vector3(-X, UNDER, z), Vector3(X, UNDER, z), Vector3(X, y, z), Vector3(-X, y, z)], Vector3(0, 0, e[2]), col)
+	for k in range(1, 5):
+		step = k
+		var b_ := bends(k)
+		for i in b_.size() - 1:
+			for s: float in [-1.0, 1.0]:
+				_drop(mat, spot(k, s, b_[i], y), spot(k, s, b_[i + 1], y), Vector3(s, 0, 0), col)
+	for j in pieces():
+		var u0 := lerpf(-1, 1, float(j) / pieces())
+		var u1 := lerpf(-1, 1, float(j + 1) / pieces())
+		step = 1
+		_drop(mat, spot(1, u0, 0, y), spot(1, u1, 0, y), Vector3(0, 0, -1), col)
+		step = 4
+		_drop(mat, spot(4, u0, 1, y), spot(4, u1, 1, y), Vector3(0, 0, 1), col)
 
 
-## Wall from step k down to the next one, with a rim on top. It grows with the slope.
-func bank(k: int, y: float, mat: String, col: Color, rim: Color, thick := 0.4, x0 := -X, x1 := X) -> void:
+## Wall from step k down to the next one, with a rim on top. It grows with the slope. x0, x1: only a part of it.
+func bank(k: int, y: float, mat: String, col: Color, rim: Color, thick := 0.4, x0 := NAN, x1 := NAN) -> void:
 	step = k
-	foot_step = k + 1
-	foot_y = y - 0.01
-	var z := Z[k]
-	poly("", mat, [Vector3(x0, 0.0, z), Vector3(x1, 0.0, z), Vector3(x1, y, z), Vector3(x0, y, z)], Vector3(0, 0, 1), col)
-	foot_step = -1.0
-	poly("", "plain", [Vector3(x0, y, z), Vector3(x1, y, z), Vector3(x1, y, z - thick), Vector3(x0, y, z - thick)], Vector3.UP, rim)
+	var n := pieces()
+	for j in n:
+		var p := spot(k, lerpf(-1, 1, float(j) / n), 1.0, y)
+		var q := spot(k, lerpf(-1, 1, float(j + 1) / n), 1.0, y)
+		if not is_nan(x0):
+			p.x = maxf(p.x, x0)
+			q.x = minf(q.x, x1)
+			if q.x - p.x < 0.05:
+				continue
+		foot_step = k + 1
+		foot_y = y - 0.01
+		poly("", mat, [Vector3(p.x, -2.5, p.z), Vector3(q.x, -2.5, q.z), q, p], Vector3(0, 0, 1), col)
+		foot_step = -1.0
+		var back := Vector3(0, 0.01, -thick)
+		poly("", "plain", [p + Vector3(0, 0.01, 0), q + Vector3(0, 0.01, 0), q + back, p + back], Vector3.UP, rim)
 
 
 ## Low earth ridge along x (or z), without ends.
@@ -127,21 +180,27 @@ func tree(at: Vector3, h: float, r: float) -> void:
 	poly("", "leaf", range(n).map(func(i): return ring.call(prof[2], i)), Vector3.UP, Color.WHITE)
 
 
-## Fence along both sides of every step, and along the back.
-func fences(cell: Rect2, y: float, h: float, front := false) -> void:
-	for k in 4:
-		step = k + 1
-		var share := (Z[k + 1] - Z[k]) / 8.0
-		for s: float in [-1.0, 1.0]:
-			var x := (X - 0.15) * s
-			crop(part_of(cell, 0, share), [Vector3(x, y, Z[k + 1]), Vector3(x, y, Z[k]), Vector3(x, y + h, Z[k]), Vector3(x, y + h, Z[k + 1])], Vector3(s, 0, 0), true)
+func _fence(cell: Rect2, p: Vector3, q: Vector3, h: float) -> void:
+	var up := Vector3.UP * h
+	crop(part_of(cell, 0, clampf(p.distance_to(q) / 8.0, 0.12, 1.0)), [p, q, q + up, p + up], (q - p).cross(Vector3.UP), true)
+
+
+## Fence along both sides of every step, along the back, and along the front with a gap for the path.
+func fences(cell: Rect2, y: float, h: float, before := false, gap := 1.6) -> void:
+	var inn := 0.97
+	for k in range(1, 5):
+		step = k
+		var b_ := bends(k)
+		for i in b_.size() - 1:
+			for s: float in [-inn, inn]:
+				_fence(cell, spot(k, s, b_[i], y), spot(k, s, b_[i + 1], y), h)
 	step = 1
-	for x0: float in [-X, 0.0]:
-		crop(cell, [Vector3(x0, y, -7.8), Vector3(x0 + X, y, -7.8), Vector3(x0 + X, y + h, -7.8), Vector3(x0, y + h, -7.8)], Vector3(0, 0, 1), true)
-	if front:
+	for j in 2:
+		_fence(cell, spot(1, lerpf(-inn, inn, j / 2.0), 0.02, y), spot(1, lerpf(-inn, inn, (j + 1) / 2.0), 0.02, y), h)
+	if before:
 		step = 4
 		for s: float in [-1.0, 1.0]:
-			crop(part_of(cell, 0, 0.75), [Vector3(1.6 * s, y, 7.8), Vector3(X * s, y, 7.8), Vector3(X * s, y + h, 7.8), Vector3(1.6 * s, y + h, 7.8)], Vector3(0, 0, 1), true)
+			_fence(cell, Vector3(gap * s, y, front(4, gap * s) - 0.12), spot(4, inn * s, 0.985, y), h)
 
 
 ## Ridged roof over a rectangle. along_x: the ridge runs left to right. thatch or tiles.

@@ -84,6 +84,29 @@ static func plinth(size: Vector2i) -> ArrayMesh:
 		_plinths[size] = m
 	return _plinths[size]
 
+## Wild trees by kind; each has near, mid and far versions, its own colours and no tint.
+const TREES := {"leafy": "wild_tree_1", "leafy2": "wild_tree_2", "leafy3": "wild_tree_3", "pine": "wild_pine_1", "maple": "wild_maple_1", "blossom": "wild_blossom_1"}
+## How often each kind stands in a mixed wood.
+const WOOD: Array[String] = ["leafy", "pine", "leafy2", "leafy3", "pine", "maple", "leafy", "blossom", "pine", "leafy2"]
+
+static func tree(kind: String) -> ArrayMesh:
+	var file: String = TREES[kind]
+	return mesh(file.left(-2), int(file.right(1)))
+
+## A tree for a place: the same place always gives the same kind, also when others are felled.
+static func kind_at(p: Vector2) -> String:
+	return WOOD[posmod(int(p.x * 3.7) * 7 + int(p.y * 3.1) * 3, WOOD.size())]
+
+## The same tree one version lighter, for the hundreds in the unknown land around the town.
+static func far_tree(kind: String) -> ArrayMesh:
+	var key := "far " + kind
+	if not _made.has(key):
+		var near := tree(kind)
+		var m := (near.get_meta("mid") as ArrayMesh).duplicate() as ArrayMesh
+		m.set_meta("mid", near.get_meta("far"))
+		_made[key] = m
+	return _made[key]
+
 static func is_art(m: Mesh) -> bool:
 	return m.has_meta("mid") or m.has_meta("plinth")
 

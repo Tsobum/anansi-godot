@@ -18,6 +18,7 @@ var _camps: Array[Node3D] = []
 var _route: MultiMeshInstance3D
 var _signs: Array[Label3D] = []
 var _art := {} ## finished model -> its MultiMesh
+var _forest: Array[Array] = [] ## [tree, MultiMesh] of the wild woods
 var land: Landscape
 var _heights: ImageTexture
 var _water := ShaderMaterial.new()
@@ -125,6 +126,10 @@ func _choose_detail() -> void:
 		return
 	env.fog_depth_begin = cam.distance * 1.15 + 14.0 # the haze starts behind the town, however far away the camera is
 	env.fog_depth_end = env.fog_depth_begin + 95.0
+	for f in _forest:
+		var tree := BuildingArt.version(f[0], cam.distance * 0.75)
+		if (f[1] as MultiMesh).mesh != tree:
+			(f[1] as MultiMesh).mesh = tree
 	for near: ArrayMesh in _art:
 		var want := BuildingArt.version(near, cam.distance)
 		var mm: MultiMesh = _art[near]
@@ -193,8 +198,7 @@ func _place_everything() -> void:
 			put.call(BuildingModels.mesh("rock", 1, Vector2i.ONE), Vector2(r) + Vector2(0.5, 0.5), Color.WHITE, r.x * 0.7)
 	for i in campaign.field.trees.size():
 		var p := campaign.field.trees[i]
-		var id: String = ["round", "pine", "birch", "round", "slim"][absi(int(p.x * 3.0 + p.y)) % 5] # by its place, so it stays the same when others fall
-		put.call(Nature.mesh(id), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), (GREENS[id][0] as Color).lerp(GREENS[id][1], fmod(absf(p.x) * 0.37, 1.0)), p.x, 1.0 + 0.2 * fmod(absf(p.y) * 0.61, 1.0))
+		put.call(BuildingArt.tree(BuildingArt.kind_at(p / Raid.TILE)), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color.WHITE, p.x, 1.0 + 0.2 * fmod(absf(p.y) * 0.61, 1.0))
 	_plants(put)
 	var camps := campaign.quests.strongholds()
 	for i in mini(camps.size(), CAMPS.size()):
@@ -219,13 +223,7 @@ func _place_everything() -> void:
 	stone.set_instance_transform(0, Transform3D(Basis(), Vector3(mid.x, ground(mid), mid.y)))
 	_batches.append(get_child(get_child_count() - 1))
 
-static var _tree: ArrayMesh
 static var _stone: ArrayMesh
-
-static func _tree_mesh() -> ArrayMesh:
-	if _tree == null:
-		_tree = LowPoly.tree()
-	return _tree
 
 static func _stone_mesh() -> ArrayMesh:
 	if _stone == null:
@@ -307,8 +305,7 @@ func _make_water() -> void:
 	node.position = Vector3(_town.n * 0.5, Landscape.WATER, _town.n * 0.5)
 	add_child(node)
 
-const GREENS := {"pine": [Color(0.24, 0.42, 0.30), Color(0.34, 0.50, 0.30)], "slim": [Color(0.22, 0.40, 0.34), Color(0.30, 0.48, 0.36)], "round": [Color(0.42, 0.58, 0.24), Color(0.62, 0.68, 0.28)],
-	"birch": [Color(0.66, 0.70, 0.30), Color(0.82, 0.72, 0.30)], "bare": [Color.WHITE, Color.WHITE], "bush": [Color(0.40, 0.55, 0.26), Color(0.58, 0.64, 0.30)],
+const GREENS := {"bush": [Color(0.40, 0.55, 0.26), Color(0.58, 0.64, 0.30)],
 	"grass": [Color(0.46, 0.60, 0.26), Color(0.68, 0.70, 0.34)], "reed": [Color(0.52, 0.58, 0.30), Color(0.70, 0.66, 0.38)], "flower": [Color(0.86, 0.48, 0.50), Color(0.94, 0.88, 0.62)],
 	"mushroom": [Color(0.78, 0.26, 0.20), Color(0.70, 0.42, 0.28)], "log": [Color.WHITE, Color.WHITE], "stones": [Color(0.72, 0.70, 0.66), Color(0.80, 0.78, 0.74)],
 	"rock": [Color(0.62, 0.60, 0.60), Color(0.74, 0.72, 0.68)], "crag": [Color(0.58, 0.57, 0.62), Color(0.70, 0.68, 0.66)]}
@@ -322,6 +319,12 @@ func _make_wild(seed_value: int) -> void:
 		if not lots.has(id):
 			lots[id] = []
 		lots[id].append([Transform3D(Basis(Vector3.UP, rng.next() * TAU).scaled(Vector3(size, size * rng.range_f(0.88, 1.15), size)), Vector3(p.x, ground(p) - sink, p.y)), (GREENS[id][0] as Color).lerp(GREENS[id][1], rng.next())])
+	var woods := {} ## [kind, part of the land] -> transforms: parts out of sight cost nothing
+	var plant := func(kind: String, p: Vector2, size: float) -> void:
+		var k := [kind, floori(p.x / 35.0), floori(p.y / 35.0)]
+		if not woods.has(k):
+			woods[k] = []
+		woods[k].append(Transform3D(Basis(Vector3.UP, rng.next() * TAU).scaled(Vector3(size, size * rng.range_f(0.90, 1.12), size)), Vector3(p.x, ground(p) - 0.05, p.y)))
 	for i in 8200:
 		var p := Vector2(rng.range_f(-30.0, _town.n + 30.0), rng.range_f(-30.0, _town.n + 30.0))
 		var dice := rng.next()
@@ -346,14 +349,24 @@ func _make_wild(seed_value: int) -> void:
 				put.call("crag", p, rng.range_f(0.7, 1.7), 0.25)
 		elif y > 3.2:
 			if dice < forest * 0.55:
-				put.call("slim" if kind < 0.6 else "pine", p, rng.range_f(0.9, 1.4))
+				plant.call("pine", p, rng.range_f(0.9, 1.4))
 		elif dice < forest * 0.62:
 			var leafy := land._roll.get_noise_2d(p.x * 0.8 - 200.0, p.y * 0.8) > 0.0
-			put.call(("round" if kind < 0.62 else "birch" if kind < 0.90 else "bush") if leafy else ("pine" if kind < 0.62 else "slim" if kind < 0.94 else "bare"), p, rng.range_f(0.95, 1.55))
+			if leafy: # leafy woods with a maple or a blossom tree in between; pine woods elsewhere
+				plant.call("leafy" if kind < 0.34 else "leafy2" if kind < 0.62 else "leafy3" if kind < 0.86 else "maple" if kind < 0.95 else "blossom", p, rng.range_f(0.95, 1.5))
+			else:
+				plant.call("pine" if kind < 0.86 else "leafy2", p, rng.range_f(0.95, 1.5))
 		elif dice > 0.93:
 			put.call("rock" if kind < 0.6 else "log" if kind < 0.8 else "bush", p, rng.range_f(0.6, 1.2), 0.04)
 	for id: String in lots:
 		_spread(id, lots[id])
+	for k: Array in woods:
+		var tree := BuildingArt.far_tree(k[0])
+		var mm := _batch(tree, woods[k].size())
+		for i in woods[k].size():
+			mm.set_instance_transform(i, woods[k][i])
+			mm.set_instance_custom_data(i, Color.WHITE)
+		_forest.append([tree, mm])
 
 func _spread(id: String, list: Array) -> void:
 	var mm := _batch(Nature.mesh(id), list.size())

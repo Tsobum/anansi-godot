@@ -40,6 +40,6 @@ func test_every_shape_is_solid() -> void:
 	for id: String in TownView.GREENS.keys() + ["bridge"]:
 		var a := Nature.mesh(id).surface_get_arrays(0)
 		assert_gt(a[Mesh.ARRAY_VERTEX].size(), 8, id)
-	for m: ArrayMesh in [Nature.mesh("rock"), Nature.mesh("round")]: # faces look outward
+	for m: ArrayMesh in [Nature.mesh("rock"), Nature.mesh("bush")]: # faces look outward
 		var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		assert_gt(v.size(), 100)

@@ -61,8 +61,8 @@ func layout() -> void:
 	# Lights
 	for f in [left, right]:
 		torch(f, 2.0, DECK + 1.5, -0.35)
-	torch(_facet(30, 12), 0.72, 4.3)
-	torch(_facet(60, 12), 0.72, 6.0)
+	torch(_facet(-30, 12), 0.72, 5.4)
+	torch(_facet(90, 12), 0.72, 5.2)
 
 
 ## Wall frame of the shaft's face that looks towards `deg` (0 = front, 90 = right), at its foot.
@@ -88,31 +88,68 @@ func _shaft(sides: int) -> void:
 				cell.size.y *= 0.4
 			pic(cell, p, p[0] + p[1] - Vector3.UP * p[0].y * 2.0, false, "solid")
 	# Buttresses
-	for deg in [45.0, 135.0, 225.0, 290.0]:
+	for deg in [135.0, 210.0]:
 		var f := _facet(deg, 12)
-		buttress(f, f.len / 2.0, 0.42, 4.4 if deg != 45.0 else 3.6, 0.85, 0.3)
+		buttress(f, f.len / 2.0, 0.42, 4.4, 0.85, 0.3)
 	# Doors: one up the stairs, one at ground level
-	arch_door(_facet(-30, 12), 0.76, 0.85, 2.0, 2.6, 0.5, 0.15)
+	arch_door(_facet(-60, 12), 0.76, 0.85, STAIR, 2.6, 0.5, 0.15)
 	arch_door(_facet(90, 12), 0.76, 1.05, 0.0, 3.1, 0.3, 0.2)
-	for spot in [[0, 3.7], [60, 4.6], [180, 3.0], [150, 5.2], [240, 4.6]]:
+	for spot in [[0, 4.6], [60, 4.6], [180, 4.9], [150, 2.2], [240, 4.6], [270, 2.6]]:
 		var f := _facet(spot[0], 12)
 		var lean: float = (R0 - R1) * spot[1] / DECK
 		on_wall(SLIT, f, 0.36, 1.16, spot[1] - 0.2, spot[1] + 1.2, 0.1 - lean + 0.05)
-	# Stairs along the front, down to the right
-	var z0 := 2.0
-	var z1 := 3.85
-	block("stone", -3.1, -0.7, DEEP, 2.0, z0, z1, Color("cfc6b6"), Color.WHITE, "paving")
+	_winding_stairs()
 	if lod > 0:
-		hexa("", "stone", [Vector3(-0.7, DEEP, z0), Vector3(1.6, DEEP, z0), Vector3(1.6, DEEP, z1), Vector3(-0.7, DEEP, z1), Vector3(-0.7, 2.0, z0), Vector3(1.6, 0.1, z0), Vector3(1.6, 0.1, z1), Vector3(-0.7, 2.0, z1)], Color("cfc6b6"))
 		return
-	for i in 4:
-		var x := -0.7 + i * 0.6
-		var y := 1.6 - i * 0.4
-		poly("", "plain", [Vector3(x, y, z0), Vector3(x + 0.6, y, z0), Vector3(x + 0.6, y, z1), Vector3(x, y, z1)], Vector3.UP, ROCK.lightened(0.2))
-		poly("", "plain", [Vector3(x, y, z0), Vector3(x, y + 0.4, z0), Vector3(x, y + 0.4, z1), Vector3(x, y, z1)], Vector3.RIGHT, ROCK.darkened(0.2))
-	hexa("", "stone", [Vector3(-0.7, DEEP, z1 - 0.35), Vector3(1.7, DEEP, z1 - 0.35), Vector3(1.7, DEEP, z1), Vector3(-0.7, DEEP, z1), Vector3(-0.7, 2.6, z1 - 0.35), Vector3(1.7, 0.75, z1 - 0.35), Vector3(1.7, 0.75, z1), Vector3(-0.7, 2.6, z1)], Color("cfc6b6"))
-	block("stone", -3.1, -0.7, 2.0, 2.6, z1 - 0.35, z1, Color("cfc6b6"), ROCK.lightened(0.2))
-	block("stone", -3.1, -2.75, 2.0, 2.6, z0, z1 - 0.35, Color("cfc6b6"), ROCK.lightened(0.2))
+	# Behind: firewood under a lean-to, ivy up the stones
+	var b := _facet(180, 12)
+	for k in 3:
+		var u := 0.1 + 0.5 * (k % 3) + 0.25 * (k / 3)
+		pole(P(b, u, 0.2 + 0.4 * (k / 3), 0.1), P(b, u, 0.2 + 0.4 * (k / 3), 0.75), 0.22, 0.22, 4, LOG.lightened(0.1), true)
+	poly("", "wood", [P(b, -0.35, 1.45, 0.95), P(b, b.len + 0.35, 1.45, 0.95), P(b, b.len + 0.35, 2.15, 0.0), P(b, -0.35, 2.15, 0.0)], b.n + Vector3.UP, Color.WHITE)
+	for u in [-0.25, b.len + 0.25]:
+		pole(P(b, u, DEEP, 0.85), P(b, u, 1.5, 0.85), 0.08, 0.08, 3, LOG_D)
+	for deg in [240.0, 270.0]:
+		ivy(_facet(deg, 12), 0.75, 0.0, 5.2 if deg < 250.0 else 3.6, 0.42, 5)
+
+
+const STAIR := 2.6     # height of the upper door
+
+
+## Steps that wind around the shaft, up from the front right to the door on the left, with a low outer wall.
+func _winding_stairs() -> void:
+	var n := 7 if lod == 0 else 4
+	var a0 := 52.0
+	var a1 := -42.0
+	var p := func(deg: float, r: float, y: float) -> Vector3: return Vector3(sin(deg_to_rad(deg)) * r, y, cos(deg_to_rad(deg)) * r)
+	var ri := 2.55
+	var ro := 3.9
+	for i in n:
+		var a := lerpf(a0, a1, float(i) / n)
+		var b := lerpf(a0, a1, float(i + 1) / n)
+		var y := STAIR * (i + 1.0) / (n + 1.0)
+		var h := STAIR / (n + 1.0)
+		poly("", "plain", [p.call(a, ri, y), p.call(b, ri, y), p.call(b, ro, y), p.call(a, ro, y)], Vector3.UP, ROCK.lightened(0.2))
+		poly("", "plain", [p.call(a, ri, y - h), p.call(a, ro, y - h), p.call(a, ro, y), p.call(a, ri, y)], p.call(a + 90.0, 1.0, 0.0), ROCK.darkened(0.2))
+	# Landing in front of the door
+	for i in 2:
+		var a := lerpf(a1, -78.0, i / 2.0)
+		var b := lerpf(a1, -78.0, (i + 1) / 2.0)
+		poly("", "paving", [p.call(a, ri, STAIR), p.call(b, ri, STAIR), p.call(b, ro, STAIR), p.call(a, ro, STAIR)], Vector3.UP, Color(0.85, 0.82, 0.78))
+	# Outer wall: it rises with the steps and closes behind the landing
+	var m := 6 if lod == 0 else 4
+	for i in m:
+		var a := lerpf(a0, -78.0, float(i) / m)
+		var b := lerpf(a0, -78.0, float(i + 1) / m)
+		var ya := minf(STAIR, STAIR * (a0 - a) / (a0 - a1)) + 0.45
+		var yb := minf(STAIR, STAIR * (a0 - b) / (a0 - a1)) + 0.45
+		var out: Vector3 = p.call((a + b) / 2.0, 1.0, 0.0)
+		var u := i * 0.7
+		poly("", "stone", [p.call(a, ro, DEEP), p.call(b, ro, DEEP), p.call(b, ro, yb), p.call(a, ro, ya)], out, Color("cfc6b6"), [Vector2(u, 1.0), Vector2(u + 0.42, 1.0), Vector2(u + 0.42, -yb * 0.5), Vector2(u, -ya * 0.5)])
+		if lod == 0:
+			poly("", "plain", [p.call(a, ro, ya), p.call(b, ro, yb), p.call(b, ro - 0.3, yb), p.call(a, ro - 0.3, ya)], Vector3.UP, ROCK.lightened(0.25))
+			poly("", "plain", [p.call(a, ro - 0.3, ya - 0.7), p.call(b, ro - 0.3, yb - 0.7), p.call(b, ro - 0.3, yb), p.call(a, ro - 0.3, ya)], -out, ROCK)
+	poly("", "stone", [p.call(-78.0, ri, DEEP), p.call(-78.0, ro, DEEP), p.call(-78.0, ro, STAIR + 0.45), p.call(-78.0, ri, STAIR + 0.45)], p.call(-168.0, 1.0, 0.0), Color("cfc6b6"))
 
 
 func _dormer(fine: bool) -> void:
@@ -145,4 +182,11 @@ func _far() -> void:
 	var e := [Vector3(-3.7, EAVE - 0.2, 3.7), Vector3(3.7, EAVE - 0.2, 3.7), Vector3(3.7, EAVE - 0.2, -3.7), Vector3(-3.7, EAVE - 0.2, -3.7)]
 	for i in 4:
 		poly("", "plain", [e[i], e[(i + 1) % 4], Vector3(0, TOP + 0.4, 0)], e[i] + e[(i + 1) % 4], Color("b4562f"))
-	block("plain", -3.1, -0.4, DEEP, 1.9, 2.0, 3.8, ROCK, ROCK.lightened(0.2))
+	for i in 3:
+		var a := deg_to_rad(40.0 - 38.0 * i)
+		var b := deg_to_rad(2.0 - 38.0 * i)
+		var y := 1.0 + 0.9 * i
+		var p := Vector3(sin(a), 0, cos(a))
+		var q := Vector3(sin(b), 0, cos(b))
+		poly("", "plain", [p * 3.8 + Vector3.UP * DEEP, q * 3.8 + Vector3.UP * DEEP, q * 3.8 + Vector3.UP * y, p * 3.8 + Vector3.UP * y], p + q, ROCK)
+		poly("", "plain", [p * 2.7 + Vector3.UP * y, q * 2.7 + Vector3.UP * y, q * 3.8 + Vector3.UP * y, p * 3.8 + Vector3.UP * y], Vector3.UP, ROCK.lightened(0.2))

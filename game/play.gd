@@ -742,6 +742,9 @@ func _take_shot(args: Dictionary) -> void:
 		_sample_town(scene)
 	if args.has("models"):
 		test_town()
+		if args.models == "trees":
+			var wild := campaign.field.trees[0]
+			rig.focus = Vector3((wild.x + campaign.field.half) / Raid.TILE, 0.4, (wild.y + campaign.field.half) / Raid.TILE)
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill

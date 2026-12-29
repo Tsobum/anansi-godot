@@ -1,35 +1,13 @@
 class_name Nature
 extends RefCounted
-## Small shapes of the land: trees of several kinds, rocks, plants, a bridge. Colours with alpha 1 take the tint of each copy.
+## Small shapes of the land: rocks, plants, a bridge. Trees are finished models (BuildingArt.TREES). Colours with alpha 1 take the tint of each copy.
 
-const BARK := Color(0.40, 0.29, 0.20)
 static var _made := {}
 
 static func mesh(id: String) -> ArrayMesh:
 	if not _made.has(id):
 		var lp := LowPoly.new()
 		match id:
-			"pine":
-				_stem(lp, 0.07, 0.45, BARK)
-				for i in 4:
-					_cone(lp, Vector3(0, 0.28 + i * 0.34, 0), 0.50 - i * 0.105, 0.55, Color(0.86 + 0.07 * i, 0.86 + 0.07 * i, 0.86 + 0.07 * i), 7, i * 0.45)
-			"slim": # a tall narrow pine
-				_stem(lp, 0.06, 0.7, BARK)
-				for i in 5:
-					_cone(lp, Vector3(0, 0.55 + i * 0.33, 0), 0.34 - i * 0.055, 0.50, Color(0.84 + 0.05 * i, 0.84 + 0.05 * i, 0.84 + 0.05 * i), 6, i * 0.5)
-			"round":
-				_stem(lp, 0.08, 0.75, BARK)
-				_blob(lp, Vector3(0, 1.05, 0), Vector3(0.50, 0.42, 0.50), Color.WHITE, 1)
-				_blob(lp, Vector3(0.30, 0.85, 0.12), Vector3(0.32, 0.27, 0.32), Color(0.88, 0.90, 0.88), 2)
-				_blob(lp, Vector3(-0.26, 0.90, -0.16), Vector3(0.34, 0.28, 0.32), Color(0.93, 0.95, 0.93), 3)
-			"birch":
-				_stem(lp, 0.045, 1.05, Color(0.88, 0.86, 0.80))
-				_blob(lp, Vector3(0, 1.25, 0), Vector3(0.30, 0.48, 0.30), Color.WHITE, 4)
-				_blob(lp, Vector3(0.12, 0.95, 0.08), Vector3(0.22, 0.26, 0.22), Color(0.90, 0.92, 0.88), 5)
-			"bare":
-				_stem(lp, 0.075, 1.05, Color(0.45, 0.36, 0.30))
-				for b: Array in [[0.55, 0.4, 0.55], [0.72, 2.3, 0.50], [0.88, 4.4, 0.42], [1.0, 5.6, 0.34], [1.0, 1.3, 0.30]]:
-					_branch(lp, Vector3(0, b[0], 0), b[1], b[2])
 			"bush":
 				_blob(lp, Vector3(0, 0.12, 0), Vector3(0.24, 0.17, 0.24), Color.WHITE, 6)
 				_blob(lp, Vector3(0.17, 0.09, 0.06), Vector3(0.15, 0.12, 0.15), Color(0.9, 0.92, 0.9), 7)
@@ -84,12 +62,6 @@ static func mesh(id: String) -> ArrayMesh:
 		_made[id] = lp.mesh()
 	return _made[id]
 
-static func _stem(lp: LowPoly, r: float, h: float, col: Color) -> void:
-	for i in 5:
-		var a := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0)) * r
-		var b := Vector3(cos(TAU * (i + 1) / 5.0), 0, sin(TAU * (i + 1) / 5.0)) * r
-		lp.quad(b * 0.6 + Vector3(0, h, 0), a * 0.6 + Vector3(0, h, 0), a * 1.25 + Vector3(0, -0.3, 0), b * 1.25 + Vector3(0, -0.3, 0), Color(col, 0.0))
-
 static func _cone(lp: LowPoly, at: Vector3, r: float, h: float, col: Color, sides: int, turn: float) -> void:
 	for i in sides:
 		var p := at + Vector3(cos(turn + TAU * i / sides), 0, sin(turn + TAU * i / sides)) * r * (1.0 if i % 2 == 0 else 0.86)
@@ -119,14 +91,3 @@ static func _blob(lp: LowPoly, at: Vector3, r: Vector3, col: Color, lump: int) -
 			b = c
 			c = x
 		lp.tri(a, b, c, col)
-
-static func _branch(lp: LowPoly, at: Vector3, turn: float, length: float) -> void:
-	var out := Vector3(cos(turn), 0.75, sin(turn)).normalized()
-	var across := out.cross(Vector3.UP).normalized() * 0.03
-	var tip := at + out * length
-	var col := Color(0.42, 0.33, 0.27, 0.0)
-	for w: Vector3 in [across, Vector3(0, 0.03, 0)]:
-		lp.tri(at - w, at + w, tip, col).tri(at + w, at - w, tip, col)
-	var fork := at + out * length * 0.55
-	var twig := fork + Vector3(cos(turn + 0.9), 0.5, sin(turn + 0.9)).normalized() * length * 0.45
-	lp.tri(fork - across * 0.6, fork + across * 0.6, twig, col).tri(fork + across * 0.6, fork - across * 0.6, twig, col)
