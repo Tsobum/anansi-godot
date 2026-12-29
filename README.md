@@ -53,3 +53,4 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - Land: `game/landscape.gd` shapes each game's hills, river, lake and mountains (looks only; `tests/test_land.gd` checks 40 lands: nothing wet or steep where one can build). `game/nature.gd` has the trees, rocks, plants and bridges, `TownView._make_wild` and `_plants` spread them. The river takes the side with the fewest roads. Paint is in `ground`, `water` and `sky.gdshader`.
 - Tilt: slide two fingers up or down, or drag with the right mouse button.
 - Brightness: one setting for the whole picture (`WorldView.set_brightness`, menu 70 to 120%); never tuned per building or model.
+- Walls: buildings are never destroyed while a road is open (`Raid.spare`, `tests/test_walls.gd`); a raider thrown onto a building walks to the nearest free tile. The comparison tests with the HTML game run without this rule.
