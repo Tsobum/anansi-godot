@@ -175,7 +175,7 @@ func _place_everything() -> void:
 			put.call(BuildingModels.mesh("rock", 1, Vector2i.ONE), Vector2(r) + Vector2(0.5, 0.5), Color.WHITE, r.x * 0.7)
 	for i in campaign.field.trees.size():
 		var p := campaign.field.trees[i]
-		put.call(_tree_mesh(), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color(0.18, 0.38, 0.18).lerp(Color(0.32, 0.46, 0.17), fmod(i * 0.37, 1.0)), i * 1.9, 1.05 + 0.3 * fmod(i * 0.61, 1.0))
+		put.call(BuildingArt.wild_tree(i), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color.WHITE, i * 1.9, 1.0 + 0.25 * fmod(i * 0.61, 1.0))
 	_wild_edge(put)
 	var camps := campaign.quests.strongholds()
 	for i in mini(camps.size(), CAMPS.size()):
@@ -200,13 +200,7 @@ func _place_everything() -> void:
 	stone.set_instance_transform(0, Transform3D(Basis(), Vector3(mid.x, ground(mid), mid.y)))
 	_batches.append(get_child(get_child_count() - 1))
 
-static var _tree: ArrayMesh
 static var _stone: ArrayMesh
-
-static func _tree_mesh() -> ArrayMesh:
-	if _tree == null:
-		_tree = LowPoly.tree()
-	return _tree
 
 static func _stone_mesh() -> ArrayMesh:
 	if _stone == null:
@@ -223,7 +217,7 @@ func _wild_edge(put: Callable) -> void:
 			continue
 		if range(4).any(func(k: int) -> bool: return camp_at(k).distance_to(p) < 4.2):
 			continue
-		put.call(_tree_mesh(), p, Color(0.14, 0.30, 0.17).lerp(Color(0.24, 0.38, 0.16), tone), tone * 9.0, 1.1 + 0.6 * tone)
+		put.call(BuildingArt.far_tree(i), p, Color.WHITE, tone * 9.0, 1.05 + 0.5 * tone)
 
 ## A sign with its name where each road leaves the fog.
 func _update_signs() -> void:

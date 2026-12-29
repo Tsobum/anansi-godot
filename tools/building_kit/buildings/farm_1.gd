@@ -6,6 +6,26 @@ const WATER := 0.42
 const MUD := Color(0.86, 0.80, 0.72)
 
 
+## A rounded piece of hillside: narrower at both ends, with edges that wind along the slope.
+func half(z: float) -> float:
+	return 7.7 * pow(1.0 - pow(absf(z / 8.0), 7.0), 1.0 / 7.0) + 0.12 * sin(z * 1.3)
+
+func front(k: int, x: float) -> float:
+	if k == 0:
+		return -7.75 + 0.012 * x * x
+	if k == 4:
+		return 7.7 - 0.022 * x * x
+	return Z[k] + [0.0, 0.32, 0.45, 0.4][k] * sin(x * 0.42 + k * 1.9)
+
+func bends(k: int) -> Array:
+	if lod > 0:
+		return [0.0, 0.3, 1.0] if k == 1 else ([0.0, 0.7, 1.0] if k == 4 else [0.0, 1.0])
+	return [0.0, 0.12, 0.35, 1.0] if k == 1 else ([0.0, 0.62, 0.86, 1.0] if k == 4 else [0.0, 1.0])
+
+func pieces() -> int:
+	return [8, 4, 3][lod]
+
+
 func layout() -> void:
 	if lod == 2:
 		_far()
@@ -13,22 +33,26 @@ func layout() -> void:
 	var fine := lod == 0
 	skirts("soil", TOP, MUD)
 	step = 1
-	floor_("soil", -X, X, TOP - 0.05)
+	field("soil", TOP - 0.05)
 	for k in [1, 2, 3]:
 		bank(k, TOP, "soil", MUD, Color("a98a5c"), 0.45)
 	for k in [2, 3, 4]:
 		step = k
-		var z0 := Z[k - 1]
-		var z1 := Z[k]
-		floor_("water", -X, X, WATER, Color(1.0, 0.86, 0.80))
+		field("water", WATER, Color(1.0, 0.86, 0.80))
 		# Banks around the two paddies of this step; the divider wanders, as in real fields
 		var mid: float = [0.0, -1.3, 1.2, -0.4][k - 1]
-		for x: float in [-X + 0.5, mid, X - 0.5]:
-			ridge(Vector3(x, 0.2, z0), Vector3(x, 0.2, z1), 0.5, TOP - 0.2, "soil", MUD)
+		var b_ := bends(k)
+		for i in b_.size() - 1:
+			for s: float in [-0.95, 0.95]:
+				ridge(spot(k, s, b_[i], 0.2), spot(k, s, b_[i + 1], 0.2), 0.42, TOP - 0.2, "soil", MUD)
+		ridge(Vector3(mid, 0.2, front(k - 1, mid)), Vector3(mid + 0.5, 0.2, front(k, mid)), 0.45, TOP - 0.2, "soil", MUD)
 		if k == 4:
-			ridge(Vector3(-X, 0.2, z1 - 0.45), Vector3(X, 0.2, z1 - 0.45), 0.45, TOP - 0.2, "soil", MUD)
-		for p: Array in [[-X + 0.9, mid - 0.6], [mid + 0.6, X - 0.9]]:
-			plants(RICE, p[0], p[1], z0 + 0.45, z1 - 0.75, WATER, 1.35, 2 if fine else 1, 3 if fine else 1, 0.135)
+			for i in pieces():
+				ridge(spot(4, lerpf(-0.97, 0.97, float(i) / pieces()), 0.95, 0.2), spot(4, lerpf(-0.97, 0.97, float(i + 1) / pieces()), 0.95, 0.2), 0.42, TOP - 0.2, "soil", MUD)
+		var w := minf(half(Z[k - 1]), half(minf(Z[k], 7.0))) - 0.9
+		for p: Array in [[-w, mid - 0.55], [mid + 0.95, w]]:
+			var a := front(k - 1, (p[0] + p[1]) / 2.0)
+			plants(RICE, p[0], p[1], a + 0.5, front(k, (p[0] + p[1]) / 2.0) - (0.75 if k < 4 else 1.0), WATER, 1.35, 2 if fine else 1, 3 if fine else 1, 0.135)
 	fences(POLES, TOP - 0.1, 1.7)
 	step = 1
 	_shed(fine)
@@ -66,6 +90,10 @@ func _shed(fine: bool) -> void:
 	for s: float in [-1.0, 1.0]:
 		for x: float in [-4.6, -1.4]:
 			pole(Vector3(x + 0.1 * s, 6.75, -5.7 - 0.45 * s), Vector3(x + 0.1 * s, 4.85, -5.7 + 1.45 * s), 0.1, 0.1, 3, LOG_D)
+	# Behind the shed: straw, a water barrel, spare poles against the wall
+	pole(Vector3(-4.9, TOP + 0.3, -7.55), Vector3(-3.4, TOP + 0.3, -7.55), 0.3, 0.3, 5, STRAW, true)
+	for i in 3:
+		pole(Vector3(-2.6 + 0.35 * i, TOP - 0.1, -7.72), Vector3(-2.3 + 0.3 * i, 3.5, -7.45), 0.07, 0.07, 3, LOG)
 	# A patched cloth over the ridge
 	poly("", "plain", [Vector3(-3.9, 6.2, -5.65), Vector3(-2.1, 6.2, -5.65), Vector3(-2.4, 4.98, -4.55), Vector3(-3.3, 4.75, -4.35)], Vector3(0, 1, 1), Color("cdb58e"))
 	pole(Vector3(-2.2, TOP + 0.3, -5.9), Vector3(-1.0, TOP + 0.3, -5.5), 0.4, 0.4, 5, STRAW.darkened(0.08), true)
@@ -74,14 +102,14 @@ func _shed(fine: bool) -> void:
 func _far() -> void:
 	skirts("plain", TOP, Color("8a6a4a"))
 	step = 1
-	floor_("plain", -X, X, TOP, Color("9c7a54"))
+	field("plain", TOP, Color("9c7a54"))
 	for k in [1, 2, 3]:
 		bank(k, TOP, "plain", Color("8a6a4a"), Color("a98a5c"), 0.5)
 	for k in [2, 3, 4]:
 		step = k
-		floor_("plain", -X, X, WATER, Color("8fb5ae"))
+		field("plain", WATER, Color("8fb5ae"))
 		var mid: float = [0.0, -1.3, 1.2, -0.4][k - 1]
-		for p: Array in [[-X + 1.0, mid - 0.7], [mid + 0.7, X - 1.0]]:
+		for p: Array in [[-6.2, mid - 0.7], [mid + 0.7, 6.2]]:
 			block("plain", p[0], p[1], WATER, WATER + 0.5, Z[k - 1] + 1.0, Z[k] - 1.2, Color("8fa04a"), Color("a9b358"))
 	step = 1
 	block("plain", -5.6, -0.4, TOP, 3.9, -7.4, -4.0, LOG_D, LOG_D)

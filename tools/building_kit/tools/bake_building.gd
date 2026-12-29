@@ -85,6 +85,8 @@ func _shade(space: PhysicsDirectSpaceState3D, tris: Array[Dictionary]) -> void:
 		var y := 1.0 - (i + 0.5) / 32.0
 		rays.append(Vector3(cos(i * 2.39996) * sqrt(1 - y * y), y, sin(i * 2.39996) * sqrt(1 - y * y)))
 	for t in tris:
+		if t.has("ao"):     # taken over from a finished model
+			continue
 		t.ao = [0.96, 0.96, 0.96]
 		if t.cut or t.layer == 16 or t.col == TowerParts.FIRE:
 			continue

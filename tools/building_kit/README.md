@@ -13,3 +13,6 @@ This bakes `out/<name>_near|mid|far.res`, takes pictures of them (`out/*.png`) a
 - Round and curved marble buildings: `kit/bath_parts.gd`.
 - Terraced buildings (`kit/farm_parts.gd`): set `step` (1 = back and highest, to 4 = front) before placing parts; `bank` and `stairs` join two steps and grow with the slope. Build on flat land; `out/<name>_slope.png` shows the result on a hill. The shaders are copied from `game/shaders` by `build.sh`.
 - Design every side, not only the one in the picture: the base follows the building's own outline (no filled-up square), and the back gets windows, doors, bands or plants. `out/<name>_near.png` and `_back.png` show it.
+- Farms: override `half`, `front` and `bends` for the outline of the fields. Trees: `kit/tree_parts.gd`, green towards +Z and amber and teal towards -Z.
+- `tools/around.gd` shows models from four corners: `tools/godot.sh phone around.gd OUT NAME:SIZE[:mid|far] ...`. Look at it before a model is called done.
+- `source/` holds models of the older kit; `take_over` and `cut_floors` reshape them.

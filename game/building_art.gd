@@ -84,6 +84,22 @@ static func plinth(size: Vector2i) -> ArrayMesh:
 		_plinths[size] = m
 	return _plinths[size]
 
+const WILD := 3 ## shapes of wild trees
+
+## Trees on the player's land, in three shapes.
+static func wild_tree(i: int) -> ArrayMesh:
+	return mesh("wild_tree", posmod(i, WILD) + 1)
+
+## The hundreds of trees in the unknown land around it: always one version lighter.
+static func far_tree(i: int) -> ArrayMesh:
+	var key := "far_tree_%d" % posmod(i, WILD)
+	if not _made.has(key):
+		var tree := wild_tree(i)
+		var m := (tree.get_meta("mid") as ArrayMesh).duplicate() as ArrayMesh
+		m.set_meta("mid", tree.get_meta("far"))
+		_made[key] = m
+	return _made[key]
+
 static func is_art(m: Mesh) -> bool:
 	return m.has_meta("mid") or m.has_meta("plinth")
 

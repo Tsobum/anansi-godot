@@ -748,3 +748,53 @@ func offset_line(line: PackedVector2Array, k: float) -> PackedVector2Array:
 
 func v3(p: Vector2, y: float) -> Vector3:
 	return Vector3(p.x, y, p.y)
+
+
+## Takes over the triangles of a finished model (tiles -> kit units), to reshape it. keep(centre, low, high, layer, normal) says which.
+func take_over(path: String, per_tile: float, keep: Callable) -> void:
+	var m: ArrayMesh = load(path)
+	for i in m.get_surface_count():
+		var a := m.surface_get_arrays(i)
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, idx.size(), 3):
+			var k := [idx[t], idx[t + 1], idx[t + 2]]
+			var p := k.map(func(j: int) -> Vector3: return a[Mesh.ARRAY_VERTEX][j] * per_tile)
+			var layer := roundi((a[Mesh.ARRAY_TEX_UV2][k[0]] as Vector2).x)
+			var lo: Vector3 = p[0].min(p[1]).min(p[2])
+			var hi: Vector3 = p[0].max(p[1]).max(p[2])
+			var n: Vector3 = a[Mesh.ARRAY_NORMAL][k[0]]
+			if not keep.call((p[0] + p[1] + p[2]) / 3.0, lo, hi, layer, n):
+				continue
+			var c: Color = a[Mesh.ARRAY_COLOR][k[0]]
+			tris.append({"p": p, "n": n, "col": Color(c, 1.0), "layer": layer, "cut": m.surface_get_name(i) == "cutout", "s": [0.0, 0.0, 0.0],
+				"uv": k.map(func(j: int) -> Vector2: return a[Mesh.ARRAY_TEX_UV][j]), "ao": k.map(func(j: int) -> float: return a[Mesh.ARRAY_COLOR][j].a)})
+
+
+## Cuts all level faces between two heights to an outline (x, z).
+func cut_floors(outline: PackedVector2Array, y0: float, y1: float) -> void:
+	var out: Array[Dictionary] = []
+	for t in tris:
+		if t.n.y < 0.9 or t.p[0].y < y0 or t.p[0].y > y1:
+			out.append(t)
+			continue
+		var a := Vector2(t.p[0].x, t.p[0].z)
+		var b := Vector2(t.p[1].x, t.p[1].z)
+		var c := Vector2(t.p[2].x, t.p[2].z)
+		var area := (b - a).cross(c - a)
+		for piece in Geometry2D.intersect_polygons(PackedVector2Array([a, b, c]), outline):
+			var tri := Geometry2D.triangulate_polygon(piece)
+			for i in range(0, tri.size(), 3):
+				var q := [piece[tri[i]], piece[tri[i + 1]], piece[tri[i + 2]]]
+				if absf((q[1] - q[0]).cross(q[2] - q[0])) < 0.002:
+					continue
+				if (q[1] - q[0]).cross(q[2] - q[0]) * area < 0.0:
+					q.reverse()
+				var u := t.duplicate()
+				u.p = q.map(func(v: Vector2) -> Vector3: return Vector3(v.x, t.p[0].y, v.y))
+				u.uv = q.map(func(v: Vector2) -> Vector2:
+					var w1 := (v - a).cross(c - a) / area
+					var w2 := (b - a).cross(v - a) / area
+					return t.uv[0] * (1.0 - w1 - w2) + t.uv[1] * w1 + t.uv[2] * w2)
+				u.ao = [0.96, 0.96, 0.96]
+				out.append(u)
+	tris = out
