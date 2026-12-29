@@ -45,6 +45,7 @@ var bosses_beaten := 0
 var boss_slot := 0 ## 0-6: which of the cycle's bosses comes after the wave
 var boss: Raider
 var boss_came := false
+var tally: Variant = null ## hero -> damage done; only counted when a dictionary is put here
 var roster: Array[Dictionary] = [] ## the wave as it arrived (Dark Lich Resurrected calls it again)
 var used := {} ## once-per-raid moves already spent
 var avatar_done := false
@@ -584,7 +585,10 @@ func hit(r: Raider, raw: float, by: Hero = null, from := By.HERO, plain := false
 		if from == By.FAMILIAR and r.rooted > 0.0 and cycle >= 3:
 			extra += float(data.tuning("FERO_ROOT_TAKEN"))
 	var was_alive := r.hp > 0.0
-	r.hp -= raw * (1.0 + extra) * (100.0 / (100.0 + r.armor)) * (1.0 - r.resist) * r.damage_taken
+	var lost := raw * (1.0 + extra) * (100.0 / (100.0 + r.armor)) * (1.0 - r.resist) * r.damage_taken
+	r.hp -= lost
+	if tally != null and by != null:
+		tally[by] = tally.get(by, 0.0) + lost
 	if not was_alive or r.hp > 0.0:
 		return
 	if r.trait_.has("fortitude") and not r.fortitude_used:

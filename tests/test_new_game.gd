@@ -344,3 +344,13 @@ func test_a_saved_game_goes_on_exactly_as_the_original() -> void:
 		assert_eq([copy.rng.state, copy.gold, copy.food, copy.wave, copy.heroes.size(), copy.score()], [c.rng.state, c.gold, c.food, c.wave, c.heroes.size(), c.score()], "seed %d" % (40 + s))
 	assert_null(SaveGame.unpack(data, {"version": 99}))
 	assert_null(SaveGame.unpack(data, null))
+
+func test_the_last_boss_keeps_coming_until_the_cycle_is_won() -> void:
+	var c := Campaign.new_game(data, 77)
+	c.rank = 5
+	c.field.rank = 5
+	c.bosses_beaten = 7
+	c.start_raid()
+	c.field.raiders.clear()
+	c.field.call_boss()
+	assert_eq(c.field.boss.boss_id, "lich")
