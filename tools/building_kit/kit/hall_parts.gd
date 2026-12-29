@@ -63,6 +63,8 @@ func hall(cell: Rect2, f: Dictionary, u0: float, u1: float, y0: float, y1: float
 ## Paved ground with an outline of its own; it reaches down into the land.
 func yard(line: PackedVector2Array, y: float, mat: String, col: Color, side := SLATE, sides := true) -> void:
 	var idx := Geometry2D.triangulate_polygon(line)
+	if idx.is_empty():
+		push_error("SCRIPT ERROR this outline crosses itself, so its ground is missing: %s" % [line])
 	for i in range(0, idx.size(), 3):
 		var t := [line[idx[i]], line[idx[i + 1]], line[idx[i + 2]]]
 		poly("", mat, t.map(func(v: Vector2) -> Vector3: return Vector3(v.x, y, v.y)), Vector3.UP, col, t.map(func(v: Vector2) -> Vector2: return v / float(PER.get(mat, 3.0))))
