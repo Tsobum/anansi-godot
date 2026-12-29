@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 set -e
 GAME=../../assets/buildings
-mkdir -p out surfaces
+mkdir -p out surfaces shaders
 cp $GAME/surfaces.png surfaces/surfaces.png
 for s in opaque cutout; do cp ../../game/shaders/art_$s.gdshader shaders/building_$s.gdshader; done # one source for both
 "${GODOT:-godot}" --headless --path . --import >/dev/null 2>&1 || true
