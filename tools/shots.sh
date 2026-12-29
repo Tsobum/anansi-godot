@@ -5,7 +5,7 @@ out=$1; shift
 shot() { # name, screen, scene, options
   xvfb-run -a -s "-screen 0 $2x24" timeout 100 "${GODOT:-godot}" --audio-driver Dummy --resolution "$2" $3 -- "--shot=$out/$1.png" "${@:4}" 2>&1 | grep -E 'SCRIPT ERROR|SHADER ERROR|^ERROR|res:.*[0-9]\)' | head -8
 }
-all="start town raid boss phone phone-build phone-quests phone-quest phone-boss place wheel models spike-realm"
+all="start town raid boss phone phone-build phone-quests phone-quest phone-boss place wheel models farms spike-realm"
 for n in ${@:-$all}; do
   case $n in
     start) shot $n 1280x720 "" --scene=start ;;
@@ -22,6 +22,11 @@ for n in ${@:-$all}; do
     models-back) shot $n 1280x720 "" --models --zoom=11 --turn=180 ;;
     models-mid) shot $n 1280x720 "" --models --zoom=26 ;;
     models-far) shot $n 1280x720 "" --models --zoom=62 ;;
+    farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
+    farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
+    hills) shot $n 1280x720 "" --models --zoom=80 ;;
+    farms-mid) shot $n 1280x720 "" --models=farms --zoom=26 ;;
+    farms-far) shot $n 1280x720 "" --models=farms --zoom=60 ;;
     wheel) shot $n 540x1170 "" --scene=town --page=wheel ;;
     spike-*) shot $n 1280x800 res://game/spike.tscn --view="${n#spike-}" ;;
   esac &

@@ -3,7 +3,7 @@ extends WorldView
 ## The player's town in 3D: land, roads, buildings that rise and grow, wild trees, rocks, fog and enemy strongholds.
 ## 1 metre = 1 tile. Reads the campaign, never changes it.
 
-const FOG_Y := 1.7
+const FOG_Y := 1.7 ## the highest hill stays just below it
 const CAMPS: Array[Vector2] = [Vector2(-34, -31), Vector2(33, -33), Vector2(32, 34), Vector2(-33, 33)] ## from the centre
 
 var campaign: Campaign
@@ -25,7 +25,7 @@ func show_campaign(c: Campaign, seed_value: int) -> void:
 	campaign = c
 	_town = c.town
 	_data = c.data
-	_land = TerrainGen.new(_town.n, seed_value, 3.2, 0.50)
+	_land = TerrainGen.new(_town.n, seed_value, 6.4, 0.50, FOG_Y - 0.05)
 	_roads = AutoRoads.new(_town, _land.tile_heights())
 	_road_image = Image.create_empty(_town.n, _town.n, false, Image.FORMAT_L8)
 	_road_tex = ImageTexture.create_from_image(_road_image)
@@ -48,6 +48,21 @@ func to_world(x: float, y: float) -> Vector3:
 
 func ground(p: Vector2) -> float:
 	return _land.height_at(p.x, p.y)
+
+## Height a building stands at: its uphill side may be a little in the ground, never more.
+func base(rect: Rect2i) -> float:
+	var high := -INF
+	for y in rect.size.y + 1:
+		for x in rect.size.x + 1:
+			high = maxf(high, ground(Vector2(rect.position) + Vector2(x, y)))
+	return maxf(ground(Vector2(rect.position) + Vector2(rect.size) * 0.5), high - 0.12)
+
+func _lowest(rect: Rect2i) -> float:
+	var low := INF
+	for y in rect.size.y + 1:
+		for x in rect.size.x + 1:
+			low = minf(low, ground(Vector2(rect.position) + Vector2(x, y)))
+	return low
 
 func camp_at(i: int) -> Vector2:
 	return Vector2.ONE * _town.n * 0.5 + CAMPS[i]
@@ -82,9 +97,9 @@ func _process(_delta: float) -> void:
 			high = maxf(high, art.get_aabb().end.y + 0.15)
 		if not b.built or b.upgrading:
 			var total := maxf(0.1, Ledger.at_level(_data.row("Buildings", b.id), "build_sec", b.level if not b.built else b.level + 3))
-			bars.add(Vector3(c.x, ground(c) + high, c.y), 1.0 - clampf(b.work_left / total, 0.0, 1.0), Color(1.0, 0.80, 0.30), 1.1)
+			bars.add(Vector3(c.x, base(b.rect) + high, c.y), 1.0 - clampf(b.work_left / total, 0.0, 1.0), Color(1.0, 0.80, 0.30), 1.1)
 		elif b.durability < b.max_durability * 0.98:
-			bars.add(Vector3(c.x, ground(c) + high, c.y), b.durability / b.max_durability, Color(0.95, 0.45, 0.20), 1.1)
+			bars.add(Vector3(c.x, base(b.rect) + high, c.y), b.durability / b.max_durability, Color(0.95, 0.45, 0.20), 1.1)
 	bars.done()
 
 ## Finished models have a near and lighter versions; the camera's distance decides.
@@ -137,7 +152,24 @@ func _place_everything() -> void:
 		if not b.alive:
 			continue
 		var tint := BuildingModels.roof(b.id, _data.row("Buildings", b.id).category)
-		put.call(BuildingModels.mesh("site", 1, b.rect.size) if not b.built else BuildingModels.mesh(b.id, b.tier(), b.rect.size), b.centre(), tint, float(b.idx) * 1.3 if b.id == "tree" else 0.0)
+		var mesh := BuildingModels.mesh("site", 1, b.rect.size) if not b.built else BuildingModels.mesh(b.id, b.tier(), b.rect.size)
+		if b.id == "tree":
+			put.call(mesh, b.centre(), tint, float(b.idx) * 1.3)
+			continue
+		if not groups.has(mesh):
+			groups[mesh] = []
+		var c := b.centre()
+		if BuildingArt.is_terraced(mesh):
+			var lie := BuildingArt.lay(c, ground)
+			groups[mesh].append([Transform3D(Basis(Vector3.UP, lie[0]), Vector3(c.x, ground(c), c.y)), lie[1]])
+			continue
+		var at := Vector3(c.x, base(b.rect), c.y)
+		groups[mesh].append([Transform3D(Basis(), at), tint])
+		if at.y + mesh.get_aabb().position.y > _lowest(b.rect) - 0.03 and at.y - _lowest(b.rect) > 0.04:
+			var plinth := BuildingArt.plinth(b.rect.size)
+			if not groups.has(plinth):
+				groups[plinth] = []
+			groups[plinth].append([Transform3D(Basis(), at + Vector3(0, -0.01, 0)), tint])
 	for r in campaign.rocks:
 		if _town.at[r.y * _town.n + r.x] < 0:
 			put.call(BuildingModels.mesh("rock", 1, Vector2i.ONE), Vector2(r) + Vector2(0.5, 0.5), Color.WHITE, r.x * 0.7)
@@ -161,6 +193,8 @@ func _place_everything() -> void:
 			mm.set_instance_transform(i, list[i][0])
 			mm.set_instance_custom_data(i, list[i][1])
 		_batches.append(get_child(get_child_count() - 1))
+		if BuildingArt.is_terraced(mesh):
+			(_batches[-1] as GeometryInstance3D).extra_cull_margin = 2.0 # the steps rise above the model's own box
 	var stone := _batch(_stone_mesh(), 1)
 	var mid := Vector2.ONE * _town.n * 0.5
 	stone.set_instance_transform(0, Transform3D(Basis(), Vector3(mid.x, ground(mid), mid.y)))
@@ -227,7 +261,7 @@ func building_on_ray(from: Vector3, dir: Vector3) -> Town.Building:
 			continue
 		var box := (BuildingModels.mesh("site", 1, b.rect.size) if not b.built else BuildingModels.mesh(b.id, b.tier(), b.rect.size)).get_aabb()
 		var c := b.centre()
-		var low := Vector3(b.rect.position.x, ground(c), b.rect.position.y)
+		var low := Vector3(b.rect.position.x, base(b.rect), b.rect.position.y)
 		var body := AABB(low, Vector3(b.rect.size.x, box.end.y * 0.85, b.rect.size.y))
 		var hit: Variant = body.intersects_ray(from, dir)
 		if hit != null and from.distance_to(hit) < near:
@@ -276,12 +310,12 @@ func _ghost_look() -> StandardMaterial3D:
 func show_ghost(id: String, at: Vector2i, size: Vector2i, fits: bool) -> void:
 	var c := Vector2(at) + Vector2(size) * 0.5
 	_ghost.mesh = BuildingModels.mesh(id, 1, size)
-	_ghost.position = Vector3(c.x, ground(c), c.y)
+	_ghost.position = Vector3(c.x, base(Rect2i(at, size)), c.y)
 	(_ghost.material_override as StandardMaterial3D).albedo_color = Color(0.55, 1.0, 0.60, 0.55) if fits else Color(1.0, 0.35, 0.28, 0.55)
 	if not _ghost_tiles.mesh is PlaneMesh:
 		_ghost_tiles.mesh = PlaneMesh.new()
 	(_ghost_tiles.mesh as PlaneMesh).size = Vector2(size)
-	_ghost_tiles.position = Vector3(c.x, ground(c) + 0.06, c.y)
+	_ghost_tiles.position = Vector3(c.x, base(Rect2i(at, size)) + 0.06, c.y)
 	(_ghost_tiles.material_override as StandardMaterial3D).albedo_color = Color(0.4, 1.0, 0.5, 0.35) if fits else Color(1.0, 0.3, 0.2, 0.40)
 	_ground.set_shader_parameter("grid", 1.0)
 	_ghost.visible = true

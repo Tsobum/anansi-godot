@@ -598,9 +598,12 @@ func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
 	if hud.play.testing:
 		box.add_child(Look.button("Back to my town", func() -> void: hud.play.leave_test_town(), true))
+		box.add_child(Look.button("Go to the farms on the hill", func() -> void:
+			hud.play.rig.go_to(Vector3(hud.play.farm_hill.x, hud.play.view.ground(hud.play.farm_hill), hud.play.farm_hill.y))
+			hud.close()))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
-		box.add_child(Look.button("See the new Public Bath and Towers in a test town", func() -> void: hud.play.test_town()))
+		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
 	box.add_child(Look.button("Sound: on" if hud.play.sfx.on else "Sound: off", func() -> void:
 		hud.play.sfx.on = not hud.play.sfx.on
 		hud.rebuild()))

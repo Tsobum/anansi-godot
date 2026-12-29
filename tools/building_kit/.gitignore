@@ -4,3 +4,4 @@ out/
 *.import
 surfaces/surfaces.png
 !surfaces/surfaces.png.import
+shaders/

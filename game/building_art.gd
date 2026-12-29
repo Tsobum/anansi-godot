@@ -28,10 +28,64 @@ static func mesh(id: String, tier: int) -> ArrayMesh:
 static func version(near: ArrayMesh, distance: float) -> ArrayMesh:
 	if distance < NEAR:
 		return near
+	if not near.has_meta("mid"):
+		return near
 	return near.get_meta("far") if distance >= FAR and near.has_meta("far") else near.get_meta("mid")
 
+## Farms are terraced: four level steps, each lifted to the land under it (see art_opaque.gdshader).
+static func is_terraced(m: Mesh) -> bool:
+	return m.has_meta("steps")
+
+const STEPS: Array[float] = [-1.0, -0.325, 0.1125, 0.55, 1.0] ## where the steps begin and end, in tiles from the middle; same as in FarmParts
+
+## How a terraced building lies on the land: [turn, heights of the four steps above the middle]. Its front looks downhill.
+static func lay(centre: Vector2, ground: Callable) -> Array:
+	var mid: float = ground.call(centre)
+	var fall := Vector2(ground.call(centre + Vector2.LEFT) - ground.call(centre + Vector2.RIGHT), ground.call(centre + Vector2.UP) - ground.call(centre + Vector2.DOWN))
+	var turn := 0.0
+	if fall.length() > 0.06:
+		turn = PI * 0.5 * roundf(atan2(fall.x, fall.y) / (PI * 0.5))
+	var h := [0.0, 0.0, 0.0, 0.0]
+	for i in 4:
+		h[i] = -INF
+		for z: float in [STEPS[i], clampf(0.0, STEPS[i], STEPS[i + 1]), STEPS[i + 1]]:
+			for x: float in [-1.0, 0.0, 1.0]:
+				h[i] = maxf(h[i], ground.call(centre + Vector2(x, z).rotated(-turn)) - mid - 0.04) # the fields lie a little higher than their step
+	for i in [2, 1, 0]: # never lower than the step in front of it
+		h[i] = maxf(h[i], h[i + 1])
+	return [turn, Color(h[0], h[1], h[2], h[3])]
+
+static var _plinths := {}
+
+## Stone base for a building on a slope.
+static func plinth(size: Vector2i) -> ArrayMesh:
+	if not _plinths.has(size):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var x := size.x * 0.5 - 0.02
+		var z := size.y * 0.5 - 0.02
+		var c := [Vector2(-x, z), Vector2(x, z), Vector2(x, -z), Vector2(-x, -z)]
+		for i in 5:
+			var p: Vector2 = c[i % 4]
+			var q: Vector2 = c[(i + 1) % 4]
+			var a := [Vector3(p.x, 0, p.y), Vector3(q.x, 0, q.y), Vector3(q.x, -2.6, q.y), Vector3(p.x, -2.6, p.y)] if i < 4 else [Vector3(-x, 0, -z), Vector3(x, 0, -z), Vector3(x, 0, z), Vector3(-x, 0, z)]
+			var across := p.distance_to(q) * 4.0 if i < 4 else x * 8.0
+			var down := 10.4 if i < 4 else z * 8.0
+			var uv := [Vector2.ZERO, Vector2(across, 0), Vector2(across, down), Vector2(0, down)]
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.set_normal((a[1] - a[0]).cross(a[0] - a[2]).normalized() if i < 4 else Vector3.UP)
+				st.set_color(Color(0.80, 0.78, 0.74, 0.95))
+				st.set_uv(uv[k])
+				st.set_uv2(Vector2(2 if i < 4 else 5, 0))
+				st.add_vertex(a[k])
+		var m := st.commit()
+		m.surface_set_material(0, _look("opaque"))
+		m.set_meta("plinth", true)
+		_plinths[size] = m
+	return _plinths[size]
+
 static func is_art(m: Mesh) -> bool:
-	return m.has_meta("mid")
+	return m.has_meta("mid") or m.has_meta("plinth")
 
 static func _dress(m: ArrayMesh) -> ArrayMesh:
 	for s in m.get_surface_count():

@@ -4,6 +4,7 @@ extends SceneTree
 
 var cam := Camera3D.new()
 var looks := {}
+var ground: MeshInstance3D
 var vp := SubViewport.new() ## not the window: its size can't be relied on
 
 func _initialize() -> void:
@@ -17,7 +18,7 @@ func _initialize() -> void:
 	cam.fov = 14
 	vp.add_child(cam)
 	await process_frame
-	var ground := MeshInstance3D.new()
+	ground = MeshInstance3D.new()
 	ground.mesh = PlaneMesh.new()
 	ground.mesh.size = Vector2(60, 60)
 	var g := StandardMaterial3D.new()
@@ -33,6 +34,11 @@ func _initialize() -> void:
 	var wide: float = m.near.get_aabb().size.x
 	await _shot(nm + "_near", [[m.near, 45], [m.near, 135], [m.near, 225], [m.near, 315]], tall, wide)
 	await _shot(nm + "_versions", [[m.near, 24], [m.mid, 24], [m.far, 24]], tall, wide)
+	if m.near.has_meta("steps"): # terraced: the same model on a slope that falls 0.9 tile over the plot
+		ground.visible = false
+		vp.size = Vector2i(1600, 700)
+		await _shot(nm + "_slope", [[m.near, 45], [m.near, 100], [m.near, 225], [m.mid, 45], [m.far, 45]], tall, wide, 0.45)
+		ground.visible = true
 	vp.size = Vector2i(1000, 1200)
 	await _shot(nm + "_front", [[m.near, 45]], tall, wide)
 	quit()
@@ -44,11 +50,27 @@ func _look(kind: String) -> ShaderMaterial:
 		looks[kind].set_shader_parameter("surfaces", load("res://surfaces/surfaces.png"))
 	return looks[kind]
 
-func _shot(file: String, what: Array, tall: float, wide: float) -> void:
+func _shot(file: String, what: Array, tall: float, wide: float, slope := 0.0) -> void:
 	var made := []
 	for i in what.size():
-		var mi := MeshInstance3D.new()
-		mi.mesh = what[i][0]
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = MultiMesh.new()
+		mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		mi.multimesh.use_custom_data = true
+		mi.multimesh.use_colors = true # without it this renderer draws vertex colours black
+		mi.multimesh.mesh = what[i][0]
+		mi.multimesh.instance_count = 1
+		mi.multimesh.set_instance_transform(0, Transform3D())
+		mi.multimesh.set_instance_color(0, Color.WHITE)
+		mi.multimesh.set_instance_custom_data(0, Color(1.0, 0.325, -0.1125, -0.55) * slope)
+		mi.extra_cull_margin = 3.0
+		if slope > 0.0:
+			var land := MeshInstance3D.new()
+			land.mesh = PlaneMesh.new()
+			land.mesh.size = Vector2(1, 1) * wide * 1.25
+			land.material_override = ground.material_override
+			land.basis = Basis(Vector3.RIGHT, atan(slope))
+			mi.add_child(land)
 		mi.position.x = (i - (what.size() - 1) / 2.0) * wide * 1.6
 		mi.rotation_degrees.y = -what[i][1]
 		vp.add_child(mi)
