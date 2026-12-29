@@ -77,6 +77,9 @@ func _process(_delta: float) -> void:
 			continue
 		var c := b.centre()
 		var high := 1.2 + 0.4 * b.rect.size.x + 0.25 * b.tier()
+		var art := BuildingArt.mesh(b.id, b.tier()) if b.built else null
+		if art != null:
+			high = maxf(high, art.get_aabb().end.y + 0.15)
 		if not b.built or b.upgrading:
 			var total := maxf(0.1, Ledger.at_level(_data.row("Buildings", b.id), "build_sec", b.level if not b.built else b.level + 3))
 			bars.add(Vector3(c.x, ground(c) + high, c.y), 1.0 - clampf(b.work_left / total, 0.0, 1.0), Color(1.0, 0.80, 0.30), 1.1)
@@ -84,14 +87,13 @@ func _process(_delta: float) -> void:
 			bars.add(Vector3(c.x, ground(c) + high, c.y), b.durability / b.max_durability, Color(0.95, 0.45, 0.20), 1.1)
 	bars.done()
 
-## Finished models have a near and a lighter version; the camera's distance decides.
+## Finished models have a near and lighter versions; the camera's distance decides.
 func _choose_detail() -> void:
 	var cam := get_viewport().get_camera_3d() as CameraRig
 	if cam == null:
 		return
-	var close := cam.distance < BuildingArt.NEAR
 	for near: ArrayMesh in _art:
-		var want: ArrayMesh = near if close else near.get_meta("mid")
+		var want := BuildingArt.version(near, cam.distance)
 		var mm: MultiMesh = _art[near]
 		if mm.mesh != want:
 			mm.mesh = want

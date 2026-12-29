@@ -1,0 +1,6 @@
+.godot/
+out/
+*.uid
+*.import
+surfaces/surfaces.png
+!surfaces/surfaces.png.import
