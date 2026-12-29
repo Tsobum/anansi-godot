@@ -388,7 +388,6 @@ func test_music_follows_the_raid_and_sounds_are_made() -> void:
 	play.sfx.play("hit")
 	DirAccess.remove_absolute("user://test_settings.json")
 
-<<<<<<< HEAD
 func test_two_fingers_sliding_together_tilt_the_view() -> void:
 	var rig: CameraRig = play.rig
 	_touch(0, Vector2(200, 300), true)
@@ -407,7 +406,7 @@ func test_two_fingers_sliding_together_tilt_the_view() -> void:
 	rig.tilt = -999.0
 	rig.place()
 	assert_gt(rig.global_position.y, play.view.ground(Vector2(rig.global_position.x, rig.global_position.z)) + 1.0, "never inside a hill")
-=======
+
 func test_a_lost_building_is_never_silent() -> void:
 	var c: Campaign = play.campaign
 	c.gold = 99999
@@ -460,4 +459,3 @@ func test_the_screen_shows_every_building_through_a_boss_raid() -> void:
 	assert_true(play.view.ruins.is_empty())
 	var copy := SaveGame.unpack(play.data, JSON.parse_string(SaveGame.text(c)))
 	assert_eq(copy.town.living().size(), all, "and come back when the town is loaded")
->>>>>>> origin/main
