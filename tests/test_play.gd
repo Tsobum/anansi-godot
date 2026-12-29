@@ -262,7 +262,21 @@ func test_tower_models() -> void:
 			assert_lte(count.call(m), d[1], "tower %d at distance %d" % [tier, d[0]])
 			var box := m.get_aabb()
 			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "tower %d stays on its tile" % tier)
-	assert_eq(BuildingArt.version(BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)), 90.0).get_faces().size(), (load("res://assets/buildings/public_bath_3_mid.res") as ArrayMesh).get_faces().size(), "no far version: the mid one stays")
+	var bare := ArrayMesh.new()
+	var lighter := ArrayMesh.new()
+	bare.set_meta("mid", lighter)
+	assert_eq(BuildingArt.version(bare, 90.0), lighter, "no far version: the mid one stays")
+
+func test_bath_models() -> void:
+	for tier in [2, 3]:
+		var near := BuildingModels.mesh("public_bath", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "bath %d" % tier)
+		for d: Array in [[10.0, 5000], [30.0, 1900 if tier == 3 else 2800], [90.0, 300]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "bath %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "bath %d stays on its plot" % tier)
+	assert_ne(BuildingModels.mesh("public_bath", 2, Vector2i(2, 2)), BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)))
 
 func test_watercolour_can_be_turned_off() -> void:
 	var near := BuildingModels.mesh("tower", 1, Vector2i.ONE)

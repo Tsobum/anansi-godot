@@ -27,6 +27,8 @@ func _initialize() -> void:
 	vp.add_child(ground)
 	var m := {}
 	for v in ["near", "mid", "far"]:
+		if not FileAccess.file_exists("res://out/%s_%s.res" % [nm, v]): # made from another source
+			DirAccess.copy_absolute(ProjectSettings.globalize_path("res://").path_join("../../assets/buildings/%s_%s.res" % [nm, v]), "res://out/%s_%s.res" % [nm, v])
 		m[v] = load("res://out/%s_%s.res" % [nm, v])
 		for s in m[v].get_surface_count():
 			m[v].surface_set_material(s, _look(m[v].surface_get_name(s)))

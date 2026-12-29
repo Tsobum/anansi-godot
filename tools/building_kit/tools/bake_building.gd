@@ -17,6 +17,8 @@ func _initialize() -> void:
 	for lod in 3:
 		var b: BuildingKit = script.new()
 		b.generate(lod)
+		if b.tris.is_empty():     # this layout makes only some of the versions
+			continue
 		for t in b.tris:
 			for p: Vector3 in t.p:
 				if maxf(absf(p.x), absf(p.z)) > half + 0.001:
