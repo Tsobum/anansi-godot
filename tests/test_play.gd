@@ -392,6 +392,45 @@ func test_gardens_in_the_trees() -> void:
 	assert_eq(BuildingArt.drawn_tier("secret_garden", 2), 2)
 	assert_eq(BuildingArt.drawn_tier("secret_garden", 4), 3, "without art of its own a tier keeps the look of the tier before")
 
+func test_arenas() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("arena", tier, Vector2i(4, 4))
+		assert_true(BuildingArt.is_art(near), "arena %d" % tier)
+		for d: Array in [[10.0, 3500], [30.0, 1700], [90.0, 480]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "arena %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -2.0 and box.position.z >= -2.0 and box.end.x <= 2.0 and box.end.z <= 2.0, "arena %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.arena_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_bases_follow_the_building() -> void:
+	# On a slope a round arena stands on round stone, never on a square block
+	for what: Array in [["arena", 1, 4], ["arena", 3, 4], ["public_bath", 1, 2], ["tower", 2, 1], ["builders_hall", 1, 1]]:
+		var size := Vector2i.ONE * int(what[2])
+		var near := BuildingModels.mesh(what[0], what[1], size)
+		var line := BuildingArt.outline(near)
+		assert_gt(line.size(), 5, "%s %d is no square" % [what[0], what[1]])
+		var m := BuildingArt.plinth(size, near)
+		assert_ne(m, BuildingArt.plinth(size))
+		var box := m.get_aabb()
+		assert_true(box.size.x <= size.x + 0.01 and box.size.z <= size.y + 0.01)
+		var facing_out := 0
+		var up := 0
+		var a := m.surface_get_arrays(0)
+		for i in range(0, a[Mesh.ARRAY_VERTEX].size(), 3):
+			var n: Vector3 = a[Mesh.ARRAY_NORMAL][i]
+			var c: Vector3 = (a[Mesh.ARRAY_VERTEX][i] + a[Mesh.ARRAY_VERTEX][i + 1] + a[Mesh.ARRAY_VERTEX][i + 2]) / 3.0
+			var wound: Vector3 = (a[Mesh.ARRAY_VERTEX][i + 2] - a[Mesh.ARRAY_VERTEX][i]).cross(a[Mesh.ARRAY_VERTEX][i + 1] - a[Mesh.ARRAY_VERTEX][i])
+			assert_gt(wound.dot(n), 0.0, "every face can be seen from its own side")
+			if n.y > 0.9:
+				up += 1
+			elif n.dot(c - box.get_center()) > 0.0:
+				facing_out += 1
+		assert_eq(facing_out, line.size() * 2)
+		assert_eq(up, line.size() - 2)
+
 func test_smoke_and_steam() -> void:
 	for key: String in Smoke.PLACES: # every place belongs to a finished model, and chimneys smoke from the top of something
 		assert_true(ResourceLoader.exists("res://assets/buildings/%s_near.res" % key), key)

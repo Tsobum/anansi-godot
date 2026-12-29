@@ -294,7 +294,7 @@ def bleed(im):
         for ax, s in ((0, 1), (0, -1), (1, 1), (1, -1)): k = np.roll(known, s, ax); acc += np.roll(rgb, s, ax) * k[..., None]; n += k
         new = ~known & (n > 0); rgb[new] = acc[new] / n[new][:, None]; known |= new
     return Image.fromarray(a.astype('uint8'))
-old = Image.open(SHEET).convert('RGBA'); sheet = Image.new('RGBA', (5 * S, 6 * S), (255, 255, 255, 255)); sheet.paste(old.crop((0, 0, 5 * S, 5 * S)), (0, 0))
+old = Image.open(SHEET).convert('RGBA'); sheet = Image.new('RGBA', (5 * S, max(6 * S, old.height)), (255, 255, 255, 255)); sheet.paste(old, (0, 0))
 for i, im in enumerate([bleed(PAGES['hall']), tile(shingles), tile(fieldstone), bleed(PAGES['villa']), tile(scales)]): sheet.paste(im, (i * S, 5 * S))
 sheet.save(SHEET)
 if len(sys.argv) > 1:

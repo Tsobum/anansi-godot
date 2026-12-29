@@ -201,7 +201,7 @@ func _place_everything() -> void:
 		if b.built:
 			smoke.add(b.id, b.tier(), groups[mesh][-1][0])
 		if at.y + mesh.get_aabb().position.y > _lowest(b.rect) - 0.03 and at.y - _lowest(b.rect) > 0.04:
-			var plinth := BuildingArt.plinth(b.rect.size)
+			var plinth := BuildingArt.plinth(b.rect.size, mesh as ArrayMesh)
 			if not groups.has(plinth):
 				groups[plinth] = []
 			groups[plinth].append([Transform3D(Basis(), at + Vector3(0, -0.01, 0)), tint])
