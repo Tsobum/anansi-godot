@@ -71,13 +71,14 @@ func to_world(x: float, y: float) -> Vector3:
 func ground(p: Vector2) -> float:
 	return _land.height_at(p.x, p.y)
 
-## Height a building stands at: its uphill side may be a little in the ground, never more.
+## Height a building stands at: its highest corner, so that yards, sand and thin floors never lie under the grass.
+## The stone base fills the gap on the downhill side.
 func base(rect: Rect2i) -> float:
 	var high := -INF
 	for y in rect.size.y + 1:
 		for x in rect.size.x + 1:
 			high = maxf(high, ground(Vector2(rect.position) + Vector2(x, y)))
-	return maxf(ground(Vector2(rect.position) + Vector2(rect.size) * 0.5), high - 0.12)
+	return high
 
 func _lowest(rect: Rect2i) -> float:
 	var low := INF

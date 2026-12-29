@@ -120,5 +120,5 @@ for _ in range(24):
     acc = np.zeros_like(rgb); n = np.zeros(known.shape)
     for ax, s in ((0, 1), (0, -1), (1, 1), (1, -1)): k = np.roll(known, s, ax); acc += np.roll(rgb, s, ax) * k[..., None]; n += k
     new = ~known & (n > 0); rgb[new] = acc[new] / n[new][:, None]; known |= new
-old = Image.open(SHEET).convert('RGBA'); sheet = Image.new('RGBA', (5 * S, 7 * S), (255, 255, 255, 255)); sheet.paste(old, (0, 0)); sheet.paste(Image.fromarray(a.astype('uint8')), (0, 6 * S)); sheet.save(SHEET)
+old = Image.open(SHEET).convert('RGBA'); sheet = Image.new('RGBA', (5 * S, max(7 * S, old.height)), (255, 255, 255, 255)); sheet.paste(old, (0, 0)); sheet.paste(Image.fromarray(a.astype('uint8')), (0, 6 * S)); sheet.save(SHEET)
 if len(sys.argv) > 1: o = Image.new('RGBA', (S, S), (120, 160, 90, 255)); o.alpha_composite(page); o.convert('RGB').resize((1280, 1280)).save(sys.argv[1])

@@ -392,6 +392,19 @@ func test_gardens_in_the_trees() -> void:
 	assert_eq(BuildingArt.drawn_tier("secret_garden", 2), 2)
 	assert_eq(BuildingArt.drawn_tier("secret_garden", 4), 3, "without art of its own a tier keeps the look of the tier before")
 
+func test_markets() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("marketplace", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "market %d" % tier)
+		for d: Array in [[10.0, 2600], [30.0, 1450], [90.0, 520]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "market %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "market %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.market_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_arenas() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("arena", tier, Vector2i(4, 4))
@@ -495,7 +508,7 @@ func test_buildings_stand_on_the_hills() -> void:
 		for size: Vector2i in [Vector2i.ONE, Vector2i(2, 2), Vector2i(4, 4)]:
 			var r := Rect2i(Vector2i(x, 20), size)
 			for corner: Vector2 in [Vector2(r.position), Vector2(r.end)]:
-				assert_lte(play.view.ground(corner), play.view.base(r) + 0.13, "the uphill side is not buried")
+				assert_lte(play.view.ground(corner), play.view.base(r) + 0.001, "the uphill side is not buried")
 	var home := Campaign.HOME
 	for y in range(40 - home, 40 + home + 1, 4): # soft slopes only in the town of cycle 1
 		for x in range(40 - home, 40 + home - 1, 4):

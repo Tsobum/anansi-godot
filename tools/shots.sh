@@ -46,6 +46,10 @@ for n in ${@:-$all}; do
     arenas-back) shot $n 1280x720 "" --models=arenas --zoom=17 --turn=180 --clock=0.42 ;;
     arenas-night) shot $n 1280x720 "" --models=arenas --zoom=17 --clock=0.0 ;;
     arenas-winter) shot $n 1280x720 "" --models=arenas --zoom=17 --season=3 --clock=0.42 ;;
+    markets) shot $n 1280x720 "" --models=markets --zoom=9 --clock=0.42 ;;
+    markets-back) shot $n 1280x720 "" --models=markets --zoom=9 --turn=180 --clock=0.42 ;;
+    markets-night) shot $n 1280x720 "" --models=markets --zoom=9 --clock=0.0 ;;
+    markets-winter) shot $n 1280x720 "" --models=markets --zoom=9 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
