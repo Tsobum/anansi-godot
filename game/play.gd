@@ -46,6 +46,7 @@ var _clash := 0.0
 var save_path := "user://town.json"
 var _saved_tick := -1
 var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
+var _fighters: FighterTest
 var testing := false ## the test town: nothing is saved
 
 func _ready() -> void:
@@ -72,6 +73,9 @@ func _ready() -> void:
 		hud.banner("Welcome back", "Your town is as you left it.", 5.0)
 	else:
 		new_game()
+	if args.has("measure"): # sprites against 3D figures; prints the result
+		fighter_test()
+		_fighters.measure_all()
 
 var house_row := Vector2i(-1, -1) ## where the test town shows halls and residences
 var garden_row := Vector2i(-1, -1) ## and the gardens in the trees
@@ -179,11 +183,26 @@ func _show_farms() -> void:
 
 func leave_test_town() -> void:
 	testing = false
+	end_fighter_test()
 	if not _load():
 		new_game()
 
+## A race between sprites and 3D figures, in the test town beside the druids' wood.
+func fighter_test() -> void:
+	if not testing:
+		test_town()
+	end_fighter_test()
+	_fighters = FighterTest.new(self)
+	add_child(_fighters)
+
+func end_fighter_test() -> void:
+	if _fighters != null:
+		_fighters.close()
+		_fighters = null
+
 func new_game() -> void:
 	testing = false
+	end_fighter_test()
 	_begin(randi() & 0x7FFFFFFF)
 	hud.banner("Welcome to the Ventura", "Raiders are on their way to your Monolith. Build a Plot for food, hire a hero at the Tavern and send a party on a quest. Tap anything on the map to see what it does.", 20.0)
 
@@ -809,6 +828,10 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "inns":
 			rig.focus = Vector3(inn_row.x + 4.0, 0.0, inn_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "fighters":
+			fighter_test()
+			_fighters.show_as(int(args.get("as", "2")), int(args.get("many", "300")))
+			rig.zoom_to(float(args.get("zoom", "16")), true)
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill

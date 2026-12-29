@@ -682,6 +682,9 @@ func _menu(box: VBoxContainer) -> String:
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
+	box.add_child(Look.button("Test: heroes as sprites or in 3D", func() -> void:
+		hud.close()
+		hud.play.fighter_test()))
 	box.add_child(_loudness("Music", hud.play.music))
 	box.add_child(_loudness("Sounds", hud.play.sfx))
 	var bright := HBoxContainer.new()

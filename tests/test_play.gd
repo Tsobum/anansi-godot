@@ -418,6 +418,22 @@ func test_temples() -> void:
 	assert_gte(play.temple_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_fighters_in_3d() -> void:
+	for d: Array in [["near", 300], ["far", 120]]:
+		var m: ArrayMesh = load("res://assets/figures/druid_%s.res" % d[0])
+		assert_lte(m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3, d[1], "the %s druid stays within its triangles" % d[0])
+	var moves: Texture2D = load("res://assets/figures/moves.res")
+	assert_eq(Vector2i(moves.get_size()), Vector2i(30, 76), "three pixels to a bone, one line to a moment")
+	play.fighter_test()
+	assert_true(play.testing, "it runs in the test town, where nothing is saved")
+	var crowd: FighterTest = play._fighters
+	for kind in 4:
+		crowd.show_as(kind, 100)
+		crowd._process(0.05)
+	play.end_fighter_test()
+	assert_true(play.hud.visible)
+	play.leave_test_town()
+
 func test_inns() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("inn", tier, Vector2i(2, 2))

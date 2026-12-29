@@ -75,6 +75,8 @@ for n in ${@:-$all}; do
     inns-night) shot $n 1280x720 "" --models=inns --zoom=9 --clock=0.0 ;;
     inns-autumn) shot $n 1280x720 "" --models=inns --zoom=9 --season=2 --clock=0.42 ;;
     inns-winter) shot $n 1280x720 "" --models=inns --zoom=9 --season=3 --clock=0.42 ;;
+    fighters) shot $n 1280x720 "" --models=fighters --as=2 --many=300 --zoom=12 --clock=0.42 ;;
+    fighters-sprites) shot $n 1280x720 "" --models=fighters --as=1 --many=300 --zoom=12 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
