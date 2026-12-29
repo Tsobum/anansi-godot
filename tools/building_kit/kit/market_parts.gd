@@ -36,16 +36,6 @@ func m(cell: Rect2, p: Array, out: Vector3, both := false, solid := false, col :
 	pic(cell, p, out, both, "marketsolid" if solid else "market", col)
 
 
-## Builds something around the origin and moves it: turned by `deg` (0 = it faces the front, 90 = right).
-func at_place(x: float, z: float, deg: float, build: Callable, y := 0.0) -> void:
-	var from := tris.size()
-	build.call()
-	var b_ := Basis(Vector3.UP, deg_to_rad(deg))
-	for i in range(from, tris.size()):
-		tris[i].p = tris[i].p.map(func(v: Vector3) -> Vector3: return b_ * v + Vector3(x, y, z))
-		tris[i].n = b_ * tris[i].n
-
-
 ## Cloth between four corners (bottom-left, bottom-right, top-right, top-left); it sags in the middle and is seen from below too.
 func cloth(cell: Rect2, p: Array, sag: float, tint := Color.WHITE, under := true) -> void:
 	var n := 2 if lod == 0 and sag > 0.0 else 1

@@ -1,7 +1,8 @@
 class_name Smoke
 extends MultiMeshInstance3D
 ## Smoke from chimneys and forges, steam over warm pools: all of it in one draw call. Looks only.
-## A finished model gets it by its name here: [x, y, z, steam], in kit units (8 = 1 tile) as in tools/building_kit.
+## A finished model gets it by its name here: [x, y, z, kind], in kit units (8 = 1 tile) as in tools/building_kit. Kinds: 0 smoke, 1 steam,
+## 2 light that rises from a well, 3 fireflies.
 ## On a terraced farm the place rises with the back step, where the houses stand.
 
 const PLACES := {
@@ -17,11 +18,12 @@ const PLACES := {
 	"fighter_house_1": [[-2.6, 2.2, 3.5, 0]],
 	"fighter_house_2": [[-1.95, 8.9, -0.1, 0], [-2.4, 2.4, 3.6, 0]],
 	"fighter_house_3": [[-2.35, 4.2, 1.5, 0]],
+	"enchanted_woods_3": [[0.0, 2.2, 0.0, 2], [2.6, 3.0, 3.2, 3], [-3.4, 3.4, 2.6, 3], [3.6, 3.6, -2.4, 3], [-2.8, 3.8, -3.0, 3]],
 	"secret_garden_1": [[0.0, 10.3, 1.9, 0]],
 	"secret_garden_2": [[0.75, 13.1, 2.0, 0]],
 	"secret_garden_3": [[2.7, 15.7, -3.0, 0]],
 }
-const PUFFS: Array[int] = [8, 3] ## for one chimney, for one spot of a pool
+const PUFFS: Array[int] = [8, 3, 5, 6] ## for one chimney, one spot of a pool, light that rises from a well, fireflies
 const FAR := 60.0 ## camera distance from which it is too small to see
 
 var _list: Array[Array] = []
@@ -57,7 +59,7 @@ func done() -> void:
 		var many := PUFFS[_list[i][1]]
 		for j in many:
 			multimesh.set_instance_transform(k, Transform3D(Basis(), _list[i][0]))
-			multimesh.set_instance_custom_data(k, Color(fposmod(float(j) / many + i * 0.37, 1.0), _list[i][1], fposmod(k * 0.618, 1.0), 0.0))
+			multimesh.set_instance_custom_data(k, Color(fposmod(float(j) / many + i * 0.37, 1.0), float(_list[i][1]), fposmod(k * 0.618, 1.0), 0.0))
 			k += 1
 
 ## Fades out while the camera moves away.

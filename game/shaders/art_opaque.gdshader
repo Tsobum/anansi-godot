@@ -60,11 +60,13 @@ void fragment() {
 	if (leaf > 0.5) { c = leaf_colour(c, leaf, who, world); }
 	if (wet) { c = lay_wash(c, world, facing, 0.62); }
 	vec4 g = texture(wash, world.xz * 0.45 + world.y * 0.3);
-	if (layer != 16.0) { c = snow_on(soak(c), normalize(facing).y, g.r * 0.6 + g.g * 0.4); }
+	bool shines = layer == 32.0 && UV.y < 0.25;
+	if (layer != 16.0 && !shines) { c = snow_on(soak(c), normalize(facing).y, g.r * 0.6 + g.g * 0.4); }
 	// Shade in the corners: a blue glaze on wet paper, plain dark otherwise
 	vec3 shade = wet ? mix(vec3(0.66, 0.68, 0.80), vec3(1.0), sqrt(COLOR.a)) : vec3(sqrt(COLOR.a));
 	// The phone (Compatibility) renderer lights in sRGB, desktop renderers in linear
 	ALBEDO = OUTPUT_IS_SRGB ? c * shade : pow(c, vec3(2.2)) * COLOR.a;
 	if (world_night > 0.02) { EMISSION = lit(COLOR.rgb, layer, UV) * world_night; }
+	if (shines) { EMISSION += t.rgb * magic(world.xz); }
 	ROUGHNESS = 1.0;
 }

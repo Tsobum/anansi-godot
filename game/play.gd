@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -77,6 +77,7 @@ var house_row := Vector2i(-1, -1) ## where the test town shows halls and residen
 var garden_row := Vector2i(-1, -1) ## and the gardens in the trees
 var arena_row := Vector2i(-1, -1) ## and the arenas
 var market_row := Vector2i(-1, -1) ## and the markets
+var wood_row := Vector2i(-1, -1) ## and the druids' wood
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
 func test_town(baths := 0) -> void:
@@ -115,6 +116,7 @@ func _show_row() -> void:
 	garden_row = _line_up(Vector2i(9, 5), [["secret_garden", 0, 1], ["secret_garden", 3, 4], ["secret_garden", 6, 7]])
 	arena_row = _line_up(Vector2i(15, 8), [["arena", 0, 1], ["arena", 5, 4], ["arena", 10, 7]])
 	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
+	wood_row = _line_up(Vector2i(4, 6), [["enchanted_woods", 1, 7]])
 	if first.x >= 0:
 		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
 		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
@@ -784,6 +786,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "markets":
 			rig.focus = Vector3(market_row.x + 4.0, 0.0, market_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+		if args.models == "woods":
+			rig.focus = Vector3(wood_row.x + 2.0, 0.0, wood_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.4
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill

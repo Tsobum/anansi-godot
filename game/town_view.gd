@@ -205,7 +205,8 @@ func _place_everything() -> void:
 			var plinth := BuildingArt.plinth(b.rect.size, mesh as ArrayMesh)
 			if not groups.has(plinth):
 				groups[plinth] = []
-			groups[plinth].append([Transform3D(Basis(), at + Vector3(0, -0.01, 0)), tint])
+			# finished models reach into the ground themselves; the extra stone starts where they end
+			groups[plinth].append([Transform3D(Basis(), at + Vector3(0, -0.24 if BuildingArt.is_art(mesh) else -0.01, 0)), tint])
 	for r in campaign.rocks:
 		if _town.at[r.y * _town.n + r.x] < 0:
 			put.call(BuildingModels.mesh("rock", 1, Vector2i.ONE), Vector2(r) + Vector2(0.5, 0.5), Color.WHITE, r.x * 0.7)

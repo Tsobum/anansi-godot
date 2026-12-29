@@ -148,6 +148,16 @@ func stack(x: float, z: float, y0: float, y1: float, r := 0.5) -> void:
 	poly("", "plain", [Vector3(x - k, y1 + 0.02, z + k), Vector3(x + k, y1 + 0.02, z + k), Vector3(x + k, y1 + 0.02, z - k), Vector3(x - k, y1 + 0.02, z - k)], Vector3.UP, DARK)
 
 
+## Builds something around the origin and moves it: turned by `deg` (0 = it faces the front, 90 = right).
+func at_place(x: float, z: float, deg: float, build: Callable, y := 0.0) -> void:
+	var from := tris.size()
+	build.call()
+	var b_ := Basis(Vector3.UP, deg_to_rad(deg))
+	for i in range(from, tris.size()):
+		tris[i].p = tris[i].p.map(func(v: Vector3) -> Vector3: return b_ * v + Vector3(x, y, z))
+		tris[i].n = b_ * tris[i].n
+
+
 ## Cut stone.
 func ashlar(at: Vector3, sx: float, sy: float, sz: float, k := 0.0) -> void:
 	block("plain", at.x - sx / 2, at.x + sx / 2, at.y, at.y + sy, at.z - sz / 2, at.z + sz / 2, CHALK.darkened(0.12 + k), CHALK.lightened(0.18 - k))

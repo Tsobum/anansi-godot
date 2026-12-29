@@ -76,6 +76,8 @@ static func plinth(size: Vector2i, building: ArrayMesh = null) -> ArrayMesh:
 		if key is ArrayMesh:
 			var foot := outline(building)
 			if foot.size() > 2:
+				for i in foot.size():
+					foot[i] *= 0.992 # just behind the model's own walls, so that the two don't flicker
 				line = foot
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
