@@ -84,19 +84,26 @@ static func plinth(size: Vector2i) -> ArrayMesh:
 		_plinths[size] = m
 	return _plinths[size]
 
-const WILD := 3 ## shapes of wild trees
+## Wild trees by kind; each has near, mid and far versions, its own colours and no tint.
+const TREES := {"leafy": "wild_tree_1", "leafy2": "wild_tree_2", "leafy3": "wild_tree_3", "pine": "wild_pine_1", "maple": "wild_maple_1", "blossom": "wild_blossom_1"}
+## How often each kind stands in a mixed wood.
+const WOOD: Array[String] = ["leafy", "pine", "leafy2", "leafy3", "pine", "maple", "leafy", "blossom", "pine", "leafy2"]
 
-## Trees on the player's land, in three shapes.
-static func wild_tree(i: int) -> ArrayMesh:
-	return mesh("wild_tree", posmod(i, WILD) + 1)
+static func tree(kind: String) -> ArrayMesh:
+	var file: String = TREES[kind]
+	return mesh(file.left(-2), int(file.right(1)))
 
-## The hundreds of trees in the unknown land around it: always one version lighter.
-static func far_tree(i: int) -> ArrayMesh:
-	var key := "far_tree_%d" % posmod(i, WILD)
+## A tree for a place: the same place always gives the same kind, also when others are felled.
+static func kind_at(p: Vector2) -> String:
+	return WOOD[posmod(int(p.x * 3.7) * 7 + int(p.y * 3.1) * 3, WOOD.size())]
+
+## The same tree one version lighter, for the hundreds in the unknown land around the town.
+static func far_tree(kind: String) -> ArrayMesh:
+	var key := "far " + kind
 	if not _made.has(key):
-		var tree := wild_tree(i)
-		var m := (tree.get_meta("mid") as ArrayMesh).duplicate() as ArrayMesh
-		m.set_meta("mid", tree.get_meta("far"))
+		var near := tree(kind)
+		var m := (near.get_meta("mid") as ArrayMesh).duplicate() as ArrayMesh
+		m.set_meta("mid", near.get_meta("far"))
 		_made[key] = m
 	return _made[key]
 

@@ -47,4 +47,5 @@ sheet = Image.open(R + 'buildings/surfaces.png').convert('RGBA'); out = sheet.co
 for i in range((sheet.width // S) * (sheet.height // S)):
     x, y = i % 5 * S, i // 5 * S; l = sheet.crop((x, y, x + S, y + S))
     if np.array(l)[..., :3].min() < 250: out.paste(paint(l, 7 + i * 3, i in (11, 14, 22)), (x, y))
+    if i == 24: out.paste(Image.blend(paint(l, 7 + i * 3, True), l, .52).crop((0, 352, S, S)), (x, y + 352))     # foliage of the old trees: finer, so half of the drawing stays
 out.save(R + 'buildings/surfaces_wet.png')

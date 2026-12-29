@@ -175,7 +175,7 @@ func _place_everything() -> void:
 			put.call(BuildingModels.mesh("rock", 1, Vector2i.ONE), Vector2(r) + Vector2(0.5, 0.5), Color.WHITE, r.x * 0.7)
 	for i in campaign.field.trees.size():
 		var p := campaign.field.trees[i]
-		put.call(BuildingArt.wild_tree(i), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color.WHITE, i * 1.9, 1.0 + 0.25 * fmod(i * 0.61, 1.0))
+		put.call(BuildingArt.tree(BuildingArt.kind_at(p / Raid.TILE)), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color.WHITE, p.x, 1.0 + 0.2 * fmod(absf(p.y) * 0.61, 1.0))
 	_wild_edge(put)
 	var camps := campaign.quests.strongholds()
 	for i in mini(camps.size(), CAMPS.size()):
@@ -217,7 +217,7 @@ func _wild_edge(put: Callable) -> void:
 			continue
 		if range(4).any(func(k: int) -> bool: return camp_at(k).distance_to(p) < 4.2):
 			continue
-		put.call(BuildingArt.far_tree(i), p, Color.WHITE, tone * 9.0, 1.05 + 0.5 * tone)
+		put.call(BuildingArt.far_tree(BuildingArt.kind_at(p)), p, Color.WHITE, tone * 9.0, 1.05 + 0.5 * tone)
 
 ## A sign with its name where each road leaves the fog.
 func _update_signs() -> void:

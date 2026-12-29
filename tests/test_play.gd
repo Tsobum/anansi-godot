@@ -268,13 +268,16 @@ func test_tower_models() -> void:
 	assert_eq(BuildingArt.version(bare, 90.0), lighter, "no far version: the mid one stays")
 
 func test_trees() -> void:
-	for i in BuildingArt.WILD:
-		var tree := BuildingArt.wild_tree(i)
-		assert_true(BuildingArt.is_art(tree))
-		for d: Array in [[10.0, 480], [30.0, 120], [90.0, 40]]:
-			assert_lte(BuildingArt.version(tree, d[0]).get_faces().size() / 3, d[1], "wild tree %d at %d" % [i, d[0]])
-		for d: Array in [[10.0, 120], [30.0, 40], [90.0, 40]]: # there are hundreds of these
-			assert_lte(BuildingArt.version(BuildingArt.far_tree(i), d[0]).get_faces().size() / 3, d[1], "far tree %d at %d" % [i, d[0]])
+	for kind: String in BuildingArt.TREES:
+		var near := BuildingArt.tree(kind)
+		var old: bool = kind in ["pine", "maple", "blossom"]
+		assert_true(BuildingArt.is_art(near), kind)
+		for d: Array in [[10.0, 900 if old else 480], [30.0, 240 if old else 120], [90.0, 40]]:
+			assert_lte(BuildingArt.version(near, d[0]).get_faces().size() / 3, d[1], "%s at %d" % [kind, d[0]])
+		assert_eq(BuildingArt.version(BuildingArt.far_tree(kind), 10.0).get_faces().size(), (near.get_meta("mid") as ArrayMesh).get_faces().size(), "trees in the unknown land start one version lighter")
+		assert_eq(BuildingArt.version(BuildingArt.far_tree(kind), 30.0), near.get_meta("far"))
+		assert_has(BuildingArt.WOOD, kind)
+	assert_eq(BuildingArt.kind_at(Vector2(12.3, 40.9)), BuildingArt.kind_at(Vector2(12.3, 40.9)))
 	for tier in [1, 2, 3]:
 		assert_true(BuildingArt.is_art(BuildingModels.mesh("tree", tier, Vector2i.ONE)), "tree tier %d" % tier)
 
