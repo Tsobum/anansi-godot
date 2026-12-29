@@ -35,3 +35,22 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/directional_shadow/size=2048
 environment/defaults/default_clear_color=Color(0.09, 0.11, 0.15, 1)
+
+[shader_globals]
+
+world_season={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+world_snow={
+"type": "float",
+"value": 0.0
+}
+world_soaked={
+"type": "float",
+"value": 0.0
+}
+world_night={
+"type": "float",
+"value": 0.0
+}

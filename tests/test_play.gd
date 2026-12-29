@@ -269,6 +269,72 @@ func test_tower_models() -> void:
 	bare.set_meta("mid", lighter)
 	assert_eq(BuildingArt.version(bare, 90.0), lighter, "no far version: the mid one stays")
 
+func test_season_hour_and_weather() -> void:
+	# The year: a new game starts in spring, then each season comes in slowly
+	assert_eq(Weather.turn_of(3.0, 20.0), Vector3(0, 0, 1))
+	assert_eq(Weather.turn_of(20.0, 20.0), Vector3(0, 1, 0))
+	assert_eq(Weather.turn_of(75.0, 20.0), Vector3(2, 3, 1))
+	assert_eq(Weather.turn_of(80.0, 20.0), Vector3(3, 0, 0))
+	# The day: starts in the morning, nights are the shorter part
+	assert_between(Weather.clock_of(0.0), 0.25, 0.40)
+	var dark := 0
+	for i in 1000:
+		var t := Weather.clock_of(i * Weather.DAY_TICKS / 1000.0)
+		dark += int(t < 0.22 or t > 0.78)
+	assert_almost_eq(dark / 1000.0, Weather.NIGHT_SHARE, 0.02)
+	# The weather: the same town has the same, rain never in winter, snow only then, all kinds do come
+	var seen := {}
+	for i in 400:
+		var season := i % 4
+		var kind := Weather.kind_of(5, i * Weather.SPELL, season)
+		assert_eq(kind, Weather.kind_of(5, i * Weather.SPELL + 1.0, season))
+		assert_ne(kind, "rain" if season == 3 else "snow")
+		seen[kind] = seen.get(kind, 0) + 1
+	assert_eq(seen.size(), 4)
+	assert_gt(seen.clear, 180, "clear most of the time")
+	assert_eq(Weather.kind_of(9, 3.0, 0), "clear", "a new town starts under a clear sky")
+
+func test_every_tree_has_leaves_that_follow_the_seasons() -> void:
+	for id: String in ["tree_1", "tree_2", "tree_3", "wild_tree_1", "wild_tree_2", "wild_tree_3", "wild_pine_1", "wild_maple_1", "wild_blossom_1"]:
+		var kind := -2.0 if id == "wild_pine_1" else -3.0 if id == "wild_maple_1" else -4.0 if id == "wild_blossom_1" else -1.0
+		for version: String in ["near", "mid", "far"]:
+			var m: ArrayMesh = load("res://assets/buildings/%s_%s.res" % [id, version])
+			var leaves := 0
+			for i in m.get_surface_count():
+				for uv: Vector2 in m.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV2]:
+					if uv.y < -0.5:
+						leaves += 1
+						if absf(uv.y - kind) > 0.01:
+							fail_test("wrong kind of leaf in " + id)
+			assert_gt(leaves, 8, "%s %s" % [id, version])
+
+func test_weather_only_changes_the_look() -> void:
+	var w: Weather = play.view.weather
+	var before := JSON.stringify([play.campaign.gold, play.campaign.food, play.campaign.ticks])
+	for season in 4:
+		for kind in ["clear", "rain", "fog"]:
+			w.fixed_season = season
+			w.fixed_kind = kind
+			w.fixed_clock = 0.0
+			play.look_at_sky()
+			play.view._process(0.0)
+			assert_eq(w.snow, 1.0 if season == 3 else 0.0)
+			assert_eq(w._falls[0].visible, kind == "rain" and season != 3)
+			assert_eq(w._falls[1].visible, kind == "rain" and season == 3)
+			assert_gt(play.view.env.ambient_light_energy, 0.4, "nights stay readable")
+	assert_lt(w.haze(20.0).x, 37.0, "mist comes closer")
+	w.fixed_kind = ""
+	w.fixed_clock = -1.0
+	Weather.on = false
+	play.look_at_sky()
+	assert_eq(w.kind, "clear")
+	assert_gt(w.clock, 0.25, "no nights when it is off")
+	Weather.on = true
+	w.fixed_season = -1
+	w.fixed_clock = -1.0
+	play.look_at_sky()
+	assert_eq(JSON.stringify([play.campaign.gold, play.campaign.food, play.campaign.ticks]), before)
+
 func test_trees() -> void:
 	for kind: String in BuildingArt.TREES:
 		var near := BuildingArt.tree(kind)

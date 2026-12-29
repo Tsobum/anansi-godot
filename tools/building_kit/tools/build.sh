@@ -8,7 +8,7 @@ mkdir -p out surfaces shaders
 rm -f out/"$1"_*.res
 cp $GAME/surfaces.png surfaces/surfaces.png
 for s in opaque cutout; do sed 's|res://game/shaders|res://shaders|' ../../game/shaders/art_$s.gdshader > shaders/building_$s.gdshader; done # one source for both
-cp ../../game/shaders/wash.gdshaderinc shaders/
+cp ../../game/shaders/*.gdshaderinc shaders/
 "${GODOT:-godot}" --headless --path . --import >/dev/null 2>&1 || true
 LIMIT=300 tools/godot.sh head bake_building.gd "$1" "${2:-1}"
 tools/godot.sh phone preview.gd "$1"

@@ -20,6 +20,7 @@ var _signs: Array[Label3D] = []
 var _art := {} ## finished model -> its MultiMesh
 var _forest: Array[Array] = [] ## [tree, MultiMesh] of the wild woods
 var land: Landscape
+var weather := Weather.new()
 var _heights: ImageTexture
 var _water := ShaderMaterial.new()
 var _sky := ShaderMaterial.new()
@@ -56,6 +57,8 @@ func show_campaign(c: Campaign, seed_value: int) -> void:
 	_ghost_tiles.material_override = _ghost_look()
 	add_child(_ghost_tiles)
 	hide_ghost()
+	add_child(weather)
+	weather.setup(seed_value)
 	set_clock(0.36)
 	refresh()
 
@@ -124,8 +127,10 @@ func _choose_detail() -> void:
 	var cam := get_viewport().get_camera_3d() as CameraRig
 	if cam == null:
 		return
-	env.fog_depth_begin = cam.distance * 1.15 + 14.0 # the haze starts behind the town, however far away the camera is
-	env.fog_depth_end = env.fog_depth_begin + 95.0
+	var haze := weather.haze(cam.distance) # it starts behind the town, however far away the camera is; mist brings it closer
+	env.fog_depth_begin = haze.x
+	env.fog_depth_end = haze.y
+	weather.follow(cam, cam.focus)
 	for f in _forest:
 		var tree := BuildingArt.version(f[0], cam.distance * 0.75)
 		if (f[1] as MultiMesh).mesh != tree:
@@ -505,17 +510,20 @@ func _update_fog() -> void:
 
 func set_clock(t: float) -> void:
 	super(t)
+	weather.clock = clock
 	sun.light_energy *= 0.80 # calmer than the speed test's light: white walls keep their shape
 	env.ambient_light_energy *= 0.92
 	if Paint.on: # soft light, so that the paper tones don't burn out
 		sun.light_energy *= 0.62
 		sun.light_color = sun.light_color.lerp(Color(1.0, 0.97, 0.92), 0.4)
 		env.ambient_light_energy *= 1.04
-	_fog.set_shader_parameter("tint", env.background_color.lerp(Color(0.86, 0.88, 0.90), 0.45))
-	env.fog_light_color = env.background_color.lerp(Color(0.84, 0.88, 0.90), 0.5)
+	weather.light(sun, env)
+	var dark := 1.0 - smoothstep(-0.15, 0.35, -cos(clock * TAU))
+	_fog.set_shader_parameter("tint", env.background_color.lerp(Color(0.86, 0.88, 0.90), lerpf(0.45, 0.10, dark)))
+	env.fog_light_color = env.background_color.lerp(Color(0.84, 0.88, 0.90), lerpf(0.5, 0.06, dark))
 	_sky.set_shader_parameter("high", env.background_color)
-	_sky.set_shader_parameter("low", env.background_color.lerp(Color(0.93, 0.92, 0.87), 0.75))
-	_water.set_shader_parameter("sky", env.background_color.lerp(Color(0.9, 0.92, 0.92), 0.4))
+	_sky.set_shader_parameter("low", env.background_color.lerp(Color(0.93, 0.92, 0.87), lerpf(0.75, 0.08, dark)))
+	_water.set_shader_parameter("sky", env.background_color.lerp(Color(0.9, 0.92, 0.92), lerpf(0.4, 0.08, dark)))
 
 # ---------- building mode ----------
 

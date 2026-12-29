@@ -41,6 +41,7 @@ var lod := -1
 var step := 0.0          # terraced models: the step that parts stand on, 1 (back, highest) to 4; 0 = the building has no steps
 var foot_step := -1.0    # if set, corners below foot_y stand on this step instead: a wall between two steps
 var foot_y := 0.0
+var leaf := 0.0          # leaves of a tree that follow the seasons: 1 leafy, 2 pine, 3 maple, 4 blossom (game/shaders/weather.gdshaderinc)
 var root := Node3D.new()             # detailed model ends up here
 var tris: Array[Dictionary] = []     # game models end up here, for tools/bake_building.gd
 var mats := {}
@@ -146,6 +147,8 @@ func poly(part: String, mat: String, p: Array, out: Vector3, col := Color.WHITE,
 
 
 func _step_of(p: Vector3) -> float:
+	if leaf > 0.0:
+		return -leaf
 	if foot_step < 0.0:
 		return step
 	return (foot_step if p.y < foot_y else step) + 8.0

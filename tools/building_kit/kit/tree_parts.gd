@@ -46,7 +46,9 @@ func clump(at: Vector3, r: float, centre: Vector3, reach: float, squash := 1.0, 
 			c = _clump_colour(n.z * 1.3, n.y * 0.5).lerp(Color("7fa65c") if n.z > 0.0 else Color("8a7a4c"), 0.55)
 		# The sun lights the tops anyway; without this they would burn out next to the grass
 		c = c.lightened(clampf(n.y * 0.10 + rng.randf_range(-0.03, 0.05), 0.0, 0.14)).darkened(clampf(0.16 - n.y * 0.20, 0.0, 0.38) + (0.0 if lod == 0 else 0.06 if lod == 1 else 0.16))
+		leaf = 1.0
 		poly("", "plain", [pts[f[0]], pts[f[1]], pts[f[2]]], n, c)
+		leaf = 0.0
 
 
 ## Trunk or branch through all its points without gaps; the bark is lit towards +Z and dusky towards -Z.
@@ -77,7 +79,7 @@ func one_tree(at: Vector3, seed_: int, h: float, w: float, clumps: int) -> void:
 	var centre := at + Vector3(0, h * 0.71, 0)
 	if lod == 2:
 		_bark([line[0], line[3], line[5]] as Array[Vector3], [0.55, 0.36, 0.2], k, 3)
-		clump(centre, w * 1.02, centre, w, clampf(h * 0.25 / w, 0.8, 1.3), true)
+		clump(centre, w * 0.93, centre, w, clampf(h * 0.25 / w, 0.8, 1.3), true)
 		return
 	if lod == 0:
 		_bark(line, thick, k, 6)

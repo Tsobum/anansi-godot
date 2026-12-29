@@ -16,3 +16,22 @@ anti_aliasing/quality/msaa_3d=2
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/directional_shadow/size=8192
+
+[shader_globals]
+
+world_season={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+world_snow={
+"type": "float",
+"value": 0.0
+}
+world_soaked={
+"type": "float",
+"value": 0.0
+}
+world_night={
+"type": "float",
+"value": 0.0
+}

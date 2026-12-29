@@ -606,12 +606,35 @@ func _loudness(what: String, node: Node) -> HBoxContainer:
 			hud.rebuild(), false, step[2]))
 	return row
 
+## Test town: hold season, hour and weather still to look at them.
+func _sky_buttons(box: VBoxContainer) -> void:
+	var w: Weather = hud.play.view.weather
+	var names: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
+	box.add_child(Look.button("Season: %s" % ("as it comes" if w.fixed_season < 0 else names[w.fixed_season]), func() -> void:
+		w.fixed_season = w.fixed_season + 1 if w.fixed_season < 3 else -1
+		hud.play.look_at_sky()))
+	var hours := {-1.0: "as it comes", 0.5: "Noon", 0.72: "Dusk", 0.0: "Night", 0.28: "Dawn"}
+	box.add_child(Look.button("Hour: %s" % hours.get(w.fixed_clock, "as it comes"), func() -> void:
+		var all := hours.keys()
+		w.fixed_clock = all[(all.find(w.fixed_clock) + 1) % all.size()]
+		hud.play.look_at_sky()))
+	var skies := {"": "as it comes", "clear": "Clear", "rain": "Rain (snow in winter)", "fog": "Fog"}
+	box.add_child(Look.button("Weather: %s" % skies.get(w.fixed_kind, "as it comes"), func() -> void:
+		var all := skies.keys()
+		w.fixed_kind = all[(all.find(w.fixed_kind) + 1) % all.size()]
+		hud.play.look_at_sky()))
+
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
 	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: twist two fingers, right mouse button, or Q and E\nTilt: slide two fingers up or down, or the right mouse button\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
 	box.add_child(Look.label("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], 17, Look.SPUN, true))
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
+	box.add_child(Look.button("Day, night and weather: %s" % ("on" if Weather.on else "off"), func() -> void:
+		Weather.on = not Weather.on
+		hud.play.save_settings()
+		hud.rebuild()))
 	if hud.play.testing:
+		_sky_buttons(box)
 		box.add_child(Look.button("Back to my town", func() -> void: hud.play.leave_test_town(), true))
 		box.add_child(Look.button("Watercolour: on" if Paint.on else "Watercolour: off", func() -> void:
 			Paint.turn(not Paint.on)

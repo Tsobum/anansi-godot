@@ -249,11 +249,22 @@ func _process(delta: float) -> void:
 			rig.go_to(Vector3(p.x, view.ground(p), p.y))
 		else:
 			_follow = null
-	view.set_clock(0.30 + 0.34 * fposmod((campaign.ticks + campaign.clock / 14.0) / 20.0, 1.0)) # a season is one long day; nights come with G4's art
+	_pass_time(delta if not paused and not hud.busy() else 0.0)
 	_numbers -= delta
 	if _numbers <= 0.0:
 		_numbers = 0.25
 		hud.show_numbers()
+
+## Shows a new choice of season, hour or weather at once.
+func look_at_sky() -> void:
+	_pass_time(0.0)
+	view.weather.settle()
+	hud.rebuild()
+
+## Season, time of day and weather follow the campaign's clock.
+func _pass_time(delta: float) -> void:
+	view.weather.run(campaign.ticks + campaign.clock / float(data.tuning("TICK_SECONDS")), float(data.tuning("SEASON_TICKS")), delta * speed)
+	view.set_clock(view.weather.clock)
 
 func _exit_tree() -> void:
 	get_tree().node_added.disconnect(_hear_button)
@@ -288,13 +299,14 @@ func load_settings() -> void:
 		music.volume = float(d.get("music", music.volume))
 		sfx.volume = float(d.get("sounds", sfx.volume))
 		brightness = float(d.get("brightness", brightness))
+		Weather.on = bool(d.get("weather", Weather.on))
 
 func save_settings() -> void:
 	if settings_path == "":
 		return
 	var f := FileAccess.open(settings_path, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume, "brightness": brightness}))
+		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume, "brightness": brightness, "weather": Weather.on}))
 
 func toggle_pause() -> void:
 	paused = not paused
@@ -756,6 +768,14 @@ func _take_shot(args: Dictionary) -> void:
 		var p := view.land.river_point(float(args.river), -7.0)
 		rig.focus = Vector3(p.x, view.ground(p), p.y)
 		rig.yaw = atan2(-out.x, -out.y)
+	if args.has("season"):
+		view.weather.fixed_season = int(args.season)
+	if args.has("clock"):
+		view.weather.fixed_clock = float(args.clock)
+	if args.has("sky"):
+		view.weather.fixed_kind = args.sky
+	_pass_time(0.0)
+	view.weather.settle()
 	if args.has("bright"):
 		brightness = float(args.bright)
 	if args.has("tilt"):

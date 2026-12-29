@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled;
 #include "res://game/shaders/wash.gdshaderinc"
+#include "res://game/shaders/weather.gdshaderinc"
 uniform sampler2D roads : filter_linear, repeat_disable;
 uniform float tiles = 100.0;
 uniform float grid = 0.0; // 1 = show the tiles, while building
@@ -47,6 +48,16 @@ void fragment() {
 	} else {
 		c = mix(c, vec3(0.55, 0.48, 0.38), smoothstep(0.35, 0.6, r));
 		ALBEDO = pow(c, vec3(1.6)); // palette is written in screen colours
+	}
+	{ // the year, rain and snow
+		vec4 y = season_of(0.5);
+		vec4 g = texture(wash, at * 0.075);
+		float green = smoothstep(0.0, 0.10, ALBEDO.g - max(ALBEDO.r, ALBEDO.b) + 0.05); // only what grows changes
+		vec3 tone = vec3(1.0) * y.x + vec3(1.0, 0.98, 0.90) * y.y + mix(vec3(1.02, 0.93, 0.84), vec3(1.10, 0.86, 0.72), g.g) * y.z + vec3(0.96, 0.95, 0.98) * y.w;
+		ALBEDO *= mix(vec3(1.0), tone, green);
+		ALBEDO = soak(ALBEDO);
+		float worn = inside ? r * 0.55 : 0.0; // paths show through the snow
+		ALBEDO = snow_on(ALBEDO, normalize(facing).y - worn, g.r * 0.55 + g.g * 0.45);
 	}
 	if (grid > 0.0 && inside) {
 		vec2 g = abs(fract(at - 0.5) - 0.5) / max(fwidth(at), vec2(0.0001));

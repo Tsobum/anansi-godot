@@ -59,6 +59,7 @@ func knot(at: Vector3, out: Vector3, r: float, bark: Array[Color]) -> void:
 
 ## A dome of foliage. The picture is laid over it from the top, its ragged rim hangs free below.
 func dome(cell: Rect2, at: Vector3, r: float, high: float, reach: float) -> void:
+	leaf = 3.0 if cell == MAPLE else 4.0
 	var n := (7 if r > 1.0 else 5) if lod == 0 else 6
 	var turn := rng.randf() * TAU
 	var rows := [[0.0, 1.0, 0.0], [0.62, 0.72, 0.21], [1.0, 0.10, 0.37], [1.06, -0.36, 0.495]] if lod == 0 else [[0.0, 1.0, 0.0], [0.86, 0.45, 0.30], [1.06, -0.30, 0.495]]
@@ -82,6 +83,7 @@ func dome(cell: Rect2, at: Vector3, r: float, high: float, reach: float) -> void
 			poly("", "bath", [p.call(k, i), p.call(k + 1, i), p.call(k + 1, i + 1)], out, c, [uv.call(k, i), uv.call(k + 1, i), uv.call(k + 1, i + 1)])
 			if k > 0:
 				poly("", "bath", [p.call(k, i), p.call(k + 1, i + 1), p.call(k, i + 1)], out, c, [uv.call(k, i), uv.call(k + 1, i + 1), uv.call(k, i + 1)])
+	leaf = 0.0
 
 
 ## Bare twig with a fork.
@@ -97,7 +99,7 @@ func twig(a: Vector3, b: Vector3, bark: Array[Color], tips := Color(0, 0, 0, 0))
 
 
 ## The broad old tree of the blossom and maple pictures.
-func broad_tree(cell: Rect2, seed_: int, leaf: Color, tips: Color) -> void:
+func broad_tree(cell: Rect2, seed_: int, far_leaf: Color, tips: Color) -> void:
 	rng.seed = seed_
 	var reach := 5.2
 	# [direction, distance, height, radius, height of the dome, where the branch leaves the trunk]
@@ -116,7 +118,9 @@ func broad_tree(cell: Rect2, seed_: int, leaf: Color, tips: Color) -> void:
 			for i in 5:
 				var a: float = 72.0 * i + c[0]
 				var o := round_(a + 36.0, 1.0, 0.4)
-				poly("", "plain", [p + Vector3(0, 1.7, 0), p + round_(a, c[3], -0.6), p + round_(a + 72.0, c[3], -0.6)], o, (leaf * _shade_of(p.z + o.z, 3.0)).darkened(0.05 * (i % 3)))
+				leaf = 3.0 if cell == MAPLE else 4.0
+				poly("", "plain", [p + Vector3(0, 1.7, 0), p + round_(a, c[3], -0.6), p + round_(a + 72.0, c[3], -0.6)], o, (far_leaf * _shade_of(p.z + o.z, 3.0)).darkened(0.05 * (i % 3)))
+		leaf = 0.0
 		return
 	if lod == 0:
 		wood(trunk, [1.5, 1.05, 0.86, 0.74, 0.58, 0.42, 0.14], 7, GREY_BARK, 0.32)
@@ -146,6 +150,7 @@ func broad_tree(cell: Rect2, seed_: int, leaf: Color, tips: Color) -> void:
 
 ## Bough of needles along a line, folded like a roof over its twig and bent down at the tip.
 func bough(from: Vector3, a: float, l: float, w: float, droop: float, tint: Color) -> void:
+	leaf = 2.0
 	var d := round_(a, 1.0, 0.0)
 	var s := Vector3(-d.z, 0, d.x)
 	var c := Rect2(BOUGH.position + Vector2(2, 2), BOUGH.size - Vector2(4, 4))
@@ -162,6 +167,7 @@ func bough(from: Vector3, a: float, l: float, w: float, droop: float, tint: Colo
 			var y0 := c.get_center().y
 			var y1 := c.end.y if side > 0 else c.position.y
 			poly("", "bath", [p, q, q + o, p + o], Vector3.UP + s * side * 0.4, tint.darkened(0.0 if side * s.x < 0 else 0.10), [Vector2(u0, y0) / 512, Vector2(u1, y0) / 512, Vector2(u1, y1) / 512, Vector2(u0, y1) / 512])
+	leaf = 0.0
 
 
 func pine_tree(seed_: int) -> void:
@@ -179,7 +185,9 @@ func pine_tree(seed_: int) -> void:
 			for i in 5:
 				var a: float = 72.0 * i + c[0] * 20.0
 				var o := round_(a + 36.0, 1.0, 0.5)
+				leaf = 2.0
 				poly("", "plain", [Vector3(0, c[2], 0), round_(a, c[1], c[0]), round_(a + 72.0, c[1], c[0])], o, (green * _shade_of(o.z, 1.0)).darkened(0.06 * (i % 2)))
+		leaf = 0.0
 		return
 	if lod == 0:
 		wood(trunk, [1.25, 0.88, 0.72, 0.62, 0.5, 0.4, 0.28, 0.15, 0.04], 6, RED_BARK, 0.25)
@@ -204,10 +212,12 @@ func pine_tree(seed_: int) -> void:
 				wood([f, from + round_(a, l * 0.12, 0.05)], [0.2, 0.09], 3, RED_BARK)
 			bough(from, a, l - gap, l * (0.36 if lod == 0 else 0.50) + 0.12, 0.17, _shade_of(sin(deg_to_rad(a)), 1.0).lerp(Color(1, 1, 1), 0.25).darkened(0.05 * (i % 2)))
 	var c := BOUGH     # the leader: boughs that stand up and meet at the tip
+	leaf = 2.0
 	for i in 4:
 		var a := 90.0 * i + 20.0
 		poly("", "bath", [Vector3(0, 14.4, 0), Vector3(0, 12.35, 0) + round_(a - 48.0, 0.72, 0.0), Vector3(0, 12.35, 0) + round_(a + 48.0, 0.72, 0.0)], round_(a, 1.0, 0.5), _shade_of(sin(deg_to_rad(a)), 1.0),
 			[Vector2(c.end.x - 3, c.get_center().y) / 512, Vector2(c.position.x + 66, c.position.y + 18) / 512, Vector2(c.position.x + 66, c.end.y - 18) / 512])
+	leaf = 0.0
 	if lod > 0:
 		return
 	for t: Array in [[160, 8.4, 3.4, 10.0], [20, 8.6, 3.2, 10.2], [270, 5.4, 4.2, 6.6]]:
