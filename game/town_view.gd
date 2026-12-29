@@ -297,6 +297,10 @@ func set_clock(t: float) -> void:
 	super(t)
 	sun.light_energy *= 0.80 # calmer than the speed test's light: white walls keep their shape
 	env.ambient_light_energy *= 0.92
+	if Paint.on: # soft light, so that the paper tones don't burn out
+		sun.light_energy *= 0.62
+		sun.light_color = sun.light_color.lerp(Color(1.0, 0.97, 0.92), 0.4)
+		env.ambient_light_energy *= 1.04
 	_fog.set_shader_parameter("tint", env.background_color.lerp(Color(0.8, 0.84, 0.88), 0.25))
 
 # ---------- building mode ----------

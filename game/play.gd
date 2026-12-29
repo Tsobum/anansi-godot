@@ -734,6 +734,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill
+	if args.has("dry"):
+		Paint.turn(false)
+		view.set_clock(view.clock)
 	if args.has("turn"):
 		rig.yaw += deg_to_rad(float(args.turn))
 	if args.has("page"):

@@ -23,6 +23,7 @@ for n in ${@:-$all}; do
     models-mid) shot $n 1280x720 "" --models --zoom=26 ;;
     models-far) shot $n 1280x720 "" --models --zoom=62 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
+    models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
     hills) shot $n 1280x720 "" --models --zoom=80 ;;
     farms-mid) shot $n 1280x720 "" --models=farms --zoom=26 ;;

@@ -25,6 +25,7 @@ var _alive: PackedByteArray
 
 func _init() -> void:
 	_mat.shader = preload("res://game/shaders/building.gdshader")
+	Paint.add(_mat)
 	var we := WorldEnvironment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -87,6 +88,7 @@ func _paint_roads() -> void:
 func _make_land(seed_value: int) -> void:
 	var mat := _ground
 	mat.shader = preload("res://game/shaders/ground.gdshader")
+	Paint.add(mat)
 	mat.set_shader_parameter("roads", _road_tex)
 	mat.set_shader_parameter("tiles", float(_town.n))
 	var tone := FastNoiseLite.new()

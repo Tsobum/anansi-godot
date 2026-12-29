@@ -264,6 +264,21 @@ func test_tower_models() -> void:
 			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "tower %d stays on its tile" % tier)
 	assert_eq(BuildingArt.version(BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)), 90.0).get_faces().size(), (load("res://assets/buildings/public_bath_3_mid.res") as ArrayMesh).get_faces().size(), "no far version: the mid one stays")
 
+func test_watercolour_can_be_turned_off() -> void:
+	var near := BuildingModels.mesh("tower", 1, Vector2i.ONE)
+	assert_true(BuildingArt.is_terraced(BuildingModels.mesh("farm", 1, Vector2i(2, 2))), "the copy with ink directions keeps its marks")
+	var mat: ShaderMaterial = near.surface_get_material(0)
+	for wet: bool in [false, true]:
+		Paint.turn(wet)
+		assert_eq(mat.get_shader_parameter("wet"), wet)
+		assert_eq(play.view._ground.get_shader_parameter("wet"), wet)
+		assert_eq(mat.next_pass != null, wet, "ink only on wet paper")
+		assert_string_contains((mat.get_shader_parameter("surfaces") as Resource).resource_path, "surfaces_wet" if wet else "surfaces.png")
+	assert_null((near.get_meta("mid") as ArrayMesh).surface_get_material(0).next_pass, "no ink from afar")
+	var a: TextureLayered = load("res://assets/buildings/surfaces.png")
+	var b: TextureLayered = load("res://assets/buildings/surfaces_wet.png")
+	assert_eq(a.get_layers(), b.get_layers(), "run tools/building_kit/tools/make_watercolour.py after changing the sheet")
+
 func test_farms_follow_the_land() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("farm", tier, Vector2i(2, 2))

@@ -17,7 +17,7 @@ static func mesh(id: String, tier: int) -> ArrayMesh:
 		var path := "res://assets/buildings/%s_%%s.res" % key
 		var near: ArrayMesh = null
 		if ResourceLoader.exists(path % "near") and ResourceLoader.exists(path % "mid"):
-			near = _dress(load(path % "near"))
+			near = _dress(_with_outline(load(path % "near")), true)
 			near.set_meta("mid", _dress(load(path % "mid")))
 			if ResourceLoader.exists(path % "far"):
 				near.set_meta("far", _dress(load(path % "far")))
@@ -79,7 +79,7 @@ static func plinth(size: Vector2i) -> ArrayMesh:
 				st.set_uv2(Vector2(2 if i < 4 else 5, 0))
 				st.add_vertex(a[k])
 		var m := st.commit()
-		m.surface_set_material(0, _look("opaque"))
+		m.surface_set_material(0, _look("opaque distant"))
 		m.set_meta("plinth", true)
 		_plinths[size] = m
 	return _plinths[size]
@@ -87,15 +87,38 @@ static func plinth(size: Vector2i) -> ArrayMesh:
 static func is_art(m: Mesh) -> bool:
 	return m.has_meta("mid") or m.has_meta("plinth")
 
-static func _dress(m: ArrayMesh) -> ArrayMesh:
+static func _dress(m: ArrayMesh, near := false) -> ArrayMesh:
 	for s in m.get_surface_count():
-		m.surface_set_material(s, _look(m.surface_get_name(s)))
+		m.surface_set_material(s, _look(m.surface_get_name(s) + ("" if near else " distant")))
 	return m
+
+## A copy of a near model that knows which way each corner points, for its ink outline.
+static func _with_outline(m: ArrayMesh) -> ArrayMesh:
+	var sum := {}
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		for i in a[Mesh.ARRAY_VERTEX].size():
+			var k: Vector3 = (a[Mesh.ARRAY_VERTEX][i] as Vector3).snappedf(0.002)
+			sum[k] = sum.get(k, Vector3.ZERO) + a[Mesh.ARRAY_NORMAL][i]
+	var out := ArrayMesh.new()
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		var dir := PackedFloat32Array()
+		for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			var n: Vector3 = sum[v.snappedf(0.002)].normalized()
+			dir.append_array([n.x, n.y, n.z])
+		a[Mesh.ARRAY_CUSTOM0] = dir
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		out.surface_set_name(s, m.surface_get_name(s))
+	for k in m.get_meta_list():
+		out.set_meta(k, m.get_meta(k))
+	return out
 
 static func _look(kind: String) -> ShaderMaterial:
 	if not _looks.has(kind):
 		var mat := ShaderMaterial.new()
-		mat.shader = load("res://game/shaders/art_%s.gdshader" % kind)
-		mat.set_shader_parameter("surfaces", load("res://assets/buildings/surfaces.png"))
+		mat.shader = load("res://game/shaders/art_%s.gdshader" % kind.get_slice(" ", 0))
+		mat.set_shader_parameter("fine", not kind.ends_with("distant"))
 		_looks[kind] = mat
+		Paint.add(mat, true, kind == "opaque")
 	return _looks[kind]
