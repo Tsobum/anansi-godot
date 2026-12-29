@@ -73,7 +73,9 @@ static func plinth(size: Vector2i, building: ArrayMesh = null) -> ArrayMesh:
 		var x := size.x * 0.5 - 0.02
 		var z := size.y * 0.5 - 0.02
 		var line := PackedVector2Array([Vector2(-x, z), Vector2(x, z), Vector2(x, -z), Vector2(-x, -z)])
+		var from := 0.0 # height of its top
 		if key is ArrayMesh:
+			from = -0.23 # finished models reach into the ground themselves; the extra stone starts where they end
 			var foot := outline(building)
 			if foot.size() > 2:
 				for i in foot.size():
@@ -95,7 +97,7 @@ static func plinth(size: Vector2i, building: ArrayMesh = null) -> ArrayMesh:
 			var q := line[(i + 1) % line.size()]
 			var n := Vector3(q.y - p.y, 0, p.x - q.x).normalized()
 			var next := along + p.distance_to(q) * 4.0
-			var a := [Vector3(p.x, 0, p.y), Vector3(q.x, 0, q.y), Vector3(q.x, -2.6, q.y), Vector3(p.x, -2.6, p.y)]
+			var a := [Vector3(p.x, from, p.y), Vector3(q.x, from, q.y), Vector3(q.x, -2.6, q.y), Vector3(p.x, -2.6, p.y)]
 			var uv := [Vector2(along, 0), Vector2(next, 0), Vector2(next, 10.4), Vector2(along, 10.4)]
 			for k: int in ([0, 1, 2, 0, 2, 3] if (a[1] - a[0]).cross(a[2] - a[0]).dot(n) < 0.0 else [0, 2, 1, 0, 3, 2]):
 				add.call(a[k], n, uv[k], 2)
@@ -106,7 +108,7 @@ static func plinth(size: Vector2i, building: ArrayMesh = null) -> ArrayMesh:
 			if (t[1] - t[0]).cross(t[2] - t[0]) < 0.0: # clockwise from above
 				t.reverse()
 			for v: Vector2 in t:
-				add.call(Vector3(v.x, 0, v.y), Vector3.UP, v * 4.0, 5)
+				add.call(Vector3(v.x, from, v.y), Vector3.UP, v * 4.0, 5)
 		var m := st.commit()
 		m.surface_set_material(0, _look("opaque distant"))
 		m.set_meta("plinth", true)
