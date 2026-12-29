@@ -45,6 +45,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.55, 0.78, max(f.r, max(f.g, f.b))) * 0.95;
 	}
+	if (layer == 34.0 && uv.y < 0.312 && (uv.x < 0.25 || (uv.x > 0.469 && uv.x < 0.781 && uv.y < 0.172))) { // lamplight in windows and in the open door
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return f * smoothstep(0.40, 0.56, max(f.r, max(f.g, f.b)) - min(f.r, min(f.g, f.b))) * smoothstep(0.62, 0.80, f.r);
+	}
 	if (!pane) { return vec3(0.0); }
 	float dark = dot(texture(surfaces, vec3(uv, layer)).rgb, vec3(0.33));
 	float home = step(0.30, hash_at(floor(world.xz * 2.2) + floor(world.y * 2.0)));

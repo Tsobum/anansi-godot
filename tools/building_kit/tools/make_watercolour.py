@@ -52,6 +52,7 @@ def layer(i):
     if i == 25: p.paste(Image.blend(paint(l, 7 + i * 3, True), l, .60).crop((352, 416, S, S)), (352, 416))     # roses
     if i == 32: p.paste(l.crop((0, 0, S, 128)), (0, 0)); p.paste(Image.blend(p, l, .8).crop((0, 256, S, S)), (0, 256))     # what shines stays clear, and the fine carving
     if i == 33: p.paste(Image.blend(p, l, .62).crop((0, 0, S, 128)), (0, 0)); p.paste(Image.blend(paint(l, 7 + i * 3, True), l, .5).crop((384, 384, S, S)), (384, 384))     # coloured glass and leaves
+    if i == 34: p = Image.blend(p, l, .72)     # small patterns all over
     if i == 28:
         fine = Image.blend(paint(l, 7 + i * 3, True), l, .55)     # crowns, flowers and coloured glass
         for box in ((0, 304, 160, 512), (384, 144, 512, 296), (288, 304, 448, 400)): p.paste(fine.crop(box), box[:2])
