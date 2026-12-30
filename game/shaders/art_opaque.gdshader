@@ -53,7 +53,8 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.40, 0.56, max(f.r, max(f.g, f.b)) - min(f.r, min(f.g, f.b))) * smoothstep(0.62, 0.80, f.r);
 	}
-	if (layer == 39.0 && ((uv.x > 0.668 && uv.x < 0.738 && uv.y > 0.531 && uv.y < 0.648) || (uv.x > 0.152 && uv.x < 0.223 && uv.y > 0.766 && uv.y < 0.902) || (uv.x > 0.404 && uv.x < 0.471 && uv.y > 0.777 && uv.y < 0.859))) { // leaded lights with lamps behind them
+	if ((layer == 40.0 && ((uv.x > 0.537 && uv.x < 0.586 && uv.y > 0.539 && uv.y < 0.629) || (uv.x > 0.662 && uv.x < 0.729 && uv.y > 0.527 && uv.y < 0.613) || (uv.x > 0.477 && uv.x < 0.523 && uv.y > 0.734 && uv.y < 0.813) || (uv.x > 0.340 && uv.x < 0.410 && uv.y > 0.898 && uv.y < 0.973)))
+		|| layer == 39.0 && ((uv.x > 0.668 && uv.x < 0.738 && uv.y > 0.531 && uv.y < 0.648) || (uv.x > 0.152 && uv.x < 0.223 && uv.y > 0.766 && uv.y < 0.902) || (uv.x > 0.404 && uv.x < 0.471 && uv.y > 0.777 && uv.y < 0.859))) { // leaded lights with lamps behind them
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return vec3(1.0, 0.68, 0.30) * smoothstep(0.42, 0.72, f.r) * smoothstep(0.18, 0.34, f.r - f.b);
 	}
