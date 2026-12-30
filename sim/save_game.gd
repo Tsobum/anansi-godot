@@ -104,6 +104,8 @@ static func _make_hero(data: MasterData, d: Dictionary) -> Hero:
 	for s: float in d.scores:
 		scores.append(int(s))
 	var h := Hero.new(data, d["class"], scores, d.race)
+	var known: bool = d.job == null or str(d.job) == "" or data.rows("Jobs").any(func(j: Dictionary) -> bool: return j.name == d.job)
+	d.job = d.job if known else data.row("Classes", d["class"]).get("signature_job", "") # a save from before a job was renamed
 	h.set_job(d.job)
 	for key in HERO:
 		h.set(key, type_convert(d[key], typeof(h.get(key))))

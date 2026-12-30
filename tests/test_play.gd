@@ -522,6 +522,22 @@ func test_keeps() -> void:
 	assert_gte(play.keep_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_mines() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("mine", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "mine %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1250], [30.0, 660], [90.0, 190]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "mine %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "mine %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("mine"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.mine_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_item_pictures() -> void:
 	var sheet := preload("res://assets/ui/items.png").get_size()
 	for row: Dictionary in MasterData.new().rows("Equipment"):

@@ -361,8 +361,8 @@
   "armor_group": "Leather",
   "weapon_group": "Dual blades",
   "trains_at": "continental",
-  "signature_job": "Baba Yaga",
-  "notes": "Trains in Thieves' Guilds with Thieves; crit can instantly kill any non-boss monster with less HP than the Assassin (swarm counter). Baba Yaga job tied to Guesthouse / Blackmarket / Continental.",
+  "signature_job": "Bounty Hunter",
+  "notes": "Trains in Thieves' Guilds with Thieves; crit can instantly kill any non-boss monster with less HP than the Assassin (swarm counter). Bounty Hunter job tied to Guesthouse / Blackmarket / Bloodied Coinhouse.",
   "gear_class": "thief"
  },
  {
@@ -411,7 +411,7 @@
   "armor_group": "Leather",
   "weapon_group": "Dual blades",
   "signature_job": "Secret Agent",
-  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance. Secret Agent job; builds Abandoned Bathhouse / Underground Den / Tower of High Table (T3 reveals boss + 1% boss HP dmg per T3 at 50% HP, cap 10%).",
+  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance. Secret Agent job; builds Abandoned Bathhouse / Underground Den / Measure House (T3 reveals boss + 1% boss HP dmg per T3 at 50% HP, cap 10%).",
   "gear_class": "thief"
  },
  {
@@ -721,7 +721,7 @@
   "weapon_group": "Heavy",
   "signature_job": "Drillmaster",
   "magic_school": "Elemental",
-  "notes": "Cycle 2 path pick (#146). As Knight but no Stables, always Lookout, spears and polearms, 2x Knight speed, solo quests in 1 tick. Builds Raised Beacon / Signal House / Black Arrow Tower (shoots raiders). 200% vs flying raiders (later).",
+  "notes": "Cycle 2 path pick (#146). As Knight but no Stables, always Lookout, spears and polearms, 2x Knight speed, solo quests in 1 tick. No building of its own: the Black Arrow Tower is now the anti-air attack of the tier 3 Air Docks (#342). 200% vs flying raiders (later).",
   "gear_class": "fighter"
  },
  {

@@ -56,12 +56,12 @@ func quoin(f: Dictionary, y0: float, y1: float, left := true, right := true) -> 
 
 
 ## Picture that repeats along a band of wall; p as in `quad`. unit: width of one copy.
-func band(cell: Rect2, p: Array, out: Vector3, unit: float) -> void:
+func band(cell: Rect2, p: Array, out: Vector3, unit: float, sheet := "keepsolid") -> void:
 	var n := maxi(1, roundi(p[0].distance_to(p[1]) / unit / (1.0 if lod == 0 else 2.0)))
 	for i in n:
 		var a := float(i) / n
 		var b_ := float(i + 1) / n
-		c_(cell, [p[0].lerp(p[1], a), p[0].lerp(p[1], b_), p[3].lerp(p[2], b_), p[3].lerp(p[2], a)], out, true)
+		pic(cell, [p[0].lerp(p[1], a), p[0].lerp(p[1], b_), p[3].lerp(p[2], b_), p[3].lerp(p[2], a)], out, false, sheet)
 
 
 ## Four walls of cut stone from the land up, with corner stones. skip: walls that nobody sees.

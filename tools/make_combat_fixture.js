@@ -2,6 +2,7 @@
 // Usage: NODE_PATH=<playwright> node tools/make_combat_fixture.js ../anansi/dist/index.html
 // A snapshot (heroes, buildings, trees, random state) is taken right before each raid starts; Godot continues from it.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const names = s => s.replaceAll('Baba Yaga', 'Bounty Hunter'); // the HTML game keeps the old name of this job
 const SUBS = { Paladin: 'Fighter', 'Red Wizard': 'Mage', Astrologer: 'Mage', 'Forest Ranger': 'Archer', 'Fire Ranger': 'Archer', 'Arctic Ranger': 'Archer', Assassin: 'Thief', Pirate: 'Thief', Druid: 'Archer' };
 
 function page_fns() { // runs in the page
@@ -97,7 +98,7 @@ function page_fns() { // runs in the page
   raids.push({ id: 'boxed_in', seed: 801, heroes: 5, lv: 3, wave: 4, rank: 1, ring: 4 }, { id: 'boxed_in_2', seed: 802, heroes: 2, lv: 1, wave: 6, rank: 2, ring: 5 }, { id: 'one_gap', seed: 803, heroes: 4, lv: 3, wave: 5, rank: 0, ring: 5, gap: true });
   const out = { sheets: await p.evaluate(s => FX.sheets(s), SUBS), births: await p.evaluate(() => FX.births()), raids: {} };
   for (const j of raids) { const r = out.raids[j.id] = await p.evaluate(j => FX.raid(j), j); console.log(j.id, r.end.won ? 'won' : 'LOST', (r.end.steps * 0.05).toFixed(1) + 's', 'down', r.end.heroes.filter(h => !h.active).length, 'razed', r.end.standing.filter(x => !x).length, r.trace[0] ? r.trace[0].e.length : ''); }
-  fs.writeFileSync(path.join(__dirname, '../tests/fixtures/html_combat.json'), JSON.stringify(out));
+  fs.writeFileSync(path.join(__dirname, '../tests/fixtures/html_combat.json'), names(JSON.stringify(out)));
   const bosses = [], town = [['tower', 3, 12, 14, 3], ['tower', 1, 19, 13], ['air_docks', 3, 20, 18, 1], ['reliquary', 3, 13, 20], ['reliquary', 3, 10, 12], ['prism_array', 3, 14, 12, 7], ['elemental_nexus', 3, 17, 12], ['secret_garden', 3, 18, 20], ['secret_garden', 1, 12, 18], ['enchanted_woods', 3, 20, 15], ['enchanted_woods', 2, 11, 16], ['continental', 2, 9, 9], ['university', 3, 16, 20], ['barracks', 3, 15, 11]];
   const R = [[12, 5, 3], [15, 6, 4], [18, 7, 5], [23, 8, 6], [28, 9, 7], [28, 10, 7], [30, 11, 7]];
   for (let c = 1; c <= 3; c++) for (let s = 0; s < 7; s++) bosses.push({ id: `boss_c${c}_s${s + 1}`, seed: 2000 + c * 10 + s, c, s, n: c === 1 ? R[s][0] : 28, lv: c === 1 ? R[s][1] : 7 + 5 * c, rank: c === 1 ? R[s][2] : 7 });
@@ -105,5 +106,5 @@ function page_fns() { // runs in the page
   for (let k = 0; k < 9; k++) bosses.push({ id: 'whole_' + k, seed: 4000 + k, c: 1 + k % 3, s: [6, 3, 6, 2, 0, 4, 5, 6, 1][k], n: 14 + k, lv: 9 + 3 * (k % 3), rank: 3 + k % 5, wave: 7 + k, build: k % 2 ? town : town.slice(0, 4), limit: 2000 });
   for (let k = 0; k < 8; k++) bosses.push({ id: 'endless_' + k, seed: 5000 + k, c: [4, 5, 7, 8, 10, 10, 6, 4][k], s: [0, 3, 5, 6, 2, 6, 4, 6][k], n: 28, lv: 19, rank: 7, wave: k % 2 ? 20 + k : 0, build: town, limit: 900 });
   const out2 = {}; for (const j of bosses) { const r = out2[j.id] = await p.evaluate(([j, s]) => FX.boss(j, s), [j, SUBS]); console.log(j.id, r.boss ? r.boss.name : 'wave', r.end.won ? 'won' : r.end.lost ? 'LOST' : 'going', (r.end.steps * 0.05).toFixed(1) + 's', 'down', r.end.heroes.filter(h => !h.active).length + '/' + r.heroes.length, 'razed', r.end.standing.filter(x => !x).length); }
-  await b.close(); fs.writeFileSync(path.join(__dirname, '../tests/fixtures/html_bosses.json'), JSON.stringify(out2));
+  await b.close(); fs.writeFileSync(path.join(__dirname, '../tests/fixtures/html_bosses.json'), names(JSON.stringify(out2)));
 })().catch(e => { console.error(e); process.exit(1); });

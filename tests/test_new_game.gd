@@ -380,3 +380,12 @@ func test_balance_pass_changes_cycle_1_only() -> void:
 			assert_eq(BossBook.stats(ours, BossBook.lineup(ours, cycle)[slot], cycle, slot, 7), BossBook.stats(html, BossBook.lineup(html, cycle)[slot], cycle, slot, 7))
 	assert_eq(ours.row("Classes", "thief").prime_stat, "DEX")
 	assert_eq(html.row("Classes", "thief").prime_stat, "STR")
+
+func test_a_save_with_an_old_job_name_gets_the_new_one() -> void:
+	var h := Hero.new(data, "assassin", PackedInt32Array([10, 16, 12, 10, 10, 10]), "human")
+	h.set_job("Bounty Hunter")
+	var d := SaveGame._hero(h)
+	d.job = "Baba Yaga"
+	assert_eq(SaveGame._make_hero(data, d).job, "Bounty Hunter")
+	d.job = ""
+	assert_eq(SaveGame._make_hero(data, d).job, "")
