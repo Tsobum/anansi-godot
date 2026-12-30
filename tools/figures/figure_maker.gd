@@ -5,36 +5,49 @@ extends RefCounted
 enum { HIP, TORSO, HEAD, ARM_R, ARM_L, LEG_R, LEG_L, CAPE, STAFF, PET }
 
 var lod := 0 ## 0 near, 1 far
-var st := SurfaceTool.new()
+var mirror := false ## built with the weapon in the left hand, then turned over
+var _list: Array[Dictionary] = []
 var count := 0
 var white := Vector2(0.06, 0.06)
 
 func start(level: int) -> void:
 	lod = level
 	count = 0
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_list.clear()
 
 func finish() -> ArrayMesh:
+	# The outline pushes every corner outwards: along the mean of all faces that meet there
+	var mean := {}
+	for t in _list:
+		for i in 3:
+			var key := "%d %s" % [t.bone, (t.p[i] as Vector3).snappedf(0.001)]
+			mean[key] = mean.get(key, Vector3.ZERO) + (t.away[i] if t.away.size() > 0 else t.flat)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGB_FLOAT)
+	var s := Vector3(-1, 1, 1) if mirror else Vector3.ONE
+	for t in _list:
+		for i: int in ([0, 2, 1] if mirror else [0, 1, 2]):
+			var d: Vector3 = (mean["%d %s" % [t.bone, (t.p[i] as Vector3).snappedf(0.001)]] as Vector3).normalized() * s
+			st.set_normal((t.n[i] as Vector3) * s)
+			st.set_color(t.col)
+			st.set_uv(t.uv[i])
+			st.set_uv2(Vector2(t.bone, 0))
+			st.set_custom(0, Color(d.x, d.y, d.z))
+			st.add_vertex((t.p[i] as Vector3) * s)
 	st.index()
 	return st.commit()
 
 ## One triangle that faces `out`. round_: middle of a round shape, for softer shading.
-func tri(p: Array, out: Vector3, bone: int, col: Color, uv: Array = [], round_: Variant = null, soft := 0.7) -> void:
+func tri(p: Array, out: Vector3, bone: int, col: Color, uv: Array = [], round_: Variant = null, soft := 0.7, away: Array = []) -> void:
 	var n: Vector3 = (p[2] - p[0]).cross(p[1] - p[0]).normalized()
 	var order := [0, 1, 2]
 	if n.dot(out) < 0.0:
 		n = -n
 		order = [0, 2, 1]
-	for i: int in order:
-		var m := n
-		if round_ != null:
-			m = n.lerp((p[i] - (round_ as Vector3)).normalized(), soft).normalized()
-		st.set_normal(m)
-		st.set_color(col)
-		st.set_uv(uv[i] if not uv.is_empty() else white)
-		st.set_uv2(Vector2(bone, 0))
-		st.add_vertex(p[i])
+	_list.append({"p": order.map(func(i: int) -> Vector3: return p[i]), "flat": n, "bone": bone, "col": col, "away": [] if away.is_empty() else order.map(func(i: int) -> Vector3: return away[i]),
+		"uv": order.map(func(i: int) -> Vector2: return uv[i] if not uv.is_empty() else white),
+		"n": order.map(func(i: int) -> Vector3: return n if round_ == null else n.lerp((p[i] - (round_ as Vector3)).normalized(), soft).normalized())})
 	count += 1
 
 func quad(p: Array, out: Vector3, bone: int, col: Color, uv: Array = [], round_: Variant = null) -> void:
@@ -87,5 +100,5 @@ func lock(a: Vector3, b: Vector3, tip: Vector3, out: Vector3, bone: int, col: Co
 ## Folded leaf of two triangles.
 func leaf(at: Vector3, along: Vector3, side: Vector3, up: Vector3, bone: int, col: Color) -> void:
 	var m := at + along * 0.45
-	tri([at, m + side + up, at + along], up + side * 0.5 + Vector3(0, 0.01, 0), bone, col)
-	tri([at, m - side + up, at + along], up - side * 0.5 + Vector3(0, 0.01, 0), bone, col.darkened(0.12))
+	tri([at, m + side + up, at + along], up + side * 0.5 + Vector3(0, 0.01, 0), bone, col, [], null, 0.7, [-along, side, along])
+	tri([at, m - side + up, at + along], up - side * 0.5 + Vector3(0, 0.01, 0), bone, col.darkened(0.10), [], null, 0.7, [-along, -side, along])

@@ -5,6 +5,11 @@ const T := Vector2(1.55, -2.2)
 
 
 func layout() -> void:
+	_build()
+	grow(1.93, 1.7)
+
+
+func _build() -> void:
 	meadow([3.95, 4.2, 4.6, 4.1, 3.9, 4.3, 4.6, 4.0, 3.95, 4.3, 4.6, 4.0, 3.9, 4.2, 4.5, 4.1], 1.7, Vector2(-0.1, 0.9))
 	var n := 8 if lod == 0 else 6 if lod == 1 else 4
 	var grey := Color(0.98, 1.0, 1.0)
@@ -48,6 +53,10 @@ func layout() -> void:
 	for q: Array in [[75, 1.9], [130, 1.75], [185, 1.8]]:
 		bollard(polar(Vector2(-0.1, 0.9), q[1], q[0], 0.05), 0.16)
 	crate(-0.35, 3.45, 0.0, 0.25)
+	barrel(Vector3(-3.35, 0.0, -0.4), 0.17, 0.46)
+	at_place(0.75, 2.6, 20, func() -> void: bench(Vector3(0, 0.05, 0), 0.7, 0.24, 0.3))
+	at_place(1.4, 3.05, 0, func() -> void: pile(0.55, 0.28, 0.36))
+	small_lamp(drum_side(T, 0.93, 8, 1), 0.05, 3.1)
 	crate(0.2, 3.6, 0.0, 0.19)
 	barrel(Vector3(0.2, 0.0, 3.1), 0.2, 0.55)
 	for q: Array in [[2.6, 3.0], [-3.4, -0.3], [3.2, -2.7], [-0.6, -3.5]]:

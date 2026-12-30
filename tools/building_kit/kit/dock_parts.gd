@@ -1,7 +1,8 @@
 class_name DockParts
 extends InnParts
+## Drawn for one tile and enlarged to two at the end (`grow`), a little less in height.
 ## Air docks: airships, a ship with sails, cranes, piers of planks between iron, towers of stone and iron, pipes, tents, wrecks.
-## Mostly pictures on simple shapes (tools/make_dock_layers.py), because these stand on one tile. The pirates' flag is plain.
+## Mostly pictures on simple shapes (tools/make_dock_layers.py), because so many small things stand on them. The pirates' flag is plain.
 
 const ARCH_CRANE := Rect2(0, 0, 160, 128)          # foot at the right, hook at the left; pale, to be tinted
 const COPPER_CRANE := Rect2(160, 0, 112, 112)      # foot at the left, hook at the right
@@ -42,6 +43,16 @@ const IRON_ := Color("868c94")
 const COPPER_ := Color("bb7044")
 
 
+## Enlarges everything built so far. Repeating surfaces keep the size of their stones.
+func grow(wide: float, high: float) -> void:
+	var k := Vector3(wide, high, wide)
+	for t in tris:
+		t.p = t.p.map(func(v: Vector3) -> Vector3: return v * k)
+		t.n = (t.n / k).normalized()
+		if t.layer in [LAYER.fieldstone, LAYER.paving, LAYER.wood, LAYER.plaster]:
+			t.uv = t.uv.map(func(v: Vector2) -> Vector2: return v * (wide + high) / 2.0)
+
+
 func d_(cell: Rect2, p: Array, out: Vector3, solid := false, both := false, col := Color.WHITE) -> void:
 	pic(cell, p, out, both, "docksolid" if solid else "dock", col)
 
@@ -68,7 +79,7 @@ func meadow(radii: Array, dirt: float, at := Vector2.ZERO) -> void:
 
 ## Balloon along x with its ship below; the nose looks along +X. Around the origin, `low`: height of the keel under it.
 func airship(k: float, tint: Color) -> void:
-	var n := 8 if lod == 0 else 5 if lod == 1 else 4
+	var n := 10 if lod == 0 else 6 if lod == 1 else 4
 	var rows := [[-1.5, 0.10], [-0.95, 0.44], [-0.15, 0.62], [0.65, 0.54], [1.2, 0.30], [1.45, 0.06]] if lod == 0 else [[-1.5, 0.12], [-0.4, 0.60], [0.7, 0.50], [1.45, 0.08]] if lod == 1 else [[-1.5, 0.1], [0.0, 0.62], [1.45, 0.1]]
 	for i in rows.size() - 1:
 		for j in n:
@@ -225,7 +236,7 @@ func wreck(k: float, torn: bool) -> void:
 
 ## Round vessel on legs.
 func vessel(at: Vector3, r: float, y: float, cell: Rect2, col := Color.WHITE) -> void:
-	var n := (6 if r > 0.5 else 5) if lod == 0 else 5 if lod == 1 else 4
+	var n := (8 if r > 0.5 else 6) if lod == 0 else 5 if lod == 1 else 4
 	var c := Vector2(at.x, at.z)
 	var rows := [[0.35, -0.92], [0.98, -0.25], [0.86, 0.5], [0.2, 0.98]] if lod == 0 and r > 0.5 else [[0.4, -0.9], [1.0, 0.0], [0.2, 0.98]]
 	for i in rows.size() - 1:

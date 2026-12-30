@@ -1,16 +1,15 @@
 class_name FighterTest
 extends Node3D
-## Test: a crowd of druids as sprites or as 3D figures of about 300 triangles, with the speed shown. Both are drawn the same way,
+## Test: a crowd of fighters, mages and druids as sprites or as 3D figures of about 300 triangles, with the speed shown. Both are drawn the same way,
 ## in one go; the figures read their movement from a small picture (shaders/fighter.gdshader). "Measure all" runs every mix.
 
 enum { NONE, SPRITES, FIGURES, SHADOWS }
 
 const NAMES := ["Nobody", "Sprites", "3D", "3D + shadows"]
 const COUNTS: Array[int] = [100, 300, 500, 1000]
-const MOVES := {"idle": [0, 32], "walk": [32, 24], "attack": [56, 20]} ## as in tools/figures/moves.gd
+const WHO: Array[String] = ["druid", "fighter", "mage"]
 const ACTS: Array[String] = ["idle", "walk", "attack"]
 const TALL := 1.15
-const FAR := 26.0 ## camera distance from which the simple figure is enough
 const PACE := 1.05
 const SETTLE := 1.2
 const TAKE := 3.0
@@ -28,9 +27,13 @@ var _left := PackedFloat32Array() ## seconds until it does something else
 var _free := {} ## open ground where they may walk
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
-var _nodes: Array[MultiMeshInstance3D] = [] ## sprites, near figures, far figures, shadows on the ground
-var _bufs: Array[PackedFloat32Array] = []
-var _uv: Array[PackedVector2Array] = []
+var _flat: Array[MultiMeshInstance3D] = [] ## sprites, one for each class
+var _solid: Array[MultiMeshInstance3D] = [] ## figures, one for each class
+var _spots: MultiMeshInstance3D ## shade on the ground
+var _flat_buf: Array[PackedFloat32Array] = []
+var _solid_buf: Array[PackedFloat32Array] = []
+var _spot_buf := PackedFloat32Array()
+var _uv: Array = [] ## [class][anim * 5 + heading]
 var _was_paused := false
 var _work := 0.0 ## milliseconds the game itself needs for the crowd
 var _screen := CanvasLayer.new()
@@ -81,48 +84,53 @@ func show_as(kind: int, n: int) -> void:
 		_face.append(Vector2.from_angle(_rng.randf() * TAU))
 		_act.append(1 if _rng.randf() < 0.7 else _rng.randi() % 3)
 		_left.append(_rng.randf() * 4.0)
-	for k in 4:
-		var stride := [16, 20, 20, 12][k] as int
-		_nodes[k].multimesh.instance_count = 0
-		_nodes[k].multimesh.instance_count = many
-		_bufs[k].resize(many * stride)
-		_bufs[k].fill(0.0)
-		for i in many:
+	for k in WHO.size():
+		var n_ := (many - k + WHO.size() - 1) / WHO.size()
+		_flat[k].multimesh.instance_count = n_
+		_solid[k].multimesh.instance_count = n_
+		_flat_buf[k].resize(n_ * 16)
+		_flat_buf[k].fill(0.0)
+		_solid_buf[k].resize(n_ * Fighters.FLOATS)
+		for i in n_:
 			for d: int in [0, 5, 10]:
-				_bufs[k][i * stride + d] = 1.0
-			if stride == 20:
-				for d in range(12, 16):
-					_bufs[k][i * stride + d] = 1.0
-	for k: int in [1, 2]:
-		_nodes[k].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mode == SHADOWS else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_flat_buf[k][i * 16 + d] = 1.0
+		_solid[k].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mode == SHADOWS else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_spots.multimesh.instance_count = many
+	_spot_buf.resize(many * 12)
+	_spot_buf.fill(0.0)
+	for i in many:
+		for d: int in [0, 5, 10]:
+			_spot_buf[i * 12 + d] = 1.0
 	_times.clear()
 	for b in _buttons:
 		b.modulate = Color.WHITE if b.get_meta("kind", mode) == mode and b.get_meta("many", many) == many else Color(0.62, 0.60, 0.56)
 
 func _make() -> void:
-	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/pix/meta.json")).druid
-	var tex := Crowd.sheet_texture("druid")
-	var px := tex.get_size()
-	for act in ACTS:
-		for h: String in Crowd.HEADINGS:
-			var line := PackedVector2Array()
-			for f: Array in meta.a[act][h]:
-				line.append(Vector2(f[0], f[1]) / px)
-			_uv.append(line)
-	var flat := ShaderMaterial.new()
-	flat.shader = preload("res://game/shaders/figure.gdshader")
-	flat.set_shader_parameter("atlas", tex)
-	flat.set_shader_parameter("atlas_px", px)
-	flat.set_shader_parameter("cell_uv", Vector2(meta.cw, meta.ch) / px)
-	flat.set_shader_parameter("size", Vector2(meta.cw, meta.ch) * TALL / (float(meta.foot) - float(meta.top)))
-	flat.set_shader_parameter("foot", float(meta.foot) / float(meta.ch))
-	var solid := ShaderMaterial.new()
-	solid.shader = preload("res://game/shaders/fighter.gdshader")
-	solid.set_shader_parameter("moves", preload("res://assets/figures/moves.res"))
-	solid.set_shader_parameter("paint", preload("res://assets/figures/druid.png"))
-	solid.set_shader_parameter("wet", true)
-	solid.set_shader_parameter("fine", false)
-	solid.set_shader_parameter("wash", preload("res://assets/paint/wash.png"))
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/pix/meta.json"))
+	for id in WHO:
+		var meta: Dictionary = all[id]
+		var tex := Crowd.sheet_texture(id)
+		var px := tex.get_size()
+		var uv: Array[PackedVector2Array] = []
+		for act in ACTS:
+			for h: String in Crowd.HEADINGS:
+				var line := PackedVector2Array()
+				for f: Array in meta.a[act][h]:
+					line.append(Vector2(f[0], f[1]) / px)
+				uv.append(line)
+		_uv.append(uv)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://game/shaders/figure.gdshader")
+		m.set_shader_parameter("atlas", tex)
+		m.set_shader_parameter("atlas_px", px)
+		m.set_shader_parameter("cell_uv", Vector2(meta.cw, meta.ch) / px)
+		m.set_shader_parameter("size", Vector2(meta.cw, meta.ch) * TALL / (float(meta.foot) - float(meta.top)))
+		m.set_shader_parameter("foot", float(meta.foot) / float(meta.ch))
+		_flat.append(_node(QuadMesh.new(), m, true))
+		_flat_buf.append(PackedFloat32Array())
+		_solid.append(Fighters.node(id, 1))
+		add_child(_solid[-1])
+		_solid_buf.append(PackedFloat32Array())
 	var disc := CylinderMesh.new()
 	disc.top_radius = 0.30
 	disc.bottom_radius = 0.30
@@ -133,36 +141,36 @@ func _make() -> void:
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dark.albedo_color = Color(0, 0, 0, 0.32)
-	var list := [[QuadMesh.new(), flat], [preload("res://assets/figures/druid_near.res"), solid], [preload("res://assets/figures/druid_far.res"), solid], [disc, dark]]
-	for k in 4:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = k < 3
-		mm.use_colors = k in [1, 2]
-		mm.mesh = list[k][0]
-		mm.custom_aabb = AABB(Vector3(0, -5, 0), Vector3(play.SIZE, 20, play.SIZE))
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		node.material_override = list[k][1]
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		_nodes.append(node)
-		_bufs.append(PackedFloat32Array())
+	_spots = _node(disc, dark, false)
+
+func _node(mesh: Mesh, mat: Material, custom: bool) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = custom
+	mm.mesh = mesh
+	mm.custom_aabb = AABB(Vector3(0, -5, 0), Vector3(play.SIZE, 20, play.SIZE))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
 
 func _process(delta: float) -> void:
 	_time += delta
 	_measure(delta)
 	var t0 := Time.get_ticks_usec()
 	_walk(minf(delta, 0.1))
-	var kind := -1 if mode == NONE else 0 if mode == SPRITES else 2 if play.rig.distance > FAR else 1
-	for k in 4:
-		_nodes[k].visible = k == kind or (k == 3 and kind >= 0 and mode != SHADOWS)
-	if kind == 0:
+	for k in WHO.size():
+		_flat[k].visible = mode == SPRITES
+		_solid[k].visible = mode == FIGURES or mode == SHADOWS
+	_spots.visible = mode == SPRITES or mode == FIGURES
+	if mode == SPRITES:
 		_draw_sprites()
-	elif kind > 0:
-		_draw_figures(kind)
-	if kind >= 0 and mode != SHADOWS:
-		_nodes[3].multimesh.buffer = _bufs[3]
+	elif mode != NONE:
+		_draw_figures()
+	if _spots.visible:
+		_spots.multimesh.buffer = _spot_buf
 	_work = lerpf(_work, (Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 
 func _walk(dt: float) -> void:
@@ -190,48 +198,36 @@ func _walk(dt: float) -> void:
 		_face[i] = _face[i].lerp(way, minf(1.0, dt * 8.0)).normalized()
 
 func _draw_sprites() -> void:
-	var buf := _bufs[0]
 	var yaw: float = play.rig.yaw
 	for i in many:
-		var o := i * 16
-		var h: float = _put(i)
+		var k := i % WHO.size()
+		var o := i / WHO.size() * 16
+		var buf := _flat_buf[k]
 		buf[o + 3] = _at[i].x
-		buf[o + 7] = h
+		buf[o + 7] = _put(i)
 		buf[o + 11] = _at[i].y
 		var octant := wrapi(roundi((PI * 0.5 - _face[i].angle() - yaw) / (PI * 0.25)), 0, 8)
-		var line := _uv[_act[i] * 5 + (8 - octant if octant > 4 else octant)]
+		var line: PackedVector2Array = _uv[k][_act[i] * 5 + (8 - octant if octant > 4 else octant)]
 		var cell := line[int(_time * 9.0 + i * 0.37) % line.size()]
 		buf[o + 12] = cell.x
 		buf[o + 13] = cell.y
 		buf[o + 14] = 1.0 if octant > 4 else 0.0
-	_nodes[0].multimesh.buffer = buf
+	for k in WHO.size():
+		_flat[k].multimesh.buffer = _flat_buf[k]
 
-func _draw_figures(kind: int) -> void:
-	var buf := _bufs[kind]
+func _draw_figures() -> void:
 	for i in many:
-		var o := i * 20
-		var f := _face[i] * TALL
-		buf[o] = f.y
-		buf[o + 2] = f.x
-		buf[o + 3] = _at[i].x
-		buf[o + 5] = TALL
-		buf[o + 7] = _put(i)
-		buf[o + 8] = -f.x
-		buf[o + 10] = f.y
-		buf[o + 11] = _at[i].y
-		var move: Array = MOVES[ACTS[_act[i]]]
-		var t := fposmod(_time * 24.0 + i * 7.3, move[1])
-		buf[o + 16] = move[0] + int(t)
-		buf[o + 17] = move[0] + (int(t) + 1) % int(move[1])
-		buf[o + 18] = fmod(t, 1.0)
-	_nodes[kind].multimesh.buffer = buf
+		Fighters.write(_solid_buf[i % WHO.size()], i / WHO.size() * Fighters.FLOATS, Vector3(_at[i].x, _put(i), _at[i].y), _face[i], 1.0, _act[i], _time + i * 0.31, 0.0)
+	for k in WHO.size():
+		_solid[k].multimesh.mesh = Fighters.mesh(WHO[k], play.rig.distance)
+		_solid[k].multimesh.buffer = _solid_buf[k]
 
 ## Height of the ground under one; its spot of shade lies there too.
 func _put(i: int) -> float:
 	var h: float = play.view.ground(_at[i])
-	_bufs[3][i * 12 + 3] = _at[i].x
-	_bufs[3][i * 12 + 7] = h + 0.03
-	_bufs[3][i * 12 + 11] = _at[i].y
+	_spot_buf[i * 12 + 3] = _at[i].x
+	_spot_buf[i * 12 + 7] = h + 0.03
+	_spot_buf[i * 12 + 11] = _at[i].y
 	return h
 
 # ---------- measuring ----------
@@ -285,7 +281,7 @@ func measure_all() -> void:
 	for c in _report.get_children():
 		_report.remove_child(c)
 		c.queue_free()
-	_line(["Druids", "fps", "slowest", "game ms"])
+	_line(["Heroes", "fps", "slowest", "game ms"])
 	_copy.visible = false
 	_step = -1
 	_limit(false)

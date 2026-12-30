@@ -35,7 +35,7 @@ void vertex() {
 
 void fragment() {
 	vec3 c = texture(paint, UV).rgb * COLOR.rgb;
-	if (wet) { c = mix(c, lay_wash(c, still, side, 1.1), 0.55); }
+	if (wet) { c = mix(c, lay_wash(c, still, side, 1.1), 0.30); }
 	vec3 glow = tint > 2.5 ? vec3(1.0, 0.82, 0.35) : tint > 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(0.95, 0.12, 0.08);
 	c = tint < 0.0 ? vec3(dot(c, vec3(0.3, 0.59, 0.11))) * 0.55 : mix(c, glow * (0.4 + c.r), min(tint, 1.0) * (tint > 1.5 ? 0.45 : 0.7));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

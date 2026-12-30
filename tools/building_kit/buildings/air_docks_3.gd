@@ -6,6 +6,11 @@ const LIMEY := Color(1.10, 1.07, 0.98)
 
 
 func layout() -> void:
+	_build()
+	grow(1.93, 1.7)
+
+
+func _build() -> void:
 	meadow([3.95, 4.2, 4.6, 4.1, 3.9, 4.3, 4.6, 4.0, 3.95, 4.3, 4.6, 4.0, 3.9, 4.2, 4.5, 4.1], 0.0)
 	var n := 8 if lod < 2 else 6
 	var c := Vector2.ZERO
@@ -57,6 +62,13 @@ func layout() -> void:
 	barrel(Vector3(-2.7, 0.0, 1.9), 0.22, 0.6)
 	barrel(Vector3(-1.3, 0.0, 2.2), 0.22, 0.6)
 	crate(-0.75, 2.45, 0.06, 0.24)
+	crate(1.95, -1.7, 0.0, 0.22)
+	crate(2.3, -1.35, 0.0, 0.18)
+	barrel(Vector3(1.6, 0.0, -2.05), 0.18, 0.5)
+	at_place(1.2, 2.75, 30, func() -> void: pile(0.55, 0.24, 0.32))
+	for i: int in [0, 4]:
+		small_lamp(drum_side(c, 1.5, 8, i), 0.05, 1.3)
+		small_lamp(drum_side(c, 1.5, 8, i), 1.1, 1.3)
 	for q: Array in [[25, 3.3], [70, 3.4], [330, 3.5], [250, 3.4]]:
 		bollard(polar(c, q[1], q[0], 0.05), 0.15)
 	for q: Array in [[0.4, 2.9], [2.2, 1.0]]:

@@ -3,6 +3,11 @@ extends DockParts
 
 
 func layout() -> void:
+	_build()
+	grow(1.93, 1.7)
+
+
+func _build() -> void:
 	meadow([3.95, 4.2, 4.6, 4.1, 3.9, 4.3, 4.6, 4.0, 3.95, 4.3, 4.6, 4.0, 3.9, 4.2, 4.5, 4.1], 1.75, Vector2(0.2, 0.5))
 	# Pillar with winding stairs; lookout on posts beside it
 	var p := Vector2(1.5, -2.3)
@@ -30,13 +35,17 @@ func layout() -> void:
 	for f in [room(x0, x1, -3.1, -1.7)[0], room(x0, x1, -3.1, -1.7)[1]]:
 		pole(P(f, 0.05, 2.6, 0), P(f, 0.75, 3.7, 0), 0.06, 0.06, 3, OAK_)
 		pole(P(f, f.len - 0.05, 2.6, 0), P(f, f.len - 0.75, 3.7, 0), 0.06, 0.06, 3, OAK_)
-	for q: Array in [[60, 2.1], [115, 2.0], [170, 2.1], [0, 2.1]]:
+	for q: Array in [[60, 2.1], [115, 2.0], [170, 2.1], [235, 1.95], [0, 2.1]]:
 		bollard(polar(Vector2(0.2, 0.5), q[1], q[0], 0.05), 0.17)
 	crate(0.05, 3.35, 0.0, 0.26)
 	crate(0.6, 3.5, 0.0, 0.2)
 	crate(0.05, 3.3, 0.52, 0.17)
 	barrel(Vector3(0.55, 0.0, 2.95), 0.22, 0.6)
 	sack_(Vector3(1.0, 0.0, 3.4), 0.6)
+	barrel(Vector3(-3.3, 0.0, -0.75), 0.17, 0.46)
+	barrel(Vector3(-3.05, 0.0, -0.45), 0.17, 0.46)
+	crate(3.35, -1.75, 0.0, 0.2)
+	at_place(-0.5, 1.95, 100, func() -> void: bench(Vector3(0, 0.05, 0), 0.7, 0.24, 0.3))
 	lay_coil(Vector3(-0.35, 0.07, 3.75), 0.24)
 	lay_coil(Vector3(1.1, 0.08, 1.2), 0.24)
 	for q: Array in [[2.6, 2.6], [-3.3, -0.1], [-0.6, -3.6], [2.9, -3.1], [-3.0, -3.0]]:

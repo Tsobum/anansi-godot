@@ -48,6 +48,7 @@ var save_path := "user://town.json"
 var _saved_tick := -1
 var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
 var _fighters: FighterTest
+var _raid_test: RaidTest
 var testing := false ## the test town: nothing is saved
 
 func _ready() -> void:
@@ -75,8 +76,11 @@ func _ready() -> void:
 	else:
 		new_game()
 	if args.has("measure"): # sprites against 3D figures; prints the result
-		fighter_test()
-		_fighters.measure_all()
+		if args.measure == "raid":
+			raid_test()
+		else:
+			fighter_test()
+			_fighters.measure_all()
 
 var house_row := Vector2i(-1, -1) ## where the test town shows halls and residences
 var garden_row := Vector2i(-1, -1) ## and the gardens in the trees
@@ -126,7 +130,7 @@ func _show_row() -> void:
 	cleric_row = _line_up(Vector2i(7, 5), [["cleric_house", 0, 1], ["cleric_house", 2, 4], ["cleric_house", 4, 7]])
 	mage_row = _line_up(Vector2i(7, 5), [["mage_house", 0, 1], ["mage_house", 2, 4], ["mage_house", 4, 7]])
 	inn_row = _line_up(Vector2i(9, 5), [["inn", 0, 1], ["inn", 3, 4], ["inn", 6, 7]])
-	dock_row = _line_up(Vector2i(7, 5), [["air_docks", 0, 1], ["air_docks", 2, 4], ["air_docks", 4, 7]])
+	dock_row = _line_up(Vector2i(9, 5), [["air_docks", 0, 1], ["air_docks", 3, 4], ["air_docks", 6, 7]])
 	garden_row = _line_up(Vector2i(9, 5), [["secret_garden", 0, 1], ["secret_garden", 3, 4], ["secret_garden", 6, 7]])
 	arena_row = _line_up(Vector2i(15, 8), [["arena", 0, 1], ["arena", 5, 4], ["arena", 10, 7]])
 	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
@@ -198,7 +202,21 @@ func fighter_test() -> void:
 	_fighters = FighterTest.new(self)
 	add_child(_fighters)
 
+## A real raid with fighters, mages and druids, seen in turns as sprites and in 3D.
+func raid_test() -> void:
+	save()
+	end_fighter_test()
+	testing = true
+	_show(Campaign.new_game(data, 7, SIZE), 7)
+	_sample_town("raid", ["fighter", "mage", "druid"])
+	_raid_test = RaidTest.new(self)
+	add_child(_raid_test)
+	hud.show_numbers()
+
 func end_fighter_test() -> void:
+	if _raid_test != null:
+		_raid_test.close()
+		_raid_test = null
 	if _fighters != null:
 		_fighters.close()
 		_fighters = null
@@ -289,6 +307,7 @@ func _process(delta: float) -> void:
 	view.refresh()
 	hud._compass.show_state(rig.yaw, campaign.lanes, campaign.next_lane if campaign.in_raid() or campaign.scouted else "")
 	crowd.yaw = rig.yaw
+	crowd.distance = rig.distance
 	crowd.draw(delta if not paused and not hud.busy() else 0.0)
 	if _follow != null:
 		if _follow in campaign.heroes and _follow.status != Hero.Status.QUESTING:
@@ -852,8 +871,12 @@ func _take_shot(args: Dictionary) -> void:
 			rig.focus = Vector3(inn_row.x + 4.0, 0.0, inn_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		if args.models == "docks":
-			rig.focus = Vector3(dock_row.x + 2.5, 0.0, dock_row.y + 2.5)
+			rig.focus = Vector3(dock_row.x + 4.0, 0.0, dock_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "raid":
+			raid_test()
+			Fighters.on = args.get("as", "2") == "2"
+			_raid_test.hold = true
 		if args.models == "fighters":
 			fighter_test()
 			_fighters.show_as(int(args.get("as", "2")), int(args.get("many", "300")))
@@ -899,7 +922,7 @@ func _take_shot(args: Dictionary) -> void:
 	get_viewport().get_texture().get_image().save_png(args.shot)
 	get_tree().quit()
 
-func _sample_town(scene: String) -> void:
+func _sample_town(scene: String, classes: Array[String] = []) -> void:
 	var c := campaign
 	c.gold = 900000
 	c.food = 3000
@@ -927,7 +950,7 @@ func _sample_town(scene: String) -> void:
 			b.built = true
 			b.level = [1, 4, 7][rng.range_i(0, 2)]
 	for i in 12:
-		var h := HeroFactory.roll(data, c.rng, ["fighter", "cleric", "mage", "archer", "thief", "paladin", "astrologer", "fire_ranger", "red_wizard", "druid", "pirate", "assassin"][i])
+		var h := HeroFactory.roll(data, c.rng, classes[i % classes.size()] if not classes.is_empty() else ["fighter", "cleric", "mage", "archer", "thief", "paladin", "astrologer", "fire_ranger", "red_wizard", "druid", "pirate", "assassin"][i])
 		h.level = 9 + i % 5
 		h.units = 4 + i * 2
 		c._join(h)

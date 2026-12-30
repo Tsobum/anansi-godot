@@ -31,9 +31,13 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
   - Abilities: the existing `buff=name:value:seconds`.
 - `tools/raid_speed.gd` measures the cost of a step.
 
-## Test: heroes in 3D (`game/fighter_test.gd`, from the menu)
+## Test: heroes in 3D (`game/fighters.gd`)
 
-A crowd of 100 to 1000 druids as sprites or as 3D figures of about 300 triangles, both drawn in one go. "Measure all" plays every mix and shows the speed; `-- --measure` prints it. The figures have no skeleton: `tools/figures/moves.gd` holds the movements of all of them, `tools/figures/bake.gd` stores the bones' places in a small picture (`assets/figures/moves.res`), and `game/shaders/fighter.gdshader` reads it. A new class needs only a body like `tools/figures/druid.gd` and a painted picture (`paint_druid.py`). Raids still use the sprites.
+Fighter, mage and druid exist as 3D stand-ins of about 300 triangles, to try the technique and the speed. The design of the heroes is being changed, so only the two tests in the menu show them; the game itself uses the sprites.
+
+- No skeletons: `tools/figures/moves.gd` holds the movements of all figures, `tools/figures/bake.gd` stores the bones' places in a small picture (`assets/figures/moves.res`, mirrored for the right hand in `moves_right.res`), and `game/shaders/fighter.gdshader` reads it. `fighter_ink.gdshader` draws the outline.
+- A new class: a body like `tools/figures/mage.gd` on top of `person.gd`, its colours in `paint.py`, a line in `bake.gd` and one in `Fighters.WHO`. Then `python3 tools/figures/paint.py` and `godot --headless -s tools/figures/bake.gd`.
+- Tests in the menu: "a raid with 3D stand-ins" changes between sprites and 3D every few seconds and measures both (`-- --measure=raid` prints it); "a crowd as sprites or 3D stand-ins" shows 100 to 1000 of them (`-- --measure`).
 
 ## G1 speed test (`game/spike.tscn`, from the menu)
 100x100 3D map, 40 heroes, 300 units (or 480, every hero at the cap), 150 raiders and a boss that never run out.
