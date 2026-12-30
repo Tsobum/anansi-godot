@@ -474,6 +474,40 @@ func test_magic_mills() -> void:
 	assert_gte(play.mill_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_mage_schools() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("university", tier, Vector2i(3, 3))
+		assert_true(BuildingArt.is_art(near), "university %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 3500], [30.0, 1500], [90.0, 250]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "university %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.5 and box.position.z >= -1.5 and box.end.x <= 1.5 and box.end.z <= 1.5, "university %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("university"), Vector2i(3, 3), "nine tiles")
+	play.test_town()
+	assert_gte(play.school_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_mills_turn() -> void:
+	var middles := {20: Vector3(0.27716, 1.3125, 0.27716), 21: Vector3(-0.29139, 2.1125, 0.50861), 22: Vector3(0, 0.4375, 0), 23: Vector3(0, 0.4875, -0.275)}
+	var code := (load("res://game/shaders/turning.gdshaderinc") as ShaderInclude).code
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("magic_mill", tier, Vector2i(2, 2)) as ArrayMesh
+		for m: ArrayMesh in [near, near.get_meta("mid"), near.get_meta("far")]:
+			var box := {}
+			for s in m.get_surface_count():
+				var a := m.surface_get_arrays(s)
+				for i in a[Mesh.ARRAY_VERTEX].size():
+					var k := roundi(a[Mesh.ARRAY_TEX_UV2][i].y)
+					if k >= 20:
+						box[k] = box.get(k, AABB(a[Mesh.ARRAY_VERTEX][i], Vector3.ZERO)).expand(a[Mesh.ARRAY_VERTEX][i])
+			assert_eq(box.keys().size(), 2 if tier == 3 else 1, "mill %d has its turning parts" % tier)
+			for k: int in box:
+				assert_almost_eq((box[k] as AABB).get_center().y, (middles[k] as Vector3).y, 0.03, "part %d turns around its own middle" % k)
+				assert_true(code.contains(["vec3(0.27716, 1.3125, 0.27716)", "vec3(-0.29139, 2.1125, 0.50861)", "vec3(0.0, 0.4375, 0.0)", "vec3(0.0, 0.4875, -0.275)"][k - 20]), "the shader knows that middle")
+
 func test_no_ground_under_granaries_barracks_and_mills() -> void:
 	for i in 9:
 		var near := BuildingModels.mesh(["granary", "barracks", "magic_mill"][i / 3], i % 3 + 1, Vector2i(2, 2)) as ArrayMesh

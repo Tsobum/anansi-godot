@@ -41,7 +41,7 @@ func _initialize() -> void:
 		await physics_frame
 		var space := root.world_3d.direct_space_state
 		_shade(space, b.tris)
-		var any := b.tris.filter(func(t): return _seen(space, t, around))
+		var any := b.tris.filter(func(t): return t.s[0] > 19.0 or _seen(space, t, around))     # what turns shows every side
 		if not b.free and b.tris.any(func(t): return t.s[0] > 0.0):
 			any = await _seen_on_slope(b.tris, any, body, around)
 		_save(any, "%s_%s" % [nm, VERSIONS[lod]], b.free)
@@ -154,6 +154,8 @@ func _save(tris: Array, nm: String, free := false) -> void:
 		mesh.surface_set_name(mesh.get_surface_count() - 1, ["opaque", "cutout"][s])
 	if free:
 		mesh.set_meta("free", true)
+		if tris.any(func(t): return t.s[0] > 19.0):
+			mesh.set_meta("turns", true)
 	elif tris.any(func(t): return t.s[0] > 0.0):
 		mesh.set_meta("steps", true)
 	ResourceSaver.save(mesh, "res://out/%s.res" % nm, ResourceSaver.FLAG_COMPRESS)

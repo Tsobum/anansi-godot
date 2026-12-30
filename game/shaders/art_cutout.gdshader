@@ -3,6 +3,7 @@ render_mode diffuse_lambert, specular_disabled;
 // One material for every building: UV2.x picks the surface, COLOR.rgb tints it, COLOR.a is baked corner shading.
 #include "res://game/shaders/wash.gdshaderinc"
 #include "res://game/shaders/weather.gdshaderinc"
+#include "res://game/shaders/turning.gdshaderinc"
 varying vec3 world;
 varying flat float who; // a number of its own for each copy
 varying flat float leaf; // kind of tree whose leaf this is; 0 = no leaf
@@ -11,7 +12,7 @@ uniform sampler2DArray surfaces : filter_linear_mipmap, repeat_enable;
 // Terraced models: UV2.y = 1 to 4 says which step a corner belongs to (2.5 = halfway from 2 to 3); INSTANCE_CUSTOM holds the
 // height of each step on this plot. +8 = a wall that grows with the slope: its picture repeats instead of stretching.
 void vertex() {
-	if (UV2.y > 0.5) {
+	if (UV2.y > 0.5 && UV2.y < TURNING) {
 		bool grows = UV2.y > 8.0;
 		float s = (grows ? UV2.y - 8.0 : UV2.y) - 1.0;
 		vec4 h = INSTANCE_CUSTOM;
@@ -23,6 +24,12 @@ void vertex() {
 	facing = mat3(MODEL_MATRIX) * NORMAL;
 	who = hash_at(floor(MODEL_MATRIX[3].xz * 10.0));
 	leaf = UV2.y < -0.5 ? -UV2.y : 0.0;
+	if (UV2.y > TURNING) { // after `world` and `facing`, so that paint and snow turn along
+		mat3 r = turn_by(UV2.y, TIME, MODEL_MATRIX[3].xz);
+		vec3 m = turn_middle(UV2.y);
+		VERTEX = r * (VERTEX - m) + m;
+		NORMAL = r * NORMAL;
+	}
 }
 // Fire, and windows with people at home, shine at night.
 vec3 lit(vec3 tint, float layer, vec2 uv) {
@@ -36,6 +43,7 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		|| (layer == 22.0 && ((uv.x > 0.90 && uv.x < 0.98 && uv.y > 0.57 && uv.y < 0.67) || (uv.x > 0.75 && uv.x < 0.83 && uv.y > 0.88 && uv.y < 0.96)))
 		|| (layer == 24.0 && uv.x < 0.075 && uv.y > 0.52 && uv.y < 0.64)
 		|| (layer == 25.0 && ((uv.x > 0.12 && uv.x < 0.195 && uv.y > 0.065 && uv.y < 0.162) || (uv.x > 0.515 && uv.x < 0.737 && uv.y > 0.297 && uv.y < 0.41) || (uv.x > 0.778 && uv.x < 0.848 && uv.y > 0.308 && uv.y < 0.402) || (uv.x > 0.895 && uv.x < 0.98 && uv.y > 0.335 && uv.y < 0.42)))
+		|| (layer == 41.0 && ((uv.x > 0.8125 && uv.y > 0.14 && uv.y < 0.216) || (uv.y > 0.551 && uv.y < 0.654 && ((uv.x > 0.041 && uv.x < 0.084) || (uv.x > 0.166 && uv.x < 0.209))) || (uv.x > 0.416 && uv.x < 0.521 && uv.y > 0.629 && uv.y < 0.746) || (uv.x > 0.951 && uv.x < 0.986 && uv.y > 0.526 && uv.y < 0.676)))
 		|| (layer == 39.0 && uv.y > 0.523 && uv.y < 0.605 && ((uv.x > 0.027 && uv.x < 0.066) || (uv.x > 0.121 && uv.x < 0.160) || (uv.x > 0.209 && uv.x < 0.244)));
 	if (layer == 28.0 && uv.x > 0.04 && uv.x < 0.15 && uv.y > 0.41 && uv.y < 0.516) { // the oven's fire
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
@@ -57,6 +65,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		|| layer == 39.0 && ((uv.x > 0.668 && uv.x < 0.738 && uv.y > 0.531 && uv.y < 0.648) || (uv.x > 0.152 && uv.x < 0.223 && uv.y > 0.766 && uv.y < 0.902) || (uv.x > 0.404 && uv.x < 0.471 && uv.y > 0.777 && uv.y < 0.859))) { // leaded lights with lamps behind them
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return vec3(1.0, 0.68, 0.30) * smoothstep(0.42, 0.72, f.r) * smoothstep(0.18, 0.34, f.r - f.b);
+	}
+	if (layer == 41.0 && ((uv.x < 0.8125 && uv.y < 0.3125) || (uv.x < 0.5 && uv.y < 0.5) || (uv.x > 0.8125 && uv.y < 0.125) || (uv.x > 0.26 && uv.x < 0.365 && uv.y > 0.5 && uv.y < 0.6875))) { // the mages' glass glimmers
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return f * smoothstep(0.08, 0.24, min(f.g, f.b) - f.r + 0.06) * 0.72;
 	}
 	if (!pane) { return vec3(0.0); }
 	float dark = dot(texture(surfaces, vec3(uv, layer)).rgb, vec3(0.33));

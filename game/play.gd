@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -86,6 +86,7 @@ var dock_row := Vector2i(-1, -1) ## and the pirates' air docks
 var granary_row := Vector2i(-1, -1) ## and the granaries
 var barracks_row := Vector2i(-1, -1) ## and the barracks
 var mill_row := Vector2i(-1, -1) ## and the magic mills
+var school_row := Vector2i(-1, -1) ## and the mages' school, college and university
 var temple_row := Vector2i(-1, -1) ## and the shrine, church and temple
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
@@ -129,6 +130,7 @@ func _show_row() -> void:
 	granary_row = _line_up(Vector2i(9, 5), [["granary", 0, 1], ["granary", 3, 4], ["granary", 6, 7]])
 	barracks_row = _line_up(Vector2i(9, 5), [["barracks", 0, 1], ["barracks", 3, 4], ["barracks", 6, 7]])
 	mill_row = _line_up(Vector2i(9, 5), [["magic_mill", 0, 1], ["magic_mill", 3, 4], ["magic_mill", 6, 7]])
+	school_row = _line_up(Vector2i(12, 6), [["university", 0, 1], ["university", 4, 4], ["university", 8, 7]])
 	garden_row = _line_up(Vector2i(9, 5), [["secret_garden", 0, 1], ["secret_garden", 3, 4], ["secret_garden", 6, 7]])
 	arena_row = _line_up(Vector2i(15, 8), [["arena", 0, 1], ["arena", 5, 4], ["arena", 10, 7]])
 	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
@@ -843,6 +845,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "mills":
 			rig.focus = Vector3(mill_row.x + 4.0, 0.0, mill_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "schools":
+			rig.focus = Vector3(school_row.x + 5.5, 0.0, school_row.y + 3.6)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.9
 		if args.models == "granaries":
 			rig.focus = Vector3(granary_row.x + 4.0, 0.0, granary_row.y + 3.0)
 		if args.models == "docks":

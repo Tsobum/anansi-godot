@@ -30,7 +30,9 @@ func layout() -> void:
 	at_place(0.75, -0.6, 90, func() -> void: loft(2.7, 8.6, 10.9, 12.5, 2.4, MOSS_TILES, PLANK_DORMER))
 	at_place(-5.95, -2.2, 270, func() -> void: loft(2.7, 8.6, 10.9, 12.5, 2.4, MOSS_TILES, PLANK_DORMER))
 	# Wheel, flume and pool
+	turning = 22.0
 	water_wheel(2.3, 4.0, 3.5, 0.0, 3.2)
+	turning = 0.0
 	flume(2.35, 3.95, 7.1, -7.7, -0.3, [-6.9, -3.6])
 	if lod == 2:
 		return
