@@ -1102,7 +1102,7 @@
   "params": "knockback_px=0; slow_pct=0; buff=paladin_avatar_form:3:30s; add_sec_per_extra_t3=3; weapon_atk=24",
   "min_int": 2,
   "priority": 95,
-  "notes": "T3 Reliquary once-per-raid charge (raid_charge=1): casts at raid start on highest-level Paladin (+huge DEF, AoE taunt, periodic 1.0s AoE stun, +3 Holy Avenger, 5x size) for 30s (+3s per extra T3 Reliquary, cap 60s)."
+  "notes": "T3 Reliquary once-per-raid charge (raid_charge=1): casts at raid start on highest-level Paladin (+huge DEF, AoE taunt, periodic 1.0s AoE stun, +3 Oathsworn, 5x size) for 30s (+3s per extra T3 Reliquary, cap 60s)."
  },
  {
   "id": "ab_boss_kosmik_copies",

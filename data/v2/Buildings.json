@@ -1402,8 +1402,8 @@
   "trains": "paladin",
   "effect": "acts_as_temple;paladin_avatar_t3_30s_plus3s_cap60",
   "effect_scope": "global",
-  "game_text": "Paladin building. Trains Paladins. T3: early in each raid your best Paladin becomes an Avatar for a while (longer with more T3 Reliquaries): bigger, tougher, stronger, wields Holy Avenger, taunts all enemies and ignores their tricks. Job: Holy Avenger.",
-  "design_notes": "Paladin building. Trains Paladins (on top of the Temple). Training: shares 60/150/250 XP per tick (T1/T2/T3) among the heroes it trains; extra buildings of this type add +10% per tier. T3: 8 s into each raid your highest-level Paladin on the field becomes an Avatar for 30 s (+3 s per extra T3 Reliquary, max 60 s): 2x size, 2x HP, 2x damage, -20% damage taken, taunts every enemy, immune to all non-damage effects, and wields a Holy Avenger +3 (+24 attack). Once per raid; lost if no Paladin is on the field or he dies. Job: Holy Avenger."
+  "game_text": "Paladin building. Trains Paladins. T3: early in each raid your best Paladin becomes an Avatar for a while (longer with more T3 Reliquaries): bigger, tougher, stronger, wields Oathsworn, taunts all enemies and ignores their tricks. Job: Oathsworn.",
+  "design_notes": "Paladin building. Trains Paladins (on top of the Temple). Training: shares 60/150/250 XP per tick (T1/T2/T3) among the heroes it trains; extra buildings of this type add +10% per tier. T3: 8 s into each raid your highest-level Paladin on the field becomes an Avatar for 30 s (+3 s per extra T3 Reliquary, max 60 s): 2x size, 2x HP, 2x damage, -20% damage taken, taunts every enemy, immune to all non-damage effects, and wields Oathsworn +3 (+24 attack). Once per raid; lost if no Paladin is on the field or he dies. Job: Oathsworn."
  },
  {
   "id": "enchanted_woods",

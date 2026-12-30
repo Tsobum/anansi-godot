@@ -566,9 +566,9 @@
   "armor_group": "Plate",
   "weapon_group": "Heavy",
   "trains_at": "temple,reliquary",
-  "signature_job": "Holy Avenger",
+  "signature_job": "Oathsworn",
   "magic_school": "Divine",
-  "notes": "Rank 5 (Archduke) exclusive subclass of Cleric (choose 1 of Paladin/Astrologer/Red Wizard per game). Wears Fighter gear and fights like a Fighter; heals with Lay on Hands only (no other Cleric spells); immune to death effects (Shadow Feral slay). Trains in Temple and Reliquary (not Barracks). Holy Avenger job; builds Reliquary (T3 Avatar). Free path hero joins at Lv 6.",
+  "notes": "Rank 5 (Archduke) exclusive subclass of Cleric (choose 1 of Paladin/Astrologer/Red Wizard per game). Wears Fighter gear and fights like a Fighter; heals with Lay on Hands only (no other Cleric spells); immune to death effects (Shadow Feral slay). Trains in Temple and Reliquary (not Barracks). Oathsworn job; builds Reliquary (T3 Avatar). Free path hero joins at Lv 6.",
   "gear_class": "cleric"
  },
  {
