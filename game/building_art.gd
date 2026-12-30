@@ -44,6 +44,18 @@ static func version(near: ArrayMesh, distance: float) -> ArrayMesh:
 static func is_terraced(m: Mesh) -> bool:
 	return m.has_meta("steps")
 
+## Stands on feet of its own, without ground or base (granaries). What lies around it follows the land: four spots, each lifted
+## to the ground under it.
+static func stands_free(m: Mesh) -> bool:
+	return m.has_meta("free")
+
+const SPOTS: Array[Vector2] = [Vector2(-0.6, -0.6), Vector2(0.6, -0.6), Vector2(0.6, 0.6), Vector2(-0.6, 0.6)] ## in tiles from the middle; steps 1 to 4 of the kit
+
+## Heights of the four spots against the building's own.
+static func spots(centre: Vector2, height: float, ground: Callable) -> Color:
+	var h := SPOTS.map(func(p: Vector2) -> float: return ground.call(centre + p) - height)
+	return Color(h[0], h[1], h[2], h[3])
+
 const STEPS: Array[float] = [-1.0, -0.325, 0.1125, 0.55, 1.0] ## where the steps begin and end, in tiles from the middle; same as in FarmParts
 
 ## How a terraced building lies on the land: [turn, heights of the four steps above the middle]. Its front looks downhill.

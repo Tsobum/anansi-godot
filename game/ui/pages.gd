@@ -683,15 +683,13 @@ func _menu(box: VBoxContainer) -> String:
 			var at := Vector2(hud.play.dock_row) + Vector2(4.0, 3.0)
 			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
 			hud.close(), false, hud.play.dock_row.x >= 0))
+		box.add_child(Look.button("Go to the granaries", func() -> void:
+			var at := Vector2(hud.play.granary_row) + Vector2(4.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.granary_row.x >= 0))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
-	box.add_child(Look.button("Test: a raid with 3D stand-ins", func() -> void:
-		hud.close()
-		hud.play.raid_test()))
-	box.add_child(Look.button("Test: a crowd as sprites or 3D stand-ins", func() -> void:
-		hud.close()
-		hud.play.fighter_test()))
 	box.add_child(_loudness("Music", hud.play.music))
 	box.add_child(_loudness("Sounds", hud.play.sfx))
 	var bright := HBoxContainer.new()
