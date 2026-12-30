@@ -1,6 +1,11 @@
 {
  "_note": "What is still different between the live HTML game and the sheet (Archer main score, minimum scores of subclasses, the balance pass of #298), plus the raid recipe and the quest item prices, which have no tab of their own.",
  "rows": {
+  "Equipment": {
+   "acc_ring_might": {
+    "atk_bonus": 0
+   }
+  },
   "Classes": {
    "archer": {
     "prime_stat": "",

@@ -266,6 +266,8 @@ func _recount() -> void:
 			weapon += it.attack
 		elif slot == Item.OFF_HAND:
 			weapon += _round(it.attack * _t("OFFHAND_SHARE"))
+		elif not data.html: # there, attack on jewels and cloaks is shown but never counted
+			weapon += it.attack
 		armor += it.armor
 		gear_hp += it.hp + base_hp * it.hp_share
 		gear_heal += it.heal_bonus

@@ -355,6 +355,19 @@ func test_the_last_boss_keeps_coming_until_the_cycle_is_won() -> void:
 	c.field.call_boss()
 	assert_eq(c.field.boss.boss_id, "lich")
 
+func test_a_ring_of_might_makes_its_wearer_stronger() -> void:
+	var own := MasterData.new(false)
+	assert_eq([1, 2, 3].map(func(tier: int) -> int: return Item.new(own, "acc_ring_might", tier).attack), [2, 3, 5])
+	assert_eq(Item.new(data, "acc_ring_might").attack, 0, "not in the HTML game")
+	assert_eq(Item.new(own, "uniq_mindlance").attack, 6)
+	for id: String in ["acc_ring_might", "uniq_mindlance"]:
+		var h := Campaign.new_game(own, 7).heroes[0]
+		h.refresh()
+		var before := h.attack
+		h.equip(Item.new(own, id))
+		h.refresh()
+		assert_gt(h.attack, before, id)
+
 func test_balance_pass_changes_cycle_1_only() -> void:
 	var ours := MasterData.new(false)
 	var html := MasterData.new()

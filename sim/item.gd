@@ -36,9 +36,11 @@ func _init(data: MasterData, id: String, tier_ := 1, enh_ := 0, rarity_ := "Comm
 	rarity = rarity_
 	type = row.equipment_type
 	slot = slot_of(type)
+	var power: float = data.tuning("GEAR_TIER_MULT")[tier - 1] * (1.0 + float(data.tuning("GEAR_ENH_PER")) * enh) * float(data.tuning("RARITY_MULT")[rarity])
 	var base := row
 	if row.kind == "family":
 		family = id
+		attack = _round(float(row.get("atk_bonus", 0)) * power)
 	else:
 		unique = id
 		base = best_family(data, type)
@@ -47,12 +49,11 @@ func _init(data: MasterData, id: String, tier_ := 1, enh_ := 0, rarity_ := "Comm
 		hp = int(row.get("hp_bonus", 0))
 		for tag in str(row.get("fx", "")).split(",", false):
 			fx.append(tag.strip_edges())
-	var k: float = data.tuning("GEAR_TIER_MULT")[tier - 1] * (1.0 + float(data.tuning("GEAR_ENH_PER")) * enh) * float(data.tuning("RARITY_MULT")[rarity])
 	var rate := swing_rate(data, base)
 	if rate > 0.0:
-		attack += _round(rate * k * float(data.tuning("GEAR_WPN_SCALE")))
+		attack += _round(rate * power * float(data.tuning("GEAR_WPN_SCALE")))
 	else:
-		armor += _round(float(base.get("armor", 0)) * k * float(data.tuning("GEAR_ARM_SCALE")))
+		armor += _round(float(base.get("armor", 0)) * power * float(data.tuning("GEAR_ARM_SCALE")))
 	var chest: float = data.tuning("ARMOR_HP_PCT")[tier - 1]
 	hp_share = chest if type in BODY else chest / 2.0 if type == "Shield" or type == "Cloak" else 0.0
 	if family in HEAL_FAMILIES:

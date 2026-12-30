@@ -639,7 +639,8 @@
   "armor": 0,
   "rarity": "Common",
   "cycle_available": 1,
-  "base_tier": 1
+  "base_tier": 1,
+  "atk_bonus": 2
  },
  {
   "id": "acc_circlet",
