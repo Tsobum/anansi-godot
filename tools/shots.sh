@@ -95,6 +95,11 @@ for n in ${@:-$all}; do
     mills-night) shot $n 1280x720 "" --models=mills --zoom=11 --clock=0.0 ;;
     mills-autumn) shot $n 1280x720 "" --models=mills --zoom=11 --season=2 --clock=0.42 ;;
     mills-winter) shot $n 1280x720 "" --models=mills --zoom=11 --season=3 --clock=0.42 ;;
+    schools) shot $n 1280x720 "" --models=schools --zoom=14 --clock=0.42 ;;
+    schools-back) shot $n 1280x720 "" --models=schools --zoom=14 --turn=180 --clock=0.42 ;;
+    schools-night) shot $n 1280x720 "" --models=schools --zoom=14 --clock=0.0 ;;
+    schools-autumn) shot $n 1280x720 "" --models=schools --zoom=14 --season=2 --clock=0.42 ;;
+    schools-winter) shot $n 1280x720 "" --models=schools --zoom=14 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
