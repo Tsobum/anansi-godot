@@ -22,8 +22,9 @@ const LEAVES: Array[Color] = [Color("5d8a3a"), Color("6f9d45"), Color("4a7434"),
 const PINK := Color("ea7f8e")
 const LAYER := {"plain": 0, "brick": 1, "stone": 2, "plaster": 3, "wood": 4, "paving": 5, "mosaic": 6, "roundel": 7,
 	"tiles": 8, "strip": 9, "balusters": 10, "leaf": 11, "decals": 12, "decals2": 13, "ivy": 14, "awnings": 15, "water": 16, "eave": 17, "quoins": 18, "canvas": 0, "jet": 0,
-	"extras": 19, "solid": 19, "soil": 20, "furrow": 21, "crops": 22, "cropsolid": 22, "teal": 23, "bath": 24, "bathsolid": 24}     # one picture layer: "extras" with see-through parts, "solid" for walls
-const CUTOUT := [10, 12, 13, 14, 15, 17, 18, 19, 22, 24]
+	"extras": 19, "solid": 19, "soil": 20, "furrow": 21, "crops": 22, "cropsolid": 22, "teal": 23, "bath": 24, "bathsolid": 24,
+	"hall": 25, "hallsolid": 25, "shingles": 26, "fieldstone": 27, "villa": 28, "villasolid": 28, "scales": 29, "arena": 30, "arenasolid": 30, "market": 31, "marketsolid": 31, "woods": 32, "woodssolid": 32, "chapel": 33, "chapelsolid": 33, "riad": 34, "riadsolid": 34, "cottage": 35, "cottagesolid": 35, "inn": 36, "innsolid": 36}     # one picture layer: "extras" with see-through parts, "solid" for walls
+const CUTOUT := [10, 12, 13, 14, 15, 17, 18, 19, 22, 24, 25, 28, 30, 31, 32, 33, 34, 35, 36]
 const DOOR := Rect2(0, 0, 0.5, 0.5)
 const WINDOW := Rect2(0.5, 0, 0.5, 0.5)
 const LION := Rect2(0, 0.5, 0.5, 0.5)
@@ -41,6 +42,7 @@ var lod := -1
 var step := 0.0          # terraced models: the step that parts stand on, 1 (back, highest) to 4; 0 = the building has no steps
 var foot_step := -1.0    # if set, corners below foot_y stand on this step instead: a wall between two steps
 var foot_y := 0.0
+var leaf := 0.0          # leaves of a tree that follow the seasons: 1 leafy, 2 pine, 3 maple, 4 blossom (game/shaders/weather.gdshaderinc)
 var root := Node3D.new()             # detailed model ends up here
 var tris: Array[Dictionary] = []     # game models end up here, for tools/bake_building.gd
 var mats := {}
@@ -146,6 +148,8 @@ func poly(part: String, mat: String, p: Array, out: Vector3, col := Color.WHITE,
 
 
 func _step_of(p: Vector3) -> float:
+	if leaf > 0.0:
+		return -leaf
 	if foot_step < 0.0:
 		return step
 	return (foot_step if p.y < foot_y else step) + 8.0

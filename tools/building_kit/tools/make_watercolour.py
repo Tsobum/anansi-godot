@@ -1,7 +1,7 @@
 # Paints the shared sheet in watercolour: assets/buildings/surfaces.png -> surfaces_wet.png, and makes assets/paint/wash.png,
 # the tiling washes that the shaders lay over buildings, land and trees. Run it again after any change to the sheet.
 #   python3 tools/make_watercolour.py        Needs Pillow + numpy.
-import os
+import os, multiprocessing
 import numpy as np
 from PIL import Image
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../assets/'; S = 512
@@ -44,8 +44,24 @@ def paint(layer, seed, leafy):
     out = out * (1 - ink[..., None] * broken) + SEPIA * ink[..., None] * broken
     return Image.fromarray((np.dstack([np.clip(out, 0, 1), alpha]) * 255 + .5).astype('uint8'))
 sheet = Image.open(R + 'buildings/surfaces.png').convert('RGBA'); out = sheet.copy()
-for i in range((sheet.width // S) * (sheet.height // S)):
-    x, y = i % 5 * S, i // 5 * S; l = sheet.crop((x, y, x + S, y + S))
-    if np.array(l)[..., :3].min() < 250: out.paste(paint(l, 7 + i * 3, i in (11, 14, 22)), (x, y))
-    if i == 24: out.paste(Image.blend(paint(l, 7 + i * 3, True), l, .52).crop((0, 352, S, S)), (x, y + 352))     # foliage of the old trees: finer, so half of the drawing stays
+def layer(i):
+    l = sheet.crop((i % 5 * S, i // 5 * S, i % 5 * S + S, i // 5 * S + S))
+    if np.array(l)[..., :3].min() >= 250: return l     # nothing drawn here
+    p = paint(l, 7 + i * 3, i in (11, 14, 22))
+    if i == 24: p.paste(Image.blend(paint(l, 7 + i * 3, True), l, .52).crop((0, 352, S, S)), (0, 352))     # foliage of the old trees: finer, so half of the drawing stays
+    if i == 25: p.paste(Image.blend(paint(l, 7 + i * 3, True), l, .60).crop((352, 416, S, S)), (352, 416))     # roses
+    if i == 32: p.paste(l.crop((0, 0, S, 128)), (0, 0)); p.paste(Image.blend(p, l, .8).crop((0, 256, S, S)), (0, 256))     # what shines stays clear, and the fine carving
+    if i == 33: p.paste(Image.blend(p, l, .62).crop((0, 0, S, 128)), (0, 0)); p.paste(Image.blend(paint(l, 7 + i * 3, True), l, .5).crop((384, 384, S, S)), (384, 384))     # coloured glass and leaves
+    if i == 34: p = Image.blend(p, l, .72)     # small patterns all over
+    if i == 35:
+        for box in ((0, 128, S, 240), (0, 240, 160, 336), (160, 240, S, 368), (0, 336, S, S)): p.paste(Image.blend(p, l, .62).crop(box), box[:2])     # windows and plants; the roofs stay wet
+    if i == 36:
+        keep = np.array(p.crop((384, 128, S, 256))); keep[:, :8] = keep[:, 8:16][:, ::-1]; keep[:, -8:] = keep[:, -16:-8][:, ::-1]     # the slates stay wet, but nothing from next door runs into them
+        p = Image.blend(p, l, .8); p.paste(Image.fromarray(keep), (384, 128))
+    if i == 28:
+        fine = Image.blend(paint(l, 7 + i * 3, True), l, .55)     # crowns, flowers and coloured glass
+        for box in ((0, 304, 160, 512), (384, 144, 512, 296), (288, 304, 448, 400)): p.paste(fine.crop(box), box[:2])
+    return p
+with multiprocessing.get_context('fork').Pool() as pool:
+    for i, p in enumerate(pool.map(layer, range((sheet.width // S) * (sheet.height // S)), 1)): out.paste(p, (i % 5 * S, i // 5 * S))
 out.save(R + 'buildings/surfaces_wet.png')

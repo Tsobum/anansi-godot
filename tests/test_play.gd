@@ -269,6 +269,72 @@ func test_tower_models() -> void:
 	bare.set_meta("mid", lighter)
 	assert_eq(BuildingArt.version(bare, 90.0), lighter, "no far version: the mid one stays")
 
+func test_season_hour_and_weather() -> void:
+	# The year: a new game starts in spring, then each season comes in slowly
+	assert_eq(Weather.turn_of(3.0, 20.0), Vector3(0, 0, 1))
+	assert_eq(Weather.turn_of(20.0, 20.0), Vector3(0, 1, 0))
+	assert_eq(Weather.turn_of(75.0, 20.0), Vector3(2, 3, 1))
+	assert_eq(Weather.turn_of(80.0, 20.0), Vector3(3, 0, 0))
+	# The day: starts in the morning, nights are the shorter part
+	assert_between(Weather.clock_of(0.0), 0.25, 0.40)
+	var dark := 0
+	for i in 1000:
+		var t := Weather.clock_of(i * Weather.DAY_TICKS / 1000.0)
+		dark += int(t < 0.22 or t > 0.78)
+	assert_almost_eq(dark / 1000.0, Weather.NIGHT_SHARE, 0.02)
+	# The weather: the same town has the same, rain never in winter, snow only then, all kinds do come
+	var seen := {}
+	for i in 400:
+		var season := i % 4
+		var kind := Weather.kind_of(5, i * Weather.SPELL, season)
+		assert_eq(kind, Weather.kind_of(5, i * Weather.SPELL + 1.0, season))
+		assert_ne(kind, "rain" if season == 3 else "snow")
+		seen[kind] = seen.get(kind, 0) + 1
+	assert_eq(seen.size(), 4)
+	assert_gt(seen.clear, 180, "clear most of the time")
+	assert_eq(Weather.kind_of(9, 3.0, 0), "clear", "a new town starts under a clear sky")
+
+func test_every_tree_has_leaves_that_follow_the_seasons() -> void:
+	for id: String in ["tree_1", "tree_2", "tree_3", "wild_tree_1", "wild_tree_2", "wild_tree_3", "wild_pine_1", "wild_maple_1", "wild_blossom_1"]:
+		var kind := -2.0 if id == "wild_pine_1" else -3.0 if id == "wild_maple_1" else -4.0 if id == "wild_blossom_1" else -1.0
+		for version: String in ["near", "mid", "far"]:
+			var m: ArrayMesh = load("res://assets/buildings/%s_%s.res" % [id, version])
+			var leaves := 0
+			for i in m.get_surface_count():
+				for uv: Vector2 in m.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV2]:
+					if uv.y < -0.5:
+						leaves += 1
+						if absf(uv.y - kind) > 0.01:
+							fail_test("wrong kind of leaf in " + id)
+			assert_gt(leaves, 8, "%s %s" % [id, version])
+
+func test_weather_only_changes_the_look() -> void:
+	var w: Weather = play.view.weather
+	var before := JSON.stringify([play.campaign.gold, play.campaign.food, play.campaign.ticks])
+	for season in 4:
+		for kind in ["clear", "rain", "fog"]:
+			w.fixed_season = season
+			w.fixed_kind = kind
+			w.fixed_clock = 0.0
+			play.look_at_sky()
+			play.view._process(0.0)
+			assert_eq(w.snow, 1.0 if season == 3 else 0.0)
+			assert_eq(w._falls[0].visible, kind == "rain" and season != 3)
+			assert_eq(w._falls[1].visible, kind == "rain" and season == 3)
+			assert_gt(play.view.env.ambient_light_energy, 0.4, "nights stay readable")
+	assert_lt(w.haze(20.0).x, 37.0, "mist comes closer")
+	w.fixed_kind = ""
+	w.fixed_clock = -1.0
+	Weather.on = false
+	play.look_at_sky()
+	assert_eq(w.kind, "clear")
+	assert_gt(w.clock, 0.25, "no nights when it is off")
+	Weather.on = true
+	w.fixed_season = -1
+	w.fixed_clock = -1.0
+	play.look_at_sky()
+	assert_eq(JSON.stringify([play.campaign.gold, play.campaign.food, play.campaign.ticks]), before)
+
 func test_trees() -> void:
 	for kind: String in BuildingArt.TREES:
 		var near := BuildingArt.tree(kind)
@@ -284,7 +350,7 @@ func test_trees() -> void:
 		assert_true(BuildingArt.is_art(BuildingModels.mesh("tree", tier, Vector2i.ONE)), "tree tier %d" % tier)
 
 func test_bath_models() -> void:
-	for tier in [2, 3]:
+	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("public_bath", tier, Vector2i(2, 2))
 		assert_true(BuildingArt.is_art(near), "bath %d" % tier)
 		for d: Array in [[10.0, 5000], [30.0, 1900 if tier == 3 else 2800], [90.0, 300]]:
@@ -293,6 +359,168 @@ func test_bath_models() -> void:
 			var box := m.get_aabb()
 			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "bath %d stays on its plot" % tier)
 	assert_ne(BuildingModels.mesh("public_bath", 2, Vector2i(2, 2)), BuildingModels.mesh("public_bath", 3, Vector2i(2, 2)))
+
+func test_halls_and_residences() -> void:
+	for id: String in ["builders_hall", "fighter_house", "cleric_house", "mage_house"]:
+		for tier in [1, 2, 3]:
+			var near := BuildingModels.mesh(id, tier, Vector2i.ONE)
+			assert_true(BuildingArt.is_art(near), "%s %d" % [id, tier])
+			for d: Array in [[10.0, 650], [30.0, 480], [90.0, 120]]:
+				var m := BuildingArt.version(near, d[0])
+				assert_lte(m.get_faces().size() / 3, d[1], "%s %d at distance %d" % [id, tier, d[0]])
+				var box := m.get_aabb()
+				assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "%s %d stays on its plot" % [id, tier])
+	play.test_town()
+	var shown := {}
+	for b: Town.Building in play.campaign.town.living():
+		if b.rect.position.y == play.house_row.y + 2 or b.rect.position.y == play.cleric_row.y + 2 or b.rect.position.y == play.mage_row.y + 2:
+			shown["%s %d" % [b.id, b.tier()]] = true
+	for what: String in ["public_bath 1", "builders_hall 1", "builders_hall 2", "builders_hall 3", "fighter_house 1", "fighter_house 2", "fighter_house 3", "cleric_house 1", "cleric_house 2", "cleric_house 3", "mage_house 1", "mage_house 2", "mage_house 3"]:
+		assert_has(shown, what, "the test town shows it")
+	play.leave_test_town()
+
+func test_gardens_in_the_trees() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("secret_garden", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "garden %d" % tier)
+		for d: Array in [[10.0, [1800, 2300, 4500][tier - 1]], [30.0, [800, 900, 1700][tier - 1]], [90.0, 340]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "garden %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "garden %d stays on its plot" % tier)
+	assert_ne(BuildingModels.mesh("secret_garden", 1, Vector2i(2, 2)), BuildingModels.mesh("secret_garden", 2, Vector2i(2, 2)), "an upgrade shows")
+	assert_eq(BuildingArt.drawn_tier("secret_garden", 2), 2)
+	assert_eq(BuildingArt.drawn_tier("secret_garden", 4), 3, "without art of its own a tier keeps the look of the tier before")
+
+func test_enchanted_woods() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("enchanted_woods", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "woods %d" % tier)
+		for d: Array in [[10.0, 4800], [30.0, 1700], [90.0, 540]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "woods %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "woods %d stay on their plot" % tier)
+	play.test_town()
+	assert_gte(play.wood_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_temples() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("temple", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "temple %d" % tier)
+		for d: Array in [[10.0, [1000, 2400, 3600]], [30.0, [450, 1000, 1700]], [90.0, [200, 480, 540]]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1][tier - 1], "temple %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "temple %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.temple_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_fighters_in_3d() -> void:
+	for d: Array in [["near", 300], ["far", 120]]:
+		var m: ArrayMesh = load("res://assets/figures/druid_%s.res" % d[0])
+		assert_lte(m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3, d[1], "the %s druid stays within its triangles" % d[0])
+	var moves: Texture2D = load("res://assets/figures/moves.res")
+	assert_eq(Vector2i(moves.get_size()), Vector2i(30, 76), "three pixels to a bone, one line to a moment")
+	play.fighter_test()
+	assert_true(play.testing, "it runs in the test town, where nothing is saved")
+	var crowd: FighterTest = play._fighters
+	for kind in 4:
+		crowd.show_as(kind, 100)
+		crowd._process(0.05)
+	play.end_fighter_test()
+	assert_true(play.hud.visible)
+	play.leave_test_town()
+
+func test_inns() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("inn", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "inn %d" % tier)
+		for d: Array in [[10.0, [800, 1300, 1800]], [30.0, [400, 550, 650]], [90.0, [160, 260, 340]]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1][tier - 1], "inn %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "inn %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.inn_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_markets() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("marketplace", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "market %d" % tier)
+		for d: Array in [[10.0, 2600], [30.0, 1450], [90.0, 520]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "market %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "market %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.market_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_arenas() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("arena", tier, Vector2i(4, 4))
+		assert_true(BuildingArt.is_art(near), "arena %d" % tier)
+		for d: Array in [[10.0, 3500], [30.0, 1700], [90.0, 480]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "arena %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -2.0 and box.position.z >= -2.0 and box.end.x <= 2.0 and box.end.z <= 2.0, "arena %d stays on its plot" % tier)
+	play.test_town()
+	assert_gte(play.arena_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_bases_follow_the_building() -> void:
+	# On a slope a round arena stands on round stone, never on a square block
+	for what: Array in [["arena", 1, 4], ["arena", 3, 4], ["public_bath", 1, 2], ["tower", 2, 1], ["builders_hall", 1, 1]]:
+		var size := Vector2i.ONE * int(what[2])
+		var near := BuildingModels.mesh(what[0], what[1], size)
+		var line := BuildingArt.outline(near)
+		assert_gt(line.size(), 5, "%s %d is no square" % [what[0], what[1]])
+		var m := BuildingArt.plinth(size, near)
+		assert_ne(m, BuildingArt.plinth(size))
+		var box := m.get_aabb()
+		assert_true(box.size.x <= size.x + 0.01 and box.size.z <= size.y + 0.01)
+		var facing_out := 0
+		var up := 0
+		var a := m.surface_get_arrays(0)
+		for i in range(0, a[Mesh.ARRAY_VERTEX].size(), 3):
+			var n: Vector3 = a[Mesh.ARRAY_NORMAL][i]
+			var c: Vector3 = (a[Mesh.ARRAY_VERTEX][i] + a[Mesh.ARRAY_VERTEX][i + 1] + a[Mesh.ARRAY_VERTEX][i + 2]) / 3.0
+			var wound: Vector3 = (a[Mesh.ARRAY_VERTEX][i + 2] - a[Mesh.ARRAY_VERTEX][i]).cross(a[Mesh.ARRAY_VERTEX][i + 1] - a[Mesh.ARRAY_VERTEX][i])
+			assert_gt(wound.dot(n), 0.0, "every face can be seen from its own side")
+			if n.y > 0.9:
+				up += 1
+			elif n.dot(c - box.get_center()) > 0.0:
+				facing_out += 1
+		assert_eq(facing_out, line.size() * 2)
+		assert_eq(up, line.size() - 2)
+
+func test_smoke_and_steam() -> void:
+	for key: String in Smoke.PLACES: # every place belongs to a finished model, and chimneys smoke from the top of something
+		assert_true(ResourceLoader.exists("res://assets/buildings/%s_near.res" % key), key)
+		var box := (load("res://assets/buildings/%s_near.res" % key) as ArrayMesh).get_aabb()
+		for p: Array in Smoke.PLACES[key]:
+			var at := Vector3(p[0], p[1], p[2]) / 8.0
+			assert_true(box.grow(0.05).has_point(at), "%s smokes from inside its own shape" % key)
+	play.test_town()
+	play.view.refresh()
+	var smoke: Smoke = play.view.smoke
+	var n := smoke.multimesh.instance_count
+	assert_gt(n, 100, "the test town has chimneys and pools")
+	assert_lt(n, 1500)
+	smoke.look_from(12.0)
+	assert_true(smoke.visible)
+	smoke.look_from(80.0)
+	assert_false(smoke.visible, "nobody sees it from the realm view")
+	for b: Town.Building in play.campaign.town.living(): # building sites are cold
+		b.built = false
+	play.view.refresh()
+	assert_eq(smoke.multimesh.instance_count, 0)
+	play.leave_test_town()
 
 func test_watercolour_can_be_turned_off() -> void:
 	var near := BuildingModels.mesh("tower", 1, Vector2i.ONE)
@@ -335,7 +563,7 @@ func test_buildings_stand_on_the_hills() -> void:
 		for size: Vector2i in [Vector2i.ONE, Vector2i(2, 2), Vector2i(4, 4)]:
 			var r := Rect2i(Vector2i(x, 20), size)
 			for corner: Vector2 in [Vector2(r.position), Vector2(r.end)]:
-				assert_lte(play.view.ground(corner), play.view.base(r) + 0.13, "the uphill side is not buried")
+				assert_lte(play.view.ground(corner), play.view.base(r) + 0.001, "the uphill side is not buried")
 	var home := Campaign.HOME
 	for y in range(40 - home, 40 + home + 1, 4): # soft slopes only in the town of cycle 1
 		for x in range(40 - home, 40 + home - 1, 4):
@@ -351,7 +579,7 @@ func test_finished_models_and_the_test_town() -> void:
 	var near := BuildingModels.mesh("public_bath", 3, Vector2i(2, 2))
 	assert_true(BuildingArt.is_art(near))
 	assert_lte(near.get_aabb().size.x, 2.0, "it stays on its plot")
-	assert_false(BuildingArt.is_art(BuildingModels.mesh("public_bath", 1, Vector2i(2, 2))))
+	assert_false(BuildingArt.is_art(BuildingModels.mesh("thief_house", 1, Vector2i(1, 1))), "no files, so it keeps its simple model")
 	play.view.refresh()
 	for d: Array in [[10.0, near], [40.0, near.get_meta("mid")]]:
 		play.rig.zoom_to(d[0], true)

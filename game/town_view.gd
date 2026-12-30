@@ -22,6 +22,8 @@ var _signs: Array[Label3D] = []
 var _art := {} ## finished model -> its MultiMesh
 var _forest: Array[Array] = [] ## [tree, MultiMesh] of the wild woods
 var land: Landscape
+var weather := Weather.new()
+var smoke := Smoke.new()
 var _heights: ImageTexture
 var _water := ShaderMaterial.new()
 var _sky := ShaderMaterial.new()
@@ -58,6 +60,9 @@ func show_campaign(c: Campaign, seed_value: int) -> void:
 	_ghost_tiles.material_override = _ghost_look()
 	add_child(_ghost_tiles)
 	hide_ghost()
+	add_child(weather)
+	add_child(smoke)
+	weather.setup(seed_value)
 	set_clock(0.36)
 	refresh()
 
@@ -68,13 +73,14 @@ func to_world(x: float, y: float) -> Vector3:
 func ground(p: Vector2) -> float:
 	return _land.height_at(p.x, p.y)
 
-## Height a building stands at: its uphill side may be a little in the ground, never more.
+## Height a building stands at: its highest corner, so that yards, sand and thin floors never lie under the grass.
+## The stone base fills the gap on the downhill side.
 func base(rect: Rect2i) -> float:
 	var high := -INF
 	for y in rect.size.y + 1:
 		for x in rect.size.x + 1:
 			high = maxf(high, ground(Vector2(rect.position) + Vector2(x, y)))
-	return maxf(ground(Vector2(rect.position) + Vector2(rect.size) * 0.5), high - 0.12)
+	return high
 
 func _lowest(rect: Rect2i) -> float:
 	var low := INF
@@ -126,8 +132,11 @@ func _choose_detail() -> void:
 	var cam := get_viewport().get_camera_3d() as CameraRig
 	if cam == null:
 		return
-	env.fog_depth_begin = cam.distance * 1.15 + 14.0 # the haze starts behind the town, however far away the camera is
-	env.fog_depth_end = env.fog_depth_begin + 95.0
+	var haze := weather.haze(cam.distance) # it starts behind the town, however far away the camera is; mist brings it closer
+	env.fog_depth_begin = haze.x
+	env.fog_depth_end = haze.y
+	weather.follow(cam, cam.focus)
+	smoke.look_from(cam.distance)
 	for f in _forest:
 		var tree := BuildingArt.version(f[0], cam.distance * 0.75)
 		if (f[1] as MultiMesh).mesh != tree:
@@ -168,6 +177,7 @@ func _place_everything() -> void:
 		node.queue_free()
 	_batches.clear()
 	_art.clear()
+	smoke.clear()
 	var groups := {} ## mesh -> [[transform, tint]]
 	var put := func(mesh: Mesh, at: Vector2, tint: Color, turn := 0.0, size := 1.0) -> void:
 		if not groups.has(mesh):
@@ -187,11 +197,14 @@ func _place_everything() -> void:
 		if BuildingArt.is_terraced(mesh):
 			var lie := BuildingArt.lay(c, ground)
 			groups[mesh].append([Transform3D(Basis(Vector3.UP, lie[0]), Vector3(c.x, ground(c), c.y)), lie[1]])
+			smoke.add(b.id, b.tier(), groups[mesh][-1][0], (lie[1] as Color).r)
 			continue
 		var at := Vector3(c.x, base(b.rect), c.y)
 		groups[mesh].append([Transform3D(Basis(), at), tint])
+		if b.built:
+			smoke.add(b.id, b.tier(), groups[mesh][-1][0])
 		if at.y + mesh.get_aabb().position.y > _lowest(b.rect) - 0.03 and at.y - _lowest(b.rect) > 0.04:
-			var plinth := BuildingArt.plinth(b.rect.size)
+			var plinth := BuildingArt.plinth(b.rect.size, mesh as ArrayMesh)
 			if not groups.has(plinth):
 				groups[plinth] = []
 			groups[plinth].append([Transform3D(Basis(), at + Vector3(0, -0.01, 0)), tint])
@@ -204,6 +217,7 @@ func _place_everything() -> void:
 	for i in campaign.field.trees.size():
 		var p := campaign.field.trees[i]
 		put.call(BuildingArt.tree(BuildingArt.kind_at(p / Raid.TILE)), Vector2((p.x + campaign.field.half) / Raid.TILE, (p.y + campaign.field.half) / Raid.TILE), Color.WHITE, p.x, 1.0 + 0.2 * fmod(absf(p.y) * 0.61, 1.0))
+	smoke.done()
 	_plants(put)
 	var camps := campaign.quests.strongholds()
 	for i in mini(camps.size(), CAMPS.size()):
@@ -510,17 +524,20 @@ func _update_fog() -> void:
 
 func set_clock(t: float) -> void:
 	super(t)
+	weather.clock = clock
 	sun.light_energy *= 0.80 # calmer than the speed test's light: white walls keep their shape
 	env.ambient_light_energy *= 0.92
 	if Paint.on: # soft light, so that the paper tones don't burn out
 		sun.light_energy *= 0.62
 		sun.light_color = sun.light_color.lerp(Color(1.0, 0.97, 0.92), 0.4)
 		env.ambient_light_energy *= 1.04
-	_fog.set_shader_parameter("tint", env.background_color.lerp(Color(0.86, 0.88, 0.90), 0.45))
-	env.fog_light_color = env.background_color.lerp(Color(0.84, 0.88, 0.90), 0.5)
+	weather.light(sun, env)
+	var dark := 1.0 - smoothstep(-0.15, 0.35, -cos(clock * TAU))
+	_fog.set_shader_parameter("tint", env.background_color.lerp(Color(0.86, 0.88, 0.90), lerpf(0.45, 0.10, dark)))
+	env.fog_light_color = env.background_color.lerp(Color(0.84, 0.88, 0.90), lerpf(0.5, 0.06, dark))
 	_sky.set_shader_parameter("high", env.background_color)
-	_sky.set_shader_parameter("low", env.background_color.lerp(Color(0.93, 0.92, 0.87), 0.75))
-	_water.set_shader_parameter("sky", env.background_color.lerp(Color(0.9, 0.92, 0.92), 0.4))
+	_sky.set_shader_parameter("low", env.background_color.lerp(Color(0.93, 0.92, 0.87), lerpf(0.75, 0.08, dark)))
+	_water.set_shader_parameter("sky", env.background_color.lerp(Color(0.9, 0.92, 0.92), lerpf(0.4, 0.08, dark)))
 
 # ---------- building mode ----------
 

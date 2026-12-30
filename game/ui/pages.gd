@@ -606,12 +606,35 @@ func _loudness(what: String, node: Node) -> HBoxContainer:
 			hud.rebuild(), false, step[2]))
 	return row
 
+## Test town: hold season, hour and weather still to look at them.
+func _sky_buttons(box: VBoxContainer) -> void:
+	var w: Weather = hud.play.view.weather
+	var names: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
+	box.add_child(Look.button("Season: %s" % ("as it comes" if w.fixed_season < 0 else names[w.fixed_season]), func() -> void:
+		w.fixed_season = w.fixed_season + 1 if w.fixed_season < 3 else -1
+		hud.play.look_at_sky()))
+	var hours := {-1.0: "as it comes", 0.5: "Noon", 0.72: "Dusk", 0.0: "Night", 0.28: "Dawn"}
+	box.add_child(Look.button("Hour: %s" % hours.get(w.fixed_clock, "as it comes"), func() -> void:
+		var all := hours.keys()
+		w.fixed_clock = all[(all.find(w.fixed_clock) + 1) % all.size()]
+		hud.play.look_at_sky()))
+	var skies := {"": "as it comes", "clear": "Clear", "rain": "Rain (snow in winter)", "fog": "Fog"}
+	box.add_child(Look.button("Weather: %s" % skies.get(w.fixed_kind, "as it comes"), func() -> void:
+		var all := skies.keys()
+		w.fixed_kind = all[(all.find(w.fixed_kind) + 1) % all.size()]
+		hud.play.look_at_sky()))
+
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
 	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: twist two fingers, right mouse button, or Q and E\nTilt: slide two fingers up or down, or the right mouse button\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
 	box.add_child(Look.label("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], 17, Look.SPUN, true))
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
+	box.add_child(Look.button("Day, night and weather: %s" % ("on" if Weather.on else "off"), func() -> void:
+		Weather.on = not Weather.on
+		hud.play.save_settings()
+		hud.rebuild()))
 	if hud.play.testing:
+		_sky_buttons(box)
 		box.add_child(Look.button("Back to my town", func() -> void: hud.play.leave_test_town(), true))
 		box.add_child(Look.button("Watercolour: on" if Paint.on else "Watercolour: off", func() -> void:
 			Paint.turn(not Paint.on)
@@ -620,9 +643,48 @@ func _menu(box: VBoxContainer) -> String:
 		box.add_child(Look.button("Go to the farms on the hill", func() -> void:
 			hud.play.rig.go_to(Vector3(hud.play.farm_hill.x, hud.play.view.ground(hud.play.farm_hill), hud.play.farm_hill.y))
 			hud.close()))
+		box.add_child(Look.button("Go to the halls and residences", func() -> void:
+			var at := Vector2(hud.play.house_row) + Vector2(7.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.house_row.x >= 0))
+		box.add_child(Look.button("Go to the gardens in the trees", func() -> void:
+			var at := Vector2(hud.play.garden_row) + Vector2(4.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.garden_row.x >= 0))
+		box.add_child(Look.button("Go to the arenas", func() -> void:
+			var at := Vector2(hud.play.arena_row) + Vector2(7.0, 4.5)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.arena_row.x >= 0))
+		box.add_child(Look.button("Go to the markets", func() -> void:
+			var at := Vector2(hud.play.market_row) + Vector2(4.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.market_row.x >= 0))
+		box.add_child(Look.button("Go to the enchanted woods", func() -> void:
+			var at := Vector2(hud.play.wood_row) + Vector2(4.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.wood_row.x >= 0))
+		box.add_child(Look.button("Go to the shrine and temple", func() -> void:
+			var at := Vector2(hud.play.temple_row) + Vector2(4.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.temple_row.x >= 0))
+		box.add_child(Look.button("Go to the clerics' houses", func() -> void:
+			var at := Vector2(hud.play.cleric_row) + Vector2(2.5, 2.5)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.cleric_row.x >= 0))
+		box.add_child(Look.button("Go to the mages' cottages", func() -> void:
+			var at := Vector2(hud.play.mage_row) + Vector2(2.5, 2.5)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.mage_row.x >= 0))
+		box.add_child(Look.button("Go to the guest house and inn", func() -> void:
+			var at := Vector2(hud.play.inn_row) + Vector2(4.0, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.inn_row.x >= 0))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
+	box.add_child(Look.button("Test: heroes as sprites or in 3D", func() -> void:
+		hud.close()
+		hud.play.fighter_test()))
 	box.add_child(_loudness("Music", hud.play.music))
 	box.add_child(_loudness("Sounds", hud.play.sfx))
 	var bright := HBoxContainer.new()

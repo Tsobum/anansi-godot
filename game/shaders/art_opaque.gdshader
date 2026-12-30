@@ -2,7 +2,10 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 // One material for every building: UV2.x picks the surface, COLOR.rgb tints it, COLOR.a is baked corner shading.
 #include "res://game/shaders/wash.gdshaderinc"
+#include "res://game/shaders/weather.gdshaderinc"
 varying vec3 world;
+varying flat float who; // a number of its own for each copy
+varying flat float leaf; // kind of tree whose leaf this is; 0 = no leaf
 varying vec3 facing;
 uniform sampler2DArray surfaces : filter_linear_mipmap, repeat_enable;
 // Terraced models: UV2.y = 1 to 4 says which step a corner belongs to (2.5 = halfway from 2 to 3); INSTANCE_CUSTOM holds the
@@ -18,7 +21,42 @@ void vertex() {
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = mat3(MODEL_MATRIX) * NORMAL;
+	who = hash_at(floor(MODEL_MATRIX[3].xz * 10.0));
+	leaf = UV2.y < -0.5 ? -UV2.y : 0.0;
 }
+// Fire, and windows with people at home, shine at night.
+vec3 lit(vec3 tint, float layer, vec2 uv) {
+	if (layer < 0.5) {
+		bool fire = tint.r > 0.90 && tint.g > 0.50 && tint.b < 0.50 && tint.r - tint.b > 0.45;
+		return fire ? tint * 1.1 : vec3(0.0);
+	}
+	uv = fract(uv);
+	bool pane = (layer == 12.0 && uv.x > 0.56 && uv.x < 0.94 && uv.y > 0.05 && uv.y < 0.44)
+		|| (layer == 19.0 && ((uv.x > 0.76 && uv.x < 0.87 && uv.y > 0.05 && uv.y < 0.46) || (uv.x > 0.63 && uv.x < 0.72 && uv.y > 0.75 && uv.y < 0.84)))
+		|| (layer == 22.0 && ((uv.x > 0.90 && uv.x < 0.98 && uv.y > 0.57 && uv.y < 0.67) || (uv.x > 0.75 && uv.x < 0.83 && uv.y > 0.88 && uv.y < 0.96)))
+		|| (layer == 24.0 && uv.x < 0.075 && uv.y > 0.52 && uv.y < 0.64)
+		|| (layer == 25.0 && ((uv.x > 0.12 && uv.x < 0.195 && uv.y > 0.065 && uv.y < 0.162) || (uv.x > 0.515 && uv.x < 0.737 && uv.y > 0.297 && uv.y < 0.41) || (uv.x > 0.778 && uv.x < 0.848 && uv.y > 0.308 && uv.y < 0.402) || (uv.x > 0.895 && uv.x < 0.98 && uv.y > 0.335 && uv.y < 0.42)));
+	if (layer == 28.0 && uv.x > 0.04 && uv.x < 0.15 && uv.y > 0.41 && uv.y < 0.516) { // the oven's fire
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return f * smoothstep(0.25, 0.5, f.r - f.b) * 1.1;
+	}
+	if ((layer == 33.0 && ((uv.y < 0.234 && uv.x < 0.74 && (uv.x < 0.62 || uv.y < 0.125)) || (uv.x > 0.75 && uv.x < 0.84 && uv.y > 0.5 && uv.y < 0.67)))
+		|| layer == 28.0 && uv.y > 0.594 && uv.y < 0.79 && ((uv.x > 0.6 && uv.x < 0.652 && uv.y < 0.695) || (uv.x > 0.688 && uv.x < 0.876))) { // coloured glass
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return f * smoothstep(0.55, 0.78, max(f.r, max(f.g, f.b))) * 0.95;
+	}
+	if ((layer == 34.0 && uv.y < 0.312 && (uv.x < 0.25 || (uv.x > 0.469 && uv.x < 0.781 && uv.y < 0.172)))
+		|| (layer == 35.0 && uv.y > 0.25 && ((uv.y < 0.44 && uv.x < 0.42) || (uv.y > 0.47 && uv.y < 0.656 && uv.x < 0.156)))
+		|| (layer == 36.0 && uv.y < 0.875 && uv.x < 0.625)) { // lamplight in windows and in the open door
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return f * smoothstep(0.40, 0.56, max(f.r, max(f.g, f.b)) - min(f.r, min(f.g, f.b))) * smoothstep(0.62, 0.80, f.r);
+	}
+	if (!pane) { return vec3(0.0); }
+	float dark = dot(texture(surfaces, vec3(uv, layer)).rgb, vec3(0.33));
+	float home = step(0.30, hash_at(floor(world.xz * 2.2) + floor(world.y * 2.0)));
+	return vec3(1.0, 0.66, 0.28) * smoothstep(0.56, 0.34, dark) * home;
+}
+
 void fragment() {
 	float layer = floor(UV2.x + 0.5);
 	vec3 t = texture(surfaces, vec3(UV, layer)).rgb;
@@ -26,10 +64,16 @@ void fragment() {
 		t = 0.5 * (texture(surfaces, vec3(UV * 0.8 + vec2(TIME * 0.012, 0.0), layer)).rgb + texture(surfaces, vec3(UV * 0.6 + vec2(0.37, -TIME * 0.015), layer)).rgb);
 	}
 	vec3 c = t.rgb * COLOR.rgb;
+	if (leaf > 0.5) { c = leaf_colour(c, leaf, who, world); }
 	if (wet) { c = lay_wash(c, world, facing, 0.62); }
+	vec4 g = texture(wash, world.xz * 0.45 + world.y * 0.3);
+	bool shines = layer == 32.0 && (UV.y < 0.25 || (UV.x < 0.5 && UV.y > 0.5 && t.b - t.r > 0.20)); // crystals and marks; the blue lines of the stone circle
+	if (layer != 16.0 && !shines) { c = snow_on(soak(c), normalize(facing).y, g.r * 0.6 + g.g * 0.4); }
 	// Shade in the corners: a blue glaze on wet paper, plain dark otherwise
 	vec3 shade = wet ? mix(vec3(0.66, 0.68, 0.80), vec3(1.0), sqrt(COLOR.a)) : vec3(sqrt(COLOR.a));
 	// The phone (Compatibility) renderer lights in sRGB, desktop renderers in linear
 	ALBEDO = OUTPUT_IS_SRGB ? c * shade : pow(c, vec3(2.2)) * COLOR.a;
+	if (world_night > 0.02) { EMISSION = lit(COLOR.rgb, layer, UV) * world_night; }
+	if (shines) { EMISSION += t.rgb * magic(world.xz); }
 	ROUGHNESS = 1.0;
 }

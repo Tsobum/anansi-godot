@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -47,6 +47,7 @@ var _losses := {} ## name -> how many buildings fell in this raid
 var save_path := "user://town.json"
 var _saved_tick := -1
 var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
+var _fighters: FighterTest
 var testing := false ## the test town: nothing is saved
 
 func _ready() -> void:
@@ -73,6 +74,19 @@ func _ready() -> void:
 		hud.banner("Welcome back", "Your town is as you left it.", 5.0)
 	else:
 		new_game()
+	if args.has("measure"): # sprites against 3D figures; prints the result
+		fighter_test()
+		_fighters.measure_all()
+
+var house_row := Vector2i(-1, -1) ## where the test town shows halls and residences
+var garden_row := Vector2i(-1, -1) ## and the gardens in the trees
+var arena_row := Vector2i(-1, -1) ## and the arenas
+var market_row := Vector2i(-1, -1) ## and the markets
+var wood_row := Vector2i(-1, -1) ## and the druids' wood
+var cleric_row := Vector2i(-1, -1) ## and the clerics' houses
+var mage_row := Vector2i(-1, -1) ## and the mages' cottages
+var inn_row := Vector2i(-1, -1) ## and the guest house, tavern and inn
+var temple_row := Vector2i(-1, -1) ## and the shrine, church and temple
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
 func test_town(baths := 0) -> void:
@@ -103,28 +117,43 @@ func test_town(baths := 0) -> void:
 	hud.show_numbers()
 	hud.toast("Test town. Menu: back to your own town.", Look.SPUN)
 
-## Baths and towers in a row on open land, with nothing in front of them.
+## Finished buildings in rows on open land, with nothing in front of them.
 func _show_row() -> void:
+	campaign.cycle = 3 # the fog is as far back as it goes
+	var first := _line_up(Vector2i(13, 7), [["public_bath", 0, 7], ["public_bath", 3, 4], ["tower", 6, 1], ["tower", 8, 4], ["tower", 10, 7]])
+	house_row = _line_up(Vector2i(15, 5), [["public_bath", 0, 1], ["builders_hall", 3, 1], ["builders_hall", 5, 4], ["builders_hall", 7, 7], ["fighter_house", 9, 1], ["fighter_house", 11, 4], ["fighter_house", 13, 7]])
+	cleric_row = _line_up(Vector2i(7, 5), [["cleric_house", 0, 1], ["cleric_house", 2, 4], ["cleric_house", 4, 7]])
+	mage_row = _line_up(Vector2i(7, 5), [["mage_house", 0, 1], ["mage_house", 2, 4], ["mage_house", 4, 7]])
+	inn_row = _line_up(Vector2i(9, 5), [["inn", 0, 1], ["inn", 3, 4], ["inn", 6, 7]])
+	garden_row = _line_up(Vector2i(9, 5), [["secret_garden", 0, 1], ["secret_garden", 3, 4], ["secret_garden", 6, 7]])
+	arena_row = _line_up(Vector2i(15, 8), [["arena", 0, 1], ["arena", 5, 4], ["arena", 10, 7]])
+	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
+	wood_row = _line_up(Vector2i(9, 5), [["enchanted_woods", 0, 1], ["enchanted_woods", 3, 4], ["enchanted_woods", 6, 7]])
+	temple_row = _line_up(Vector2i(9, 5), [["temple", 0, 1], ["temple", 3, 4], ["temple", 6, 7]])
+	if first.x >= 0:
+		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
+		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+
+## Puts buildings ([id, place in the row, level]) on the open land nearest to the middle. Returns its corner, or x = -1 without room.
+func _line_up(size: Vector2i, what: Array) -> Vector2i:
 	var c := campaign
-	c.cycle = 3 # the fog is as far back as it goes
 	var k := c.known_tiles()
-	var row := Rect2i(0, 0, 13, 7)
 	var best := Vector2i(-1, -1)
-	for y in range(SIZE / 2 - k, SIZE / 2 + k - row.size.y):
-		for x in range(SIZE / 2 - k, SIZE / 2 + k - row.size.x):
-			var r := Rect2i(Vector2i(x, y), row.size)
-			var mid := Vector2(r.position) + Vector2(r.size) * 0.5
-			if c.town.can_place(r) and (best.x < 0 or mid.distance_to(Vector2.ONE * SIZE * 0.5) < (Vector2(best) + Vector2(r.size) * 0.5).distance_to(Vector2.ONE * SIZE * 0.5)):
-				best = r.position
+	var near := INF
+	for y in range(SIZE / 2 - k, SIZE / 2 + k - size.y):
+		for x in range(SIZE / 2 - k, SIZE / 2 + k - size.x):
+			var far := (Vector2(x, y) + Vector2(size) * 0.5).distance_to(Vector2.ONE * SIZE * 0.5)
+			if far < near and c.town.can_place(Rect2i(Vector2i(x, y), size)):
+				near = far
+				best = Vector2i(x, y)
 	if best.x < 0:
-		return
-	c.chop(Rect2i(best, row.size))
-	for what: Array in [["public_bath", 0, 7], ["public_bath", 3, 4], ["tower", 6, 1], ["tower", 8, 4], ["tower", 10, 7]]:
-		var b := c._place(what[0], best + Vector2i(what[1], 2))
+		return best
+	c.chop(Rect2i(best, size))
+	for w: Array in what:
+		var b := c._place(w[0], best + Vector2i(w[1], 2))
 		b.built = true
-		b.level = what[2]
-	rig.focus = Vector3(best.x + 5.0, 0.0, best.y + 3.2)
-	rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+		b.level = w[2]
+	return best
 
 ## Farms of every tier where the test town's hills fall most evenly, so that their terraces show.
 func _show_farms() -> void:
@@ -155,11 +184,26 @@ func _show_farms() -> void:
 
 func leave_test_town() -> void:
 	testing = false
+	end_fighter_test()
 	if not _load():
 		new_game()
 
+## A race between sprites and 3D figures, in the test town beside the druids' wood.
+func fighter_test() -> void:
+	if not testing:
+		test_town()
+	end_fighter_test()
+	_fighters = FighterTest.new(self)
+	add_child(_fighters)
+
+func end_fighter_test() -> void:
+	if _fighters != null:
+		_fighters.close()
+		_fighters = null
+
 func new_game() -> void:
 	testing = false
+	end_fighter_test()
 	_begin(randi() & 0x7FFFFFFF)
 	hud.banner("Welcome to the Ventura", "Raiders are on their way to your Monolith. Build a Plot for food, hire a hero at the Tavern and send a party on a quest. Tap anything on the map to see what it does.", 20.0)
 
@@ -250,11 +294,22 @@ func _process(delta: float) -> void:
 			rig.go_to(Vector3(p.x, view.ground(p), p.y))
 		else:
 			_follow = null
-	view.set_clock(0.30 + 0.34 * fposmod((campaign.ticks + campaign.clock / 14.0) / 20.0, 1.0)) # a season is one long day; nights come with G4's art
+	_pass_time(delta if not paused and not hud.busy() else 0.0)
 	_numbers -= delta
 	if _numbers <= 0.0:
 		_numbers = 0.25
 		hud.show_numbers()
+
+## Shows a new choice of season, hour or weather at once.
+func look_at_sky() -> void:
+	_pass_time(0.0)
+	view.weather.settle()
+	hud.rebuild()
+
+## Season, time of day and weather follow the campaign's clock.
+func _pass_time(delta: float) -> void:
+	view.weather.run(campaign.ticks + campaign.clock / float(data.tuning("TICK_SECONDS")), float(data.tuning("SEASON_TICKS")), delta * speed)
+	view.set_clock(view.weather.clock)
 
 func _exit_tree() -> void:
 	get_tree().node_added.disconnect(_hear_button)
@@ -289,13 +344,14 @@ func load_settings() -> void:
 		music.volume = float(d.get("music", music.volume))
 		sfx.volume = float(d.get("sounds", sfx.volume))
 		brightness = float(d.get("brightness", brightness))
+		Weather.on = bool(d.get("weather", Weather.on))
 
 func save_settings() -> void:
 	if settings_path == "":
 		return
 	var f := FileAccess.open(settings_path, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume, "brightness": brightness}))
+		f.store_string(JSON.stringify({"music": music.volume, "sounds": sfx.volume, "brightness": brightness, "weather": Weather.on}))
 
 func toggle_pause() -> void:
 	paused = not paused
@@ -766,6 +822,37 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "trees":
 			var wild := campaign.field.trees[0]
 			rig.focus = Vector3((wild.x + campaign.field.half) / Raid.TILE, 0.4, (wild.y + campaign.field.half) / Raid.TILE)
+		if args.models == "houses":
+			rig.focus = Vector3(house_row.x + 7.0, 0.0, house_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+		if args.models == "gardens":
+			rig.focus = Vector3(garden_row.x + 4.0, 0.0, garden_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "arenas":
+			rig.focus = Vector3(arena_row.x + 7.0, 0.0, arena_row.y + 4.5)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+		if args.models == "markets":
+			rig.focus = Vector3(market_row.x + 4.0, 0.0, market_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
+		if args.models == "woods":
+			rig.focus = Vector3(wood_row.x + 4.0, 0.0, wood_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.4
+		if args.models == "temples":
+			rig.focus = Vector3(temple_row.x + 4.0, 0.0, temple_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "clerics":
+			rig.focus = Vector3(cleric_row.x + 2.5, 0.0, cleric_row.y + 2.5)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.4
+		if args.models == "mages":
+			rig.focus = Vector3(mage_row.x + 2.5, 0.0, mage_row.y + 2.5)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.4
+		if args.models == "inns":
+			rig.focus = Vector3(inn_row.x + 4.0, 0.0, inn_row.y + 3.0)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "fighters":
+			fighter_test()
+			_fighters.show_as(int(args.get("as", "2")), int(args.get("many", "300")))
+			rig.zoom_to(float(args.get("zoom", "16")), true)
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill
@@ -777,6 +864,14 @@ func _take_shot(args: Dictionary) -> void:
 		var p := view.land.river_point(float(args.river), -7.0)
 		rig.focus = Vector3(p.x, view.ground(p), p.y)
 		rig.yaw = atan2(-out.x, -out.y)
+	if args.has("season"):
+		view.weather.fixed_season = int(args.season)
+	if args.has("clock"):
+		view.weather.fixed_clock = float(args.clock)
+	if args.has("sky"):
+		view.weather.fixed_kind = args.sky
+	_pass_time(0.0)
+	view.weather.settle()
 	if args.has("bright"):
 		brightness = float(args.bright)
 	if args.has("tilt"):
