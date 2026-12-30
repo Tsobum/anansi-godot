@@ -105,6 +105,11 @@ for n in ${@:-$all}; do
     scribes-night) shot $n 1280x720 "" --models=scribes --zoom=8 --clock=0.0 ;;
     scribes-autumn) shot $n 1280x720 "" --models=scribes --zoom=8 --season=2 --clock=0.42 ;;
     scribes-winter) shot $n 1280x720 "" --models=scribes --zoom=8 --season=3 --clock=0.42 ;;
+    keeps) shot $n 1280x720 "" --models=keeps --zoom=14 --clock=0.42 ;;
+    keeps-back) shot $n 1280x720 "" --models=keeps --zoom=14 --turn=180 --clock=0.42 ;;
+    keeps-night) shot $n 1280x720 "" --models=keeps --zoom=14 --clock=0.0 ;;
+    keeps-autumn) shot $n 1280x720 "" --models=keeps --zoom=14 --season=2 --clock=0.42 ;;
+    keeps-winter) shot $n 1280x720 "" --models=keeps --zoom=14 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;

@@ -506,6 +506,22 @@ func test_scribes() -> void:
 	assert_gte(play.scribe_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_keeps() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("keep", tier, Vector2i(3, 3))
+		assert_true(BuildingArt.is_art(near), "keep %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 3700], [30.0, 2200], [90.0, 290]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "keep %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.5 and box.position.z >= -1.5 and box.end.x <= 1.5 and box.end.z <= 1.5, "keep %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("keep"), Vector2i(3, 3), "nine tiles")
+	play.test_town()
+	assert_gte(play.keep_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_item_pictures() -> void:
 	var sheet := preload("res://assets/ui/items.png").get_size()
 	for row: Dictionary in MasterData.new().rows("Equipment"):
