@@ -1516,7 +1516,7 @@
   "durability_l4": 40,
   "durability_l7": 60,
   "effect": "gold_per_market_tier;single_target_1_5x_tower;x2_vs_flyers;airship_t3",
-  "game_text": "Pirate building (third-cycle path). Shoots single raiders harder than a Tower, double against flyers; your town earns gold for its Marketplaces while you own one. At its top tier its Black Arrow Tower guards the sky and an Airship bombs raiders and bosses all raid long. Job: Swashbuckler; a mastered one makes it hit harder.",
+  "game_text": "Pirate building (third-cycle path). Shoots single raiders harder than a Tower, double against flyers; your town earns gold for its Marketplaces while you own one. At its top tier an Airship bombs raiders and bosses all raid long. Job: Swashbuckler; a mastered one makes it hit harder.",
   "design_notes": "TO REVISE (owner 2026-12-30): cost and damage, because it now takes 2x2 tiles instead of 1 (Pending #89). Pirate building (proposal numbers). +1 gold/tick per Marketplace tier owned (once per town). Single-target attack at 1.5x a Tower (53/105/158 per 1.6 s, range 210/235/260), double damage to flying enemies; mastered Swashbuckler +25%; not in Prism networks. T3: one Airship per Air Docks bombs nonstop (proposal: every 2 s, 70 px, 2x current wave average raider ATK; HP = one current-wave ogre; only flyers can hit it; returns next raid)."
  },
  {
@@ -1528,6 +1528,7 @@
   "class_req": "dragonknight",
   "category": "Military",
   "placement": "grass",
+  "footprint": "1x1",
   "tutorial_free": false,
   "cost_l1": 500,
   "cost_l4": 2000,
@@ -1551,6 +1552,6 @@
   "durability_l4": 65,
   "durability_l7": 99,
   "effect": "single_target_tower;x2_vs_flyers",
-  "design_notes": "NOT A BUILDING OF ITS OWN any more (owner 2026-12-30, #342): the Black Arrow Tower is the anti-air attack of the tier 3 Air Docks. Row kept for its old proposal numbers. Was: Dragonknight line (endless picks, proposal numbers). Single target at Tower damage (35/70/105 per 1.6 s), double damage to flyers; the Dragonknight's own 200% vs flyers is on top."
+  "design_notes": "Dragonknight line (endless picks, proposal numbers). Single target at Tower damage (35/70/105 per 1.6 s), double damage to flyers; the Dragonknight's own 200% vs flyers is on top."
  }
 ]

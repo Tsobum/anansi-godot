@@ -721,7 +721,7 @@
   "weapon_group": "Heavy",
   "signature_job": "Drillmaster",
   "magic_school": "Elemental",
-  "notes": "Cycle 2 path pick (#146). As Knight but no Stables, always Lookout, spears and polearms, 2x Knight speed, solo quests in 1 tick. No building of its own: the Black Arrow Tower is now the anti-air attack of the tier 3 Air Docks (#342). 200% vs flying raiders (later).",
+  "notes": "Cycle 2 path pick (#146). As Knight but no Stables, always Lookout, spears and polearms, 2x Knight speed, solo quests in 1 tick. Builds Raised Beacon / Signal House / Black Arrow Tower (shoots raiders). 200% vs flying raiders (later).",
   "gear_class": "fighter"
  },
  {

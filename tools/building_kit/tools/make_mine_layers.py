@@ -1,4 +1,4 @@
-# Draws layer 44 of the shared sheet: "mine" cells (split rock, wooden tiles, a tunnel, carts, ore, rails, a winding wheel). The lower third is still free.
+# Draws layer 44 of the shared sheet: "mine" cells (split rock, wooden tiles, a tunnel, carts, ore, rails, a winding wheel). Below them the forge cells.
 # Run after make_keep_layers.py and before make_watercolour.py. Cell positions match kit/mine_parts.gd.
 #   python3 tools/make_mine_layers.py [PREVIEW.png]
 import os, math, random, sys
@@ -134,6 +134,67 @@ c = Cell(304, 272, 128, 64); c.rect(-2, -2, 130, 66, (150, 148, 142), None)     
 for r in range(4):
     x = -random.uniform(0, 14)
     while x < 130: w = random.uniform(18, 32); c.rect(x, r * 16, x + w, r * 16 + 16, mul((190, 188, 178), random.uniform(.84, 1.1)), INK, 1.6); x += w
+c.done()
+
+# Forge cells, in the lower part of the same layer (kit/forge_parts.gd)
+random.seed(190); STRAWS = ((222, 184, 96), (206, 164, 78), (236, 204, 124), (188, 146, 70)); CANVAS = (232, 216, 180)
+c = Cell(0, 344, 128, 80); c.rect(-2, -2, 130, 70, STRAWS[0], None)     # thatch, ragged below
+for k in range(620): x = random.uniform(-3, 131); y = random.uniform(-6, 66); c.line([(x, y), (x + random.uniform(-3, 3), y + random.uniform(8, 15))], random.choice(STRAWS), random.uniform(1, 2.2))
+for k in range(46): x = k * 2.9; c.poly([(x - 2.4, 62), (x + 2.6, 62), (x + random.uniform(-2, 2), random.uniform(70, 79))], random.choice(STRAWS), (120, 88, 44), .7)
+for k in range(60): x = random.uniform(0, 128); y = random.uniform(4, 60); c.line([(x, y), (x + random.uniform(-2, 2), y + 8)], (138, 102, 50), .9)
+c.done()
+c = Cell(128, 344, 128, 80); c.rect(-2, -2, 130, 82, CANVAS, None)      # tent cloth with stains and seams
+for k in range(9): x = random.uniform(0, 128); y = random.uniform(0, 80); r = random.uniform(7, 17); c.poly([(x + r * random.uniform(.7, 1.2) * math.cos(a), y + r * .6 * random.uniform(.7, 1.2) * math.sin(a)) for a in [q * math.pi / 5 for q in range(10)]], mul(CANVAS, random.uniform(.90, 1.06)), None)
+for x in (32, 64, 96): c.line([(x, -2), (x + 2, 40), (x - 1, 82)], mul(CANVAS, .72), 1.2)
+for k in range(9): x = random.uniform(4, 120); y = random.uniform(4, 60); c.line([(x, y), (x + random.uniform(4, 14), y + random.uniform(4, 18))], mul(CANVAS, .74), 1)
+c.rect(-2, 74, 130, 82, mul(CANVAS, .86), None); c.done()
+c = Cell(256, 344, 128, 48); c.rect(2, 3, 126, 9, WOOD, INK, 1.6)       # tongs and hammers on a rail
+for k in range(5):
+    x = 14 + 17 * k
+    for s in (-1, 1): c.line([(x + s * 1.5, 8), (x + s * 5, 14), (x - s * 1, 20), (x - s * 5, 44)], INK, 3.4); c.line([(x + s * 1.5, 8), (x + s * 5, 14), (x - s * 1, 20), (x - s * 5, 44)], IRON, 1.7)
+for x in (98, 114): c.rect(x - 1.8, 7, x + 1.8, 34, mul(WOOD, 1.1), INK, 1.2); c.rect(x - 7, 32, x + 7, 41, IRON, INK, 1.5)
+c.done()
+c = Cell(256, 392, 128, 24); c.rect(-2, -2, 130, 26, (178, 98, 74), None); c.rect(-2, 4, 130, 20, (218, 158, 124), INK, 1)      # fret band under the battlement
+for k in range(8): x = 16 * k; c.line([(x + 2, 16), (x + 2, 8), (x + 12, 8), (x + 12, 13), (x + 7, 13)], (140, 70, 52), 1.6)
+c.done()
+c = Cell(384, 344, 64, 72); random.seed(191)                            # mouth of a brick oven
+for r in range(9):
+    for k in range(-1, 5): x = k * 16 + 8 * (r % 2); c.rect(x, r * 8, x + 16, r * 8 + 8, mul((182, 104, 78), random.uniform(.84, 1.12)), (110, 66, 52), 1)
+for k in range(9): a, b = math.pi * k / 9, math.pi * (k + 1) / 9; c.poly([(32 - q * math.cos(t), 34 - q * math.sin(t)) for q, t in ((19, a), (28, a), (28, b), (19, b))], mul((200, 120, 88), random.uniform(.9, 1.12)), INK, 1.2)
+c.poly(arch(13, 51, 15, 58), (66, 26, 22), INK, 1.8); c.poly([(15, 57), (15, 44), (21, 32), (25, 40), (31, 21), (37, 38), (43, 28), (49, 45), (49, 57)], (236, 104, 30), None); c.poly([(19, 57), (22, 44), (27, 49), (32, 33), (38, 48), (43, 42), (46, 57)], (255, 178, 52), None); c.poly([(26, 57), (32, 44), (39, 57)], (255, 232, 130), None)
+c.rect(8, 57, 56, 64, (176, 168, 156), INK, 1.5); c.done()
+c = Cell(448, 344, 64, 48); random.seed(192)                            # bellows on a stand
+for k in range(3): c.poly([(6, 18 + 6 * k), (40, 16 + 4 * k), (40, 21 + 4 * k), (6, 25 + 6 * k)], mul((150, 92, 58), 1 - .12 * k), INK, 1.4)
+c.poly([(4, 16), (12, 9), (42, 14), (42, 18)], mul(WOOD, 1.1), INK, 1.5); c.poly([(40, 15), (62, 21), (62, 24), (40, 27)], IRON, INK, 1.4); beam(c, [(14, 30), (12, 48)], WOOD, 4); beam(c, [(36, 26), (38, 48)], WOOD, 4); beam(c, [(2, 6), (40, 4)], WOOD, 2.6); c.done()
+c = Cell(0, 424, 128, 48)                                               # pickets
+for y in (16, 34): c.rect(-2, y, 130, y + 5, mul(WOOD, .8), INK, 1.2)
+for k in range(8): x = 16 * k + 4; c.poly([(x, 50), (x, 8), (x + 4.5, 1), (x + 9, 8), (x + 9, 50)], mul(WOOD, random.uniform(.92, 1.14)), INK, 1.4)
+c.done()
+c = Cell(0, 472, 96, 40); c.rect(-2, -2, 98, 42, mul(WOOD, 1.1), None); [c.line([(-2, y), (98, y)], mul(WOOD, .6), 1.2) for y in (10, 20, 30)]      # work table from above
+c.poly([(30, -2), (74, -2), (76, 42), (28, 42)], (176, 58, 54), (110, 34, 36), 1.6); c.poly([(36, 14), (62, 11), (68, 13), (62, 16), (36, 18)], STEEL, INK, 1.1); c.rect(30, 13, 36, 19, GOLD, INK, 1); c.line([(40, 30), (60, 26)], INK, 3.6); c.line([(40, 30), (60, 26)], mul(WOOD, .8), 2); c.rect(57, 21, 65, 30, IRON, INK, 1.2)
+for x, y in ((8, 8), (14, 22), (84, 10), (82, 26)): c.rect(x, y, x + 9, y + 6, STEEL, INK, 1.1)
+c.done()
+c = Cell(128, 424, 96, 88); c.rect(-2, -2, 98, 90, mul(CANVAS, .92), None)      # tent wall in folds
+for k in range(12): x = 8 * k + random.uniform(-1, 2); c.poly([(x, -2), (x + 3, -2), (x + 4, 90), (x - 1, 90)], mul(CANVAS, .80 if k % 2 else .86), None); c.line([(x, -2), (x - 1, 90)], mul(CANVAS, .62), .9)
+c.rect(-2, 82, 98, 90, mul(CANVAS, .68), None); c.done()
+c = Cell(224, 424, 96, 44)                                              # helmets, gauntlets and mail on a shelf
+c.rect(0, 34, 96, 40, WOOD, INK, 1.5)
+for x in (14, 38): c.poly([(x - 9, 34)] + [(x - 9 * math.cos(a), 20 - 14 * math.sin(a)) for a in [q * math.pi / 8 for q in range(9)]] + [(x + 9, 34)], STEEL, INK, 1.6); c.rect(x - 7, 20, x + 7, 24, (44, 46, 54), INK, .8); c.rect(x - 1.2, 20, x + 1.2, 34, (44, 46, 54), None)
+c.poly([(52, 34), (54, 22), (62, 20), (68, 26), (66, 34)], mul(STEEL, .9), INK, 1.4)
+for k in range(3): c.rect(72, 16 + 6 * k, 93, 22 + 6 * k, mul(IRON, .9 + .1 * k), INK, 1.3)
+c.done()
+c = Cell(320, 424, 112, 72); c.rect(2, 6, 110, 11, WOOD, INK, 1.4); c.rect(2, 44, 110, 49, WOOD, INK, 1.4)      # blades on the wall
+for k in range(6):
+    x = 11 + 18 * k; l = 66 - 9 * (k % 3); w = 3.4 if k % 2 else 2.6; c.poly([(x - w, 16), (x + w, 16), (x + w, l - 6), (x, l), (x - w, l - 6)], mul(STEEL, 1.08), INK, 1.3); c.line([(x, 18), (x, l - 7)], mul(STEEL, .7), 1); c.rect(x - 7, 13, x + 7, 16.5, GOLD if k % 2 else IRON, INK, 1.1); c.rect(x - 1.8, 3, x + 1.8, 13, (120, 74, 48), INK, 1)
+c.done()
+c = Cell(224, 468, 96, 44)                                              # shields leaning
+for x, col in ((22, (128, 134, 146)), (70, (156, 104, 66))):
+    if x < 40: c.poly([(4, 6), (22, 2), (40, 6), (39, 26), (22, 43), (5, 26)], col, INK, 2); c.line([(22, 4), (22, 40)], STEEL, 2)
+    else: c.disc(x, 23, 20, col, INK, 2); c.disc(x, 23, 17, None, IRON, 2.4)
+    c.disc(x, 22, 5, STEEL, INK, 1.4)
+c.done()
+c = Cell(432, 424, 72, 64); c.rect(18, 4, 54, 58, WOOD, INK, 1.6); leaded(c, [(23, 10), (49, 10), (49, 52), (23, 52)], 8, (246, 196, 92)); c.rect(14, 1, 58, 8, mul(WOOD, .9), INK, 1.6); c.rect(14, 54, 58, 62, mul(WOOD, .9), INK, 1.6)      # lit window with shutters
+for x in (1, 55): c.rect(x, 8, x + 16, 55, mul(WOOD, 1.12), INK, 1.5); c.line([(x + 8, 9), (x + 8, 54)], mul(WOOD, .5), 1.2); [c.rect(x + 1, y, x + 15, y + 4, mul(WOOD, .8), INK, .8) for y in (15, 44)]
 c.done()
 
 a = np.array(page).astype(float); rgb = a[..., :3]; known = a[..., 3] > 128
