@@ -187,7 +187,7 @@ func _place_everything() -> void:
 		if not b.alive:
 			continue
 		var tint := BuildingModels.roof(b.id, _data.row("Buildings", b.id).category)
-		var mesh := BuildingModels.mesh("site", 1, b.rect.size) if not b.built else BuildingModels.mesh(b.id, b.tier(), b.rect.size)
+		var mesh := _model(b)
 		if b.id == "tree":
 			put.call(mesh, b.centre(), tint, float(b.idx) * 1.3)
 			continue
@@ -196,7 +196,7 @@ func _place_everything() -> void:
 		var c := b.centre()
 		if BuildingArt.is_terraced(mesh):
 			var lie := BuildingArt.lay(c, ground)
-			groups[mesh].append([Transform3D(Basis(Vector3.UP, lie[0]), Vector3(c.x, ground(c), c.y)), lie[1]])
+			groups[mesh].append([_stands(b, mesh), lie[1]])
 			smoke.add(b.id, b.tier(), groups[mesh][-1][0], (lie[1] as Color).r)
 			continue
 		var at := Vector3(c.x, base(b.rect), c.y)
@@ -479,22 +479,37 @@ func mark_danger(lane: String) -> void:
 		_signs[i].modulate = Color("ff7a62") if bad else Color("f0d898")
 		_signs[i].text = campaign.lanes[i] + (" road: raid!" if bad else " road")
 
-## The building whose body a ray meets first: roofs hide the ground behind them, so asking the ground picks the wrong tile.
+## The building a ray meets first, asked of the model itself: a box round it would also catch the air beside a spire,
+## and with it the building behind. Roofs hide the ground, so asking the ground alone picks the wrong tile.
 func building_on_ray(from: Vector3, dir: Vector3) -> Town.Building:
 	var best: Town.Building = null
 	var near := INF
 	for b in _town.buildings:
 		if not b.alive:
 			continue
-		var box := (BuildingModels.mesh("site", 1, b.rect.size) if not b.built else BuildingModels.mesh(b.id, b.tier(), b.rect.size)).get_aabb()
-		var c := b.centre()
-		var low := Vector3(b.rect.position.x, base(b.rect), b.rect.position.y)
-		var body := AABB(low, Vector3(b.rect.size.x, box.end.y * 0.85, b.rect.size.y))
-		var hit: Variant = body.intersects_ray(from, dir)
-		if hit != null and from.distance_to(hit) < near:
-			near = from.distance_to(hit)
+		var mesh := _model(b)
+		var lies := _stands(b, mesh).affine_inverse()
+		var a := lies * from
+		var d := (lies.basis * dir).normalized()
+		if mesh.get_aabb().grow(0.01).intersects_ray(a, d) == null:
+			continue
+		var hit := mesh.generate_triangle_mesh().intersect_ray(a, d) # the mesh keeps it for the next tap
+		if not hit.is_empty() and a.distance_to(hit.position) < near: # models are never scaled, so lengths stay true
+			near = a.distance_to(hit.position)
 			best = b
 	return best
+
+func _model(b: Town.Building) -> ArrayMesh:
+	return BuildingModels.mesh(b.id, b.tier(), b.rect.size) if b.built else BuildingModels.mesh("site", 1, b.rect.size)
+
+## Where and how its model is drawn.
+func _stands(b: Town.Building, mesh: Mesh) -> Transform3D:
+	var c := b.centre()
+	if b.id == "tree":
+		return Transform3D(Basis(Vector3.UP, float(b.idx) * 1.3), Vector3(c.x, ground(c), c.y))
+	if BuildingArt.is_terraced(mesh):
+		return Transform3D(Basis(Vector3.UP, BuildingArt.lay(c, ground)[0]), Vector3(c.x, ground(c), c.y))
+	return Transform3D(Basis(), Vector3(c.x, base(b.rect), c.y))
 
 # ---------- fog ----------
 
