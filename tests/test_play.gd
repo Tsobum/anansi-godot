@@ -435,26 +435,40 @@ func test_air_docks() -> void:
 func test_granaries() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("granary", tier, Vector2i(2, 2))
-		assert_true(BuildingArt.is_art(near), "air docks %d" % tier)
+		assert_true(BuildingArt.is_art(near), "granary %d" % tier)
 		for d: Array in [[10.0, 1000], [30.0, 450], [90.0, 150]]:
 			var m := BuildingArt.version(near, d[0])
-			assert_lte(m.get_faces().size() / 3, d[1], "air docks %d at distance %d" % [tier, d[0]])
+			assert_lte(m.get_faces().size() / 3, d[1], "granary %d at distance %d" % [tier, d[0]])
 			var box := m.get_aabb()
-			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "air docks %d stay on their plot, ships and all" % tier)
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "granary %d stays on its plot" % tier)
 	assert_eq(play.campaign.footprint("granary"), Vector2i(2, 2), "four tiles")
 	play.test_town()
 	assert_gte(play.granary_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
-func test_granaries_have_no_ground() -> void:
-	for tier in 3:
-		var near := BuildingModels.mesh("granary", tier + 1, Vector2i(2, 2)) as ArrayMesh
+func test_barracks() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("barracks", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "barracks %d" % tier)
+		for d: Array in [[10.0, 2000], [30.0, 1050], [90.0, 400]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "barracks %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "barracks %d stay on their plot" % tier)
+	assert_eq(play.campaign.footprint("barracks"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.barracks_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_no_ground_under_granaries_and_barracks() -> void:
+	for i in 6:
+		var near := BuildingModels.mesh(["granary", "barracks"][i / 3], i % 3 + 1, Vector2i(2, 2)) as ArrayMesh
 		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
 		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
 	play.test_town()
 	var view: TownView = play.view
 	for b: Town.Building in play.campaign.town.buildings:
-		if b.id == "granary" and b.alive:
+		if b.id in ["granary", "barracks"] and b.alive:
 			var h := BuildingArt.spots(b.centre(), view.base(b.rect), view.ground)
 			for i in 4:
 				assert_almost_eq(h[i] + view.base(b.rect), view.ground(b.centre() + BuildingArt.SPOTS[i]), 0.001, "things around it stand on the land")

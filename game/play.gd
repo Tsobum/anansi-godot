@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -84,6 +84,7 @@ var mage_row := Vector2i(-1, -1) ## and the mages' cottages
 var inn_row := Vector2i(-1, -1) ## and the guest house, tavern and inn
 var dock_row := Vector2i(-1, -1) ## and the pirates' air docks
 var granary_row := Vector2i(-1, -1) ## and the granaries
+var barracks_row := Vector2i(-1, -1) ## and the barracks
 var temple_row := Vector2i(-1, -1) ## and the shrine, church and temple
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
@@ -125,6 +126,7 @@ func _show_row() -> void:
 	inn_row = _line_up(Vector2i(9, 5), [["inn", 0, 1], ["inn", 3, 4], ["inn", 6, 7]])
 	dock_row = _line_up(Vector2i(9, 5), [["air_docks", 0, 1], ["air_docks", 3, 4], ["air_docks", 6, 7]])
 	granary_row = _line_up(Vector2i(9, 5), [["granary", 0, 1], ["granary", 3, 4], ["granary", 6, 7]])
+	barracks_row = _line_up(Vector2i(9, 5), [["barracks", 0, 1], ["barracks", 3, 4], ["barracks", 6, 7]])
 	garden_row = _line_up(Vector2i(9, 5), [["secret_garden", 0, 1], ["secret_garden", 3, 4], ["secret_garden", 6, 7]])
 	arena_row = _line_up(Vector2i(15, 8), [["arena", 0, 1], ["arena", 5, 4], ["arena", 10, 7]])
 	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
@@ -834,6 +836,8 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "inns":
 			rig.focus = Vector3(inn_row.x + 4.0, 0.0, inn_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "barracks":
+			rig.focus = Vector3(barracks_row.x + 4.0, 0.0, barracks_row.y + 3.0)
 		if args.models == "granaries":
 			rig.focus = Vector3(granary_row.x + 4.0, 0.0, granary_row.y + 3.0)
 		if args.models == "docks":

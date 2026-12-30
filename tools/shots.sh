@@ -85,6 +85,11 @@ for n in ${@:-$all}; do
     granaries-night) shot $n 1280x720 "" --models=granaries --zoom=11 --clock=0.0 ;;
     granaries-autumn) shot $n 1280x720 "" --models=granaries --zoom=11 --season=2 --clock=0.42 ;;
     granaries-winter) shot $n 1280x720 "" --models=granaries --zoom=11 --season=3 --clock=0.42 ;;
+    barracks) shot $n 1280x720 "" --models=barracks --zoom=11 --clock=0.42 ;;
+    barracks-back) shot $n 1280x720 "" --models=barracks --zoom=11 --turn=180 --clock=0.42 ;;
+    barracks-night) shot $n 1280x720 "" --models=barracks --zoom=11 --clock=0.0 ;;
+    barracks-autumn) shot $n 1280x720 "" --models=barracks --zoom=11 --season=2 --clock=0.42 ;;
+    barracks-winter) shot $n 1280x720 "" --models=barracks --zoom=11 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
