@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -89,6 +89,7 @@ var mill_row := Vector2i(-1, -1) ## and the magic mills
 var school_row := Vector2i(-1, -1) ## and the mages' school, college and university
 var scribe_row := Vector2i(-1, -1) ## and the scribes' three houses
 var armory_row := Vector2i(-1, -1) ## and the three armories
+var forester_row := Vector2i(-1, -1) ## and the three forester's camps
 var forge_row := Vector2i(-1, -1) ## and the three forges
 var mine_row := Vector2i(-1, -1) ## and the three mines
 var keep_row := Vector2i(-1, -1) ## and the three keeps
@@ -146,6 +147,7 @@ func _show_row() -> void:
 	armory_row = _line_up(Vector2i(9, 7), [["armory", 0, 1], ["armory", 3, 4], ["armory", 6, 7]])
 	forge_row = _line_up(Vector2i(9, 7), [["forge", 0, 1], ["forge", 3, 4], ["forge", 6, 7]])
 	mine_row = _line_up(Vector2i(7, 9), [["mine", 0, 1], ["mine", 2, 4], ["mine", 4, 7]])
+	forester_row = _line_up(Vector2i(7, 9), [["foresters_camp", 0, 1], ["foresters_camp", 2, 4], ["foresters_camp", 4, 7]])
 	if first.x >= 0:
 		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
 		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
@@ -863,6 +865,9 @@ func _take_shot(args: Dictionary) -> void:
 			rig.focus = Vector3(forge_row.x + 4.0, 0.0, forge_row.y + 3.6)
 		if args.models == "mines":
 			rig.focus = Vector3(mine_row.x + 2.5, 0.0, mine_row.y + 2.6)
+		if args.models == "foresters":
+			rig.focus = Vector3(forester_row.x + 2.5, 0.0, forester_row.y + 2.2)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		if args.models == "keeps":
 			rig.focus = Vector3(keep_row.x + 5.5, 0.0, keep_row.y + 3.0)
 		if args.models == "scribes":

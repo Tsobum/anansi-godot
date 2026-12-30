@@ -115,6 +115,11 @@ for n in ${@:-$all}; do
     mines-night) shot $n 1280x720 "" --models=mines --zoom=6 --clock=0.0 ;;
     mines-autumn) shot $n 1280x720 "" --models=mines --zoom=6 --season=2 --clock=0.42 ;;
     mines-winter) shot $n 1280x720 "" --models=mines --zoom=6 --season=3 --clock=0.42 ;;
+    foresters) shot $n 1280x720 "" --models=foresters --zoom=6 --clock=0.42 ;;
+    foresters-back) shot $n 1280x720 "" --models=foresters --zoom=6 --turn=180 --clock=0.42 ;;
+    foresters-night) shot $n 1280x720 "" --models=foresters --zoom=6 --clock=0.0 ;;
+    foresters-autumn) shot $n 1280x720 "" --models=foresters --zoom=6 --season=2 --clock=0.42 ;;
+    foresters-winter) shot $n 1280x720 "" --models=foresters --zoom=6 --season=3 --clock=0.42 ;;
     forges) shot $n 1280x720 "" --models=forges --zoom=9 --clock=0.42 ;;
     forges-back) shot $n 1280x720 "" --models=forges --zoom=9 --turn=180 --clock=0.42 ;;
     forges-night) shot $n 1280x720 "" --models=forges --zoom=9 --clock=0.0 ;;

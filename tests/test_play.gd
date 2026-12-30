@@ -522,6 +522,24 @@ func test_keeps() -> void:
 	assert_gte(play.keep_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_foresters_camps() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("foresters_camp", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "foresters_camp %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1400], [30.0, 580], [90.0, 180]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "foresters_camp %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "foresters_camp %d stays on its plot" % tier)
+	var tall := [1, 2, 3].map(func(t: int) -> float: return BuildingModels.mesh("foresters_camp", t, Vector2i(1, 1)).get_aabb().end.y)
+	assert_true(tall[0] < tall[1] and tall[1] < tall[2], "the trees are taller in each tier")
+	assert_eq(play.campaign.footprint("foresters_camp"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.forester_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_mines() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("mine", tier, Vector2i(1, 1))
