@@ -540,6 +540,22 @@ func test_foresters_camps() -> void:
 	assert_gte(play.forester_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_jewelers() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("jeweler", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "jeweler %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1060], [30.0, 400], [90.0, 100]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "jeweler %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "jeweler %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("jeweler"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.jewel_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_mines() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("mine", tier, Vector2i(1, 1))

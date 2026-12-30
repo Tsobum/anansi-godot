@@ -66,6 +66,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return vec3(1.0, 0.68, 0.30) * smoothstep(0.42, 0.72, f.r) * smoothstep(0.18, 0.34, f.r - f.b);
 	}
+	if (layer == 42.0 && uv.x > 0.6875 && uv.y < 0.25) { // the jeweller's shop windows
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return (f * 0.6 + vec3(0.42, 0.26, 0.08)) * smoothstep(0.50, 0.74, f.r) * smoothstep(0.14, 0.30, f.r - f.b);
+	}
 	if (layer == 41.0 && ((uv.x < 0.8125 && uv.y < 0.3125) || (uv.x < 0.5 && uv.y < 0.5) || (uv.x > 0.8125 && uv.y < 0.125) || (uv.x > 0.26 && uv.x < 0.365 && uv.y > 0.5 && uv.y < 0.6875))) { // the mages' glass glimmers
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.08, 0.24, min(f.g, f.b) - f.r + 0.06) * 0.72;
