@@ -556,6 +556,22 @@ func test_thief_houses() -> void:
 	assert_gte(play.thief_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_thieves_guilds() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("thieves_guild", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "thieves_guild %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1800], [30.0, 640], [90.0, 230]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "thieves_guild %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "thieves_guild %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("thieves_guild"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.guild_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_jewelers() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("jeweler", tier, Vector2i(1, 1))

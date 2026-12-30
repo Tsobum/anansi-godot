@@ -135,6 +135,11 @@ for n in ${@:-$all}; do
     forges-night) shot $n 1280x720 "" --models=forges --zoom=9 --clock=0.0 ;;
     forges-autumn) shot $n 1280x720 "" --models=forges --zoom=9 --season=2 --clock=0.42 ;;
     forges-winter) shot $n 1280x720 "" --models=forges --zoom=9 --season=3 --clock=0.42 ;;
+    guilds) shot $n 1280x720 "" --models=guilds --zoom=9 --clock=0.42 ;;
+    guilds-back) shot $n 1280x720 "" --models=guilds --zoom=9 --turn=180 --clock=0.42 ;;
+    guilds-night) shot $n 1280x720 "" --models=guilds --zoom=9 --clock=0.0 ;;
+    guilds-autumn) shot $n 1280x720 "" --models=guilds --zoom=9 --season=2 --clock=0.42 ;;
+    guilds-winter) shot $n 1280x720 "" --models=guilds --zoom=9 --season=3 --clock=0.42 ;;
     armories) shot $n 1280x720 "" --models=armories --zoom=9 --clock=0.42 ;;
     armories-back) shot $n 1280x720 "" --models=armories --zoom=9 --turn=180 --clock=0.42 ;;
     armories-night) shot $n 1280x720 "" --models=armories --zoom=9 --clock=0.0 ;;
