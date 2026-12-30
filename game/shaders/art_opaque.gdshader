@@ -3,6 +3,7 @@ render_mode diffuse_lambert, specular_disabled;
 // One material for every building: UV2.x picks the surface, COLOR.rgb tints it, COLOR.a is baked corner shading.
 #include "res://game/shaders/wash.gdshaderinc"
 #include "res://game/shaders/weather.gdshaderinc"
+#include "res://game/shaders/turning.gdshaderinc"
 varying vec3 world;
 varying flat float who; // a number of its own for each copy
 varying flat float leaf; // kind of tree whose leaf this is; 0 = no leaf
@@ -11,7 +12,7 @@ uniform sampler2DArray surfaces : filter_linear_mipmap, repeat_enable;
 // Terraced models: UV2.y = 1 to 4 says which step a corner belongs to (2.5 = halfway from 2 to 3); INSTANCE_CUSTOM holds the
 // height of each step on this plot. +8 = a wall that grows with the slope: its picture repeats instead of stretching.
 void vertex() {
-	if (UV2.y > 0.5) {
+	if (UV2.y > 0.5 && UV2.y < TURNING) {
 		bool grows = UV2.y > 8.0;
 		float s = (grows ? UV2.y - 8.0 : UV2.y) - 1.0;
 		vec4 h = INSTANCE_CUSTOM;
@@ -23,6 +24,12 @@ void vertex() {
 	facing = mat3(MODEL_MATRIX) * NORMAL;
 	who = hash_at(floor(MODEL_MATRIX[3].xz * 10.0));
 	leaf = UV2.y < -0.5 ? -UV2.y : 0.0;
+	if (UV2.y > TURNING) { // after `world` and `facing`, so that paint and snow turn along
+		mat3 r = turn_by(UV2.y, TIME, MODEL_MATRIX[3].xz);
+		vec3 m = turn_middle(UV2.y);
+		VERTEX = r * (VERTEX - m) + m;
+		NORMAL = r * NORMAL;
+	}
 }
 // Fire, and windows with people at home, shine at night.
 vec3 lit(vec3 tint, float layer, vec2 uv) {

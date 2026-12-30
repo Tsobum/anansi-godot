@@ -41,6 +41,7 @@ const STRIPES := [     # awning cloths, in the order they appear in the surface 
 var lod := -1
 var step := 0.0          # terraced models: the step that parts stand on, 1 (back, highest) to 4; 0 = the building has no steps
 var free := false          # no ground and no base of its own; `step` 1 to 4 = back left, back right, front right, front left: parts on the land there
+var turning := 0.0       # 20 and up: a part that turns; its middle is in game/shaders/turning.gdshaderinc
 var foot_step := -1.0    # if set, corners below foot_y stand on this step instead: a wall between two steps
 var foot_y := 0.0
 var leaf := 0.0          # leaves of a tree that follow the seasons: 1 leafy, 2 pine, 3 maple, 4 blossom (game/shaders/weather.gdshaderinc)
@@ -149,6 +150,8 @@ func poly(part: String, mat: String, p: Array, out: Vector3, col := Color.WHITE,
 
 
 func _step_of(p: Vector3) -> float:
+	if turning > 0.0:
+		return turning
 	if leaf > 0.0:
 		return -leaf
 	if foot_step < 0.0:

@@ -238,6 +238,8 @@ func _place_everything() -> void:
 			mm.set_instance_transform(i, list[i][0])
 			mm.set_instance_custom_data(i, list[i][1])
 		_batches.append(get_child(get_child_count() - 1))
+		if mesh.has_meta("turns"):
+			(_batches[-1] as GeometryInstance3D).extra_cull_margin = 0.6 # sails reach out of the box in which they stand still
 		if BuildingArt.is_terraced(mesh):
 			(_batches[-1] as GeometryInstance3D).extra_cull_margin = 2.0 # the steps rise above the model's own box
 	var stone := _batch(_stone_mesh(), 1)

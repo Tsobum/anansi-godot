@@ -39,7 +39,9 @@ func layout() -> void:
 				ridged(-0.95, 0.95, -2.6, 0.0, 9.5, 10.7, false, Rect2(MOSS_TILES.position, MOSS_TILES.size * 0.5), 0.3, [1.0], OAK_B, 1, "millsolid", Color("9a6848")))
 	_tower(fine)
 	# The wheel
+	turning = 23.0
 	water_wheel(5.0, 6.5, 3.9, -2.2, 3.8)
+	turning = 0.0
 	if lod == 2:
 		return
 	pool_(Vector2(5.95, -1.9), 1.95, 5.3, 0.75)
@@ -94,7 +96,9 @@ func _tower(fine: bool) -> void:
 	_skirt([[3.1, 17.95], [1.75, 20.1], [0.0, 22.6]], n, turn, red)
 	flat_disc(T, 3.1, 17.95, n, false, OAK_B.darkened(0.35), turn)
 	var d := Vector3(1, 0, 1).normalized()
+	turning = 21.0
 	sails(Vector3(T.x, 16.9, T.y) + d * 3.35, d, SAIL_SHORT, 5.0, 1.6, 0.17, 2.6)
+	turning = 0.0
 	if lod == 2:
 		return
 	for k in 4:

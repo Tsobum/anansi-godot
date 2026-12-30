@@ -40,7 +40,9 @@ func layout() -> void:
 			pole(Vector3(0, 10.6, 1.35), Vector3(0, 7.6, 1.35), 0.05, 0.05, 3, Color("b79a68"))
 			block("plain", -0.14, 0.14, 7.2, 7.65, 1.25, 1.45, IRON, IRON))
 	var d := Vector3(1, 0, 1).normalized()
+	turning = 20.0
 	sails(Vector3(C.x, 10.5, C.y) + d * 4.55, d, SAIL_LONG, 7.4, 2.3, 0.5, 1.6)
+	turning = 0.0
 	if lod == 2:
 		return
 	# The pole that turns the cap into the wind
