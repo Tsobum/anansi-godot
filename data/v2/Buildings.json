@@ -1528,6 +1528,7 @@
   "class_req": "dragonknight",
   "category": "Military",
   "placement": "grass",
+  "footprint": "1x1",
   "tutorial_free": false,
   "cost_l1": 500,
   "cost_l4": 2000,
