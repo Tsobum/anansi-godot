@@ -75,7 +75,7 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		float top = max(f.r, max(f.g, f.b));
 		return f * smoothstep(0.15, 0.30, top - min(f.r, min(f.g, f.b))) * smoothstep(0.46, 0.62, top) * 1.15;
 	}
-	if ((layer == 44.0 && uv.x < 0.125 && uv.y > 0.5 && uv.y < 0.625) || layer == 43.0 && ((uv.y > 0.25 && uv.x < 0.219 && uv.y < 0.53) || (uv.y > 0.25 && uv.x < 0.375 && uv.y < 0.41) || (uv.x > 0.375 && uv.x < 0.6875 && uv.y > 0.0625 && uv.y < 0.25) || (uv.x > 0.875 && uv.y > 0.375 && uv.y < 0.5))) { // lamps behind the leaded lights of keep and mine: only the glass is blue
+	if ((layer == 44.0 && uv.x < 0.125 && uv.y > 0.5 && uv.y < 0.625) || (layer == 38.0 && uv.y > 0.5625 && ((uv.x > 0.44 && uv.x < 0.50 && uv.y < 0.72) || (uv.x > 0.66 && uv.x < 0.715 && uv.y < 0.70) || (uv.x > 0.89 && uv.x < 0.955 && uv.y > 0.76 && uv.y < 0.865))) || layer == 43.0 && ((uv.y > 0.25 && uv.x < 0.219 && uv.y < 0.53) || (uv.y > 0.25 && uv.x < 0.375 && uv.y < 0.41) || (uv.x > 0.375 && uv.x < 0.6875 && uv.y > 0.0625 && uv.y < 0.25) || (uv.x > 0.875 && uv.y > 0.375 && uv.y < 0.5))) { // lamps behind the leaded lights of keep and mine: only the glass is blue
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return vec3(1.0, 0.68, 0.30) * smoothstep(0.06, 0.20, f.b - f.r) * smoothstep(0.30, 0.55, f.b);
 	}
