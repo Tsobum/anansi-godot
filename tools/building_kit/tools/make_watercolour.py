@@ -59,6 +59,8 @@ def layer(i):
         keep = np.array(p.crop((384, 128, S, 256))); keep[:, :8] = keep[:, 8:16][:, ::-1]; keep[:, -8:] = keep[:, -16:-8][:, ::-1]     # the slates stay wet, but nothing from next door runs into them
         p = Image.blend(p, l, .8); p.paste(Image.fromarray(keep), (384, 128))
     if i == 37: p = Image.blend(p, l, .66)     # thin iron and ropes
+    if i == 38: p = Image.blend(p, l, .6)     # boards, bricks and small tiles
+    if i == 39: p = Image.blend(p, l, .62)     # weapons, leaded glass
     if i == 28:
         fine = Image.blend(paint(l, 7 + i * 3, True), l, .55)     # crowns, flowers and coloured glass
         for box in ((0, 304, 160, 512), (384, 144, 512, 296), (288, 304, 448, 400)): p.paste(fine.crop(box), box[:2])

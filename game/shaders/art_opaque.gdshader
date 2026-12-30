@@ -35,7 +35,8 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		|| (layer == 19.0 && ((uv.x > 0.76 && uv.x < 0.87 && uv.y > 0.05 && uv.y < 0.46) || (uv.x > 0.63 && uv.x < 0.72 && uv.y > 0.75 && uv.y < 0.84)))
 		|| (layer == 22.0 && ((uv.x > 0.90 && uv.x < 0.98 && uv.y > 0.57 && uv.y < 0.67) || (uv.x > 0.75 && uv.x < 0.83 && uv.y > 0.88 && uv.y < 0.96)))
 		|| (layer == 24.0 && uv.x < 0.075 && uv.y > 0.52 && uv.y < 0.64)
-		|| (layer == 25.0 && ((uv.x > 0.12 && uv.x < 0.195 && uv.y > 0.065 && uv.y < 0.162) || (uv.x > 0.515 && uv.x < 0.737 && uv.y > 0.297 && uv.y < 0.41) || (uv.x > 0.778 && uv.x < 0.848 && uv.y > 0.308 && uv.y < 0.402) || (uv.x > 0.895 && uv.x < 0.98 && uv.y > 0.335 && uv.y < 0.42)));
+		|| (layer == 25.0 && ((uv.x > 0.12 && uv.x < 0.195 && uv.y > 0.065 && uv.y < 0.162) || (uv.x > 0.515 && uv.x < 0.737 && uv.y > 0.297 && uv.y < 0.41) || (uv.x > 0.778 && uv.x < 0.848 && uv.y > 0.308 && uv.y < 0.402) || (uv.x > 0.895 && uv.x < 0.98 && uv.y > 0.335 && uv.y < 0.42)))
+		|| (layer == 39.0 && uv.y > 0.523 && uv.y < 0.605 && ((uv.x > 0.027 && uv.x < 0.066) || (uv.x > 0.121 && uv.x < 0.160) || (uv.x > 0.209 && uv.x < 0.244)));
 	if (layer == 28.0 && uv.x > 0.04 && uv.x < 0.15 && uv.y > 0.41 && uv.y < 0.516) { // the oven's fire
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.25, 0.5, f.r - f.b) * 1.1;
@@ -51,6 +52,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		|| (layer == 37.0 && ((uv.y > 0.27 && uv.y < 0.375 && uv.x > 0.25 && uv.x < 0.625) || (uv.y > 0.578 && uv.y < 0.672 && uv.x > 0.3125 && uv.x < 0.5) || (uv.y > 0.77 && uv.y < 0.95 && uv.x > 0.1875 && uv.x < 0.375)))) { // lamplight in windows and in the open door
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.40, 0.56, max(f.r, max(f.g, f.b)) - min(f.r, min(f.g, f.b))) * smoothstep(0.62, 0.80, f.r);
+	}
+	if (layer == 39.0 && ((uv.x > 0.668 && uv.x < 0.738 && uv.y > 0.531 && uv.y < 0.648) || (uv.x > 0.152 && uv.x < 0.223 && uv.y > 0.766 && uv.y < 0.902) || (uv.x > 0.404 && uv.x < 0.471 && uv.y > 0.777 && uv.y < 0.859))) { // leaded lights with lamps behind them
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return vec3(1.0, 0.68, 0.30) * smoothstep(0.42, 0.72, f.r) * smoothstep(0.18, 0.34, f.r - f.b);
 	}
 	if (!pane) { return vec3(0.0); }
 	float dark = dot(texture(surfaces, vec3(uv, layer)).rgb, vec3(0.33));

@@ -418,36 +418,60 @@ func test_temples() -> void:
 	assert_gte(play.temple_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
-func test_fighters_in_3d() -> void:
-	for id: String in Fighters.WHO:
-		for d: Array in [["near", 320], ["far", 135]]:
-			var m: ArrayMesh = load("res://assets/figures/%s_%s.res" % [id, d[0]])
-			assert_lte(m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3, d[1], "the %s %s stays within its triangles" % [d[0], id])
-		var moves: Texture2D = load("res://assets/figures/%s.res" % Fighters.WHO[id])
-		assert_eq(Vector2i(moves.get_size()), Vector2i(30, 76), "three pixels to a bone, one line to a moment")
-	play.fighter_test()
-	assert_true(play.testing, "it runs in the test town, where nothing is saved")
-	for kind in 4:
-		play._fighters.show_as(kind, 100)
-		play._fighters._process(0.05)
-	play.end_fighter_test()
-	assert_true(play.hud.visible)
+func test_air_docks() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("air_docks", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "air docks %d" % tier)
+		for d: Array in [[10.0, 1400], [30.0, 640], [90.0, 260]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "air docks %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "air docks %d stay on their plot, ships and all" % tier)
+	assert_eq(play.campaign.footprint("air_docks"), Vector2i(2, 2), "the sheet gives them four tiles")
+	play.test_town()
+	assert_gte(play.dock_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
 
-func test_raid_in_3d() -> void:
-	assert_false(Fighters.on, "the game itself shows sprites")
-	play.raid_test()
-	assert_true(play.testing)
-	assert_true(play.campaign.in_raid())
-	Fighters.on = true
-	play.crowd.draw(0.05)
-	var drawn := 0
-	for key: String in play.crowd._sheets:
-		if key.ends_with(" 3D"):
-			drawn += play.crowd._sheets[key].used
-	assert_gt(drawn, 12, "heroes and their squads are drawn as figures")
-	assert_false(play.crowd._sheets.has("mage") and play.crowd._sheets.mage.used > 0, "and not as sprites as well")
-	play.end_fighter_test()
-	assert_false(Fighters.on, "stand-ins are for the test only")
+func test_granaries() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("granary", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "granary %d" % tier)
+		for d: Array in [[10.0, 1000], [30.0, 450], [90.0, 150]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "granary %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "granary %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("granary"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.granary_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_barracks() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("barracks", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "barracks %d" % tier)
+		for d: Array in [[10.0, 2000], [30.0, 1050], [90.0, 400]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "barracks %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "barracks %d stay on their plot" % tier)
+	assert_eq(play.campaign.footprint("barracks"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.barracks_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_no_ground_under_granaries_and_barracks() -> void:
+	for i in 6:
+		var near := BuildingModels.mesh(["granary", "barracks"][i / 3], i % 3 + 1, Vector2i(2, 2)) as ArrayMesh
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+	play.test_town()
+	var view: TownView = play.view
+	for b: Town.Building in play.campaign.town.buildings:
+		if b.id in ["granary", "barracks"] and b.alive:
+			var h := BuildingArt.spots(b.centre(), view.base(b.rect), view.ground)
+			for i in 4:
+				assert_almost_eq(h[i] + view.base(b.rect), view.ground(b.centre() + BuildingArt.SPOTS[i]), 0.001, "things around it stand on the land")
 	play.leave_test_town()
 
 func test_inns() -> void:

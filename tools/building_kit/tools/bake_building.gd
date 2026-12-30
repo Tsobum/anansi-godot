@@ -42,9 +42,9 @@ func _initialize() -> void:
 		var space := root.world_3d.direct_space_state
 		_shade(space, b.tris)
 		var any := b.tris.filter(func(t): return _seen(space, t, around))
-		if b.tris.any(func(t): return t.s[0] > 0.0):
+		if not b.free and b.tris.any(func(t): return t.s[0] > 0.0):
 			any = await _seen_on_slope(b.tris, any, body, around)
-		_save(any, "%s_%s" % [nm, VERSIONS[lod]])
+		_save(any, "%s_%s" % [nm, VERSIONS[lod]], b.free)
 		print("STAT %s built %d kept %d triangles" % [VERSIONS[lod], b.tris.size(), any.size()])
 		b.root.free()
 		body.queue_free()
@@ -129,7 +129,7 @@ func _seen_on_slope(tris: Array[Dictionary], flat: Array, body: StaticBody3D, ar
 			out.append(tris[i])
 	return out
 
-func _save(tris: Array, nm: String) -> void:
+func _save(tris: Array, nm: String, free := false) -> void:
 	var mesh := ArrayMesh.new()
 	for s in 2:
 		var st := SurfaceTool.new()
@@ -152,6 +152,8 @@ func _save(tris: Array, nm: String) -> void:
 		st.index()
 		st.commit(mesh)
 		mesh.surface_set_name(mesh.get_surface_count() - 1, ["opaque", "cutout"][s])
-	if tris.any(func(t): return t.s[0] > 0.0):
+	if free:
+		mesh.set_meta("free", true)
+	elif tris.any(func(t): return t.s[0] > 0.0):
 		mesh.set_meta("steps", true)
 	ResourceSaver.save(mesh, "res://out/%s.res" % nm, ResourceSaver.FLAG_COMPRESS)

@@ -200,6 +200,9 @@ func _place_everything() -> void:
 			smoke.add(b.id, b.tier(), groups[mesh][-1][0], (lie[1] as Color).r)
 			continue
 		var at := Vector3(c.x, base(b.rect), c.y)
+		if BuildingArt.stands_free(mesh):
+			groups[mesh].append([Transform3D(Basis(), at), BuildingArt.spots(c, at.y, ground)])
+			continue
 		groups[mesh].append([Transform3D(Basis(), at), tint])
 		if b.built:
 			smoke.add(b.id, b.tier(), groups[mesh][-1][0])

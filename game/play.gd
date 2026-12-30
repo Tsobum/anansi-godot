@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -47,8 +47,6 @@ var _losses := {} ## name -> how many buildings fell in this raid
 var save_path := "user://town.json"
 var _saved_tick := -1
 var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
-var _fighters: FighterTest
-var _raid_test: RaidTest
 var testing := false ## the test town: nothing is saved
 
 func _ready() -> void:
@@ -75,12 +73,6 @@ func _ready() -> void:
 		hud.banner("Welcome back", "Your town is as you left it.", 5.0)
 	else:
 		new_game()
-	if args.has("measure"): # sprites against 3D figures; prints the result
-		if args.measure == "raid":
-			raid_test()
-		else:
-			fighter_test()
-			_fighters.measure_all()
 
 var house_row := Vector2i(-1, -1) ## where the test town shows halls and residences
 var garden_row := Vector2i(-1, -1) ## and the gardens in the trees
@@ -91,6 +83,8 @@ var cleric_row := Vector2i(-1, -1) ## and the clerics' houses
 var mage_row := Vector2i(-1, -1) ## and the mages' cottages
 var inn_row := Vector2i(-1, -1) ## and the guest house, tavern and inn
 var dock_row := Vector2i(-1, -1) ## and the pirates' air docks
+var granary_row := Vector2i(-1, -1) ## and the granaries
+var barracks_row := Vector2i(-1, -1) ## and the barracks
 var temple_row := Vector2i(-1, -1) ## and the shrine, church and temple
 
 ## A finished town to look at new buildings, and to see how fast the device draws them. The player's own town waits.
@@ -131,6 +125,8 @@ func _show_row() -> void:
 	mage_row = _line_up(Vector2i(7, 5), [["mage_house", 0, 1], ["mage_house", 2, 4], ["mage_house", 4, 7]])
 	inn_row = _line_up(Vector2i(9, 5), [["inn", 0, 1], ["inn", 3, 4], ["inn", 6, 7]])
 	dock_row = _line_up(Vector2i(9, 5), [["air_docks", 0, 1], ["air_docks", 3, 4], ["air_docks", 6, 7]])
+	granary_row = _line_up(Vector2i(9, 5), [["granary", 0, 1], ["granary", 3, 4], ["granary", 6, 7]])
+	barracks_row = _line_up(Vector2i(9, 5), [["barracks", 0, 1], ["barracks", 3, 4], ["barracks", 6, 7]])
 	garden_row = _line_up(Vector2i(9, 5), [["secret_garden", 0, 1], ["secret_garden", 3, 4], ["secret_garden", 6, 7]])
 	arena_row = _line_up(Vector2i(15, 8), [["arena", 0, 1], ["arena", 5, 4], ["arena", 10, 7]])
 	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
@@ -190,40 +186,11 @@ func _show_farms() -> void:
 
 func leave_test_town() -> void:
 	testing = false
-	end_fighter_test()
 	if not _load():
 		new_game()
 
-## A race between sprites and 3D figures, in the test town beside the druids' wood.
-func fighter_test() -> void:
-	if not testing:
-		test_town()
-	end_fighter_test()
-	_fighters = FighterTest.new(self)
-	add_child(_fighters)
-
-## A real raid with fighters, mages and druids, seen in turns as sprites and in 3D.
-func raid_test() -> void:
-	save()
-	end_fighter_test()
-	testing = true
-	_show(Campaign.new_game(data, 7, SIZE), 7)
-	_sample_town("raid", ["fighter", "mage", "druid"])
-	_raid_test = RaidTest.new(self)
-	add_child(_raid_test)
-	hud.show_numbers()
-
-func end_fighter_test() -> void:
-	if _raid_test != null:
-		_raid_test.close()
-		_raid_test = null
-	if _fighters != null:
-		_fighters.close()
-		_fighters = null
-
 func new_game() -> void:
 	testing = false
-	end_fighter_test()
 	_begin(randi() & 0x7FFFFFFF)
 	hud.banner("Welcome to the Ventura", "Raiders are on their way to your Monolith. Build a Plot for food, hire a hero at the Tavern and send a party on a quest. Tap anything on the map to see what it does.", 20.0)
 
@@ -307,7 +274,6 @@ func _process(delta: float) -> void:
 	view.refresh()
 	hud._compass.show_state(rig.yaw, campaign.lanes, campaign.next_lane if campaign.in_raid() or campaign.scouted else "")
 	crowd.yaw = rig.yaw
-	crowd.distance = rig.distance
 	crowd.draw(delta if not paused and not hud.busy() else 0.0)
 	if _follow != null:
 		if _follow in campaign.heroes and _follow.status != Hero.Status.QUESTING:
@@ -807,7 +773,7 @@ func model_picture(id: String) -> Texture2D:
 	mm.instance_count = 1
 	mm.set_instance_transform(0, Transform3D())
 	mm.set_instance_color(0, Color.WHITE)
-	mm.set_instance_custom_data(0, Color(0, 0, 0, 0) if BuildingArt.is_terraced(mm.mesh) else BuildingModels.roof(id, data.row("Buildings", id).category))
+	mm.set_instance_custom_data(0, Color(0, 0, 0, 0) if BuildingArt.is_terraced(mm.mesh) or BuildingArt.stands_free(mm.mesh) else BuildingModels.roof(id, data.row("Buildings", id).category))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.material_override = null if BuildingArt.is_art(mm.mesh) else view._mat
@@ -870,17 +836,13 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "inns":
 			rig.focus = Vector3(inn_row.x + 4.0, 0.0, inn_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "barracks":
+			rig.focus = Vector3(barracks_row.x + 4.0, 0.0, barracks_row.y + 3.0)
+		if args.models == "granaries":
+			rig.focus = Vector3(granary_row.x + 4.0, 0.0, granary_row.y + 3.0)
 		if args.models == "docks":
 			rig.focus = Vector3(dock_row.x + 4.0, 0.0, dock_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
-		if args.models == "raid":
-			raid_test()
-			Fighters.on = args.get("as", "2") == "2"
-			_raid_test.hold = true
-		if args.models == "fighters":
-			fighter_test()
-			_fighters.show_as(int(args.get("as", "2")), int(args.get("many", "300")))
-			rig.zoom_to(float(args.get("zoom", "16")), true)
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill
@@ -922,7 +884,7 @@ func _take_shot(args: Dictionary) -> void:
 	get_viewport().get_texture().get_image().save_png(args.shot)
 	get_tree().quit()
 
-func _sample_town(scene: String, classes: Array[String] = []) -> void:
+func _sample_town(scene: String) -> void:
 	var c := campaign
 	c.gold = 900000
 	c.food = 3000
@@ -950,7 +912,7 @@ func _sample_town(scene: String, classes: Array[String] = []) -> void:
 			b.built = true
 			b.level = [1, 4, 7][rng.range_i(0, 2)]
 	for i in 12:
-		var h := HeroFactory.roll(data, c.rng, classes[i % classes.size()] if not classes.is_empty() else ["fighter", "cleric", "mage", "archer", "thief", "paladin", "astrologer", "fire_ranger", "red_wizard", "druid", "pirate", "assassin"][i])
+		var h := HeroFactory.roll(data, c.rng, ["fighter", "cleric", "mage", "archer", "thief", "paladin", "astrologer", "fire_ranger", "red_wizard", "druid", "pirate", "assassin"][i])
 		h.level = 9 + i % 5
 		h.units = 4 + i * 2
 		c._join(h)
