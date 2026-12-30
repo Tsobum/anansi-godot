@@ -506,6 +506,16 @@ func test_scribes() -> void:
 	assert_gte(play.scribe_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_item_pictures() -> void:
+	var sheet := preload("res://assets/ui/items.png").get_size()
+	for row: Dictionary in MasterData.new().rows("Equipment"):
+		var id: String = row.id
+		var pic := ItemArt.picture(id)
+		assert_not_null(pic, "%s has a picture" % id)
+		if pic != null:
+			assert_true(Rect2(Vector2.ZERO, sheet).encloses(pic.region), "%s: its picture is on the sheet" % id)
+
+
 func test_mills_turn() -> void:
 	var middles := {20: Vector3(0.27716, 1.3125, 0.27716), 21: Vector3(-0.29139, 2.1125, 0.50861), 22: Vector3(0, 0.4375, 0), 23: Vector3(0, 0.4875, -0.275)}
 	var code := (load("res://game/shaders/turning.gdshaderinc") as ShaderInclude).code

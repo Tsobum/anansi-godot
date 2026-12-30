@@ -882,6 +882,10 @@ func _take_shot(args: Dictionary) -> void:
 		rig.tilt = float(args.tilt)
 	if args.has("turn"):
 		rig.yaw += deg_to_rad(float(args.turn))
+	if args.has("gear"): # ids of the Equipment tab, for a picture of the hero's page
+		for id: String in args.gear.split(","):
+			var it := Item.new(campaign.data, id, 2, 3)
+			campaign.heroes[0].gear[it.slot] = it
 	if args.has("page"):
 		hud.open(args.page, campaign.town.buildings[int(args.get("of", "2"))] if args.page == "building" else campaign.heroes[0] if args.page == "hero" else campaign.quests.board[1] if args.page == "quest" else null)
 	if args.has("place"):

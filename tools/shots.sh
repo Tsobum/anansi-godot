@@ -111,6 +111,8 @@ for n in ${@:-$all}; do
     hills) shot $n 1280x720 "" --models --zoom=80 ;;
     farms-mid) shot $n 1280x720 "" --models=farms --zoom=26 ;;
     farms-far) shot $n 1280x720 "" --models=farms --zoom=60 ;;
+    hero) shot $n 540x1170 "" --scene=town --page=hero --gear=wpn_katana,uniq_drowplate,arm_kite_shield,acc_ring_might ;;
+    hero-wide) shot $n 1280x720 "" --scene=town --page=hero --gear=wpn_katana,uniq_drowplate,arm_kite_shield,acc_ring_might ;;
     wheel) shot $n 540x1170 "" --scene=town --page=wheel ;;
     spike-*) shot $n 1280x800 res://game/spike.tscn --view="${n#spike-}" ;;
   esac &
