@@ -70,6 +70,11 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.08, 0.24, min(f.g, f.b) - f.r + 0.06) * 0.72;
 	}
+	if (layer == 42.0 && ((uv.x < 0.531 && uv.y > 0.25 && uv.y < 0.46) || (uv.x < 0.25 && uv.y > 0.656 && uv.y < 0.79) || (uv.x > 0.71 && uv.x < 0.79 && uv.y > 0.68 && uv.y < 0.835))) { // the scribes' coloured glass; grey stone has no colour, so it stays dark
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		float top = max(f.r, max(f.g, f.b));
+		return f * smoothstep(0.15, 0.30, top - min(f.r, min(f.g, f.b))) * smoothstep(0.46, 0.62, top) * 1.15;
+	}
 	if (!pane) { return vec3(0.0); }
 	float dark = dot(texture(surfaces, vec3(uv, layer)).rgb, vec3(0.33));
 	float home = step(0.30, hash_at(floor(world.xz * 2.2) + floor(world.y * 2.0)));

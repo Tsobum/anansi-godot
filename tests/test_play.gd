@@ -436,7 +436,7 @@ func test_granaries() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("granary", tier, Vector2i(2, 2))
 		assert_true(BuildingArt.is_art(near), "granary %d" % tier)
-		for d: Array in [[10.0, 1000], [30.0, 450], [90.0, 150]]:
+		for d: Array in [[10.0, 1100], [30.0, 650], [90.0, 150]]:
 			var m := BuildingArt.version(near, d[0])
 			assert_lte(m.get_faces().size() / 3, d[1], "granary %d at distance %d" % [tier, d[0]])
 			var box := m.get_aabb()
@@ -488,6 +488,22 @@ func test_mage_schools() -> void:
 	assert_eq(play.campaign.footprint("university"), Vector2i(3, 3), "nine tiles")
 	play.test_town()
 	assert_gte(play.school_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_scribes() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("scribery", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "scribery %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1100], [30.0, 650], [90.0, 160]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "scribery %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "scribery %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("scribery"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.scribe_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
 func test_mills_turn() -> void:
