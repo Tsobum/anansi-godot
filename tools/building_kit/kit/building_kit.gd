@@ -23,8 +23,8 @@ const PINK := Color("ea7f8e")
 const LAYER := {"plain": 0, "brick": 1, "stone": 2, "plaster": 3, "wood": 4, "paving": 5, "mosaic": 6, "roundel": 7,
 	"tiles": 8, "strip": 9, "balusters": 10, "leaf": 11, "decals": 12, "decals2": 13, "ivy": 14, "awnings": 15, "water": 16, "eave": 17, "quoins": 18, "canvas": 0, "jet": 0,
 	"extras": 19, "solid": 19, "soil": 20, "furrow": 21, "crops": 22, "cropsolid": 22, "teal": 23, "bath": 24, "bathsolid": 24,
-	"hall": 25, "hallsolid": 25, "shingles": 26, "fieldstone": 27, "villa": 28, "villasolid": 28, "scales": 29, "arena": 30, "arenasolid": 30, "market": 31, "marketsolid": 31, "woods": 32, "woodssolid": 32, "chapel": 33, "chapelsolid": 33, "riad": 34, "riadsolid": 34, "cottage": 35, "cottagesolid": 35, "inn": 36, "innsolid": 36, "dock": 37, "docksolid": 37, "granary": 38, "granarysolid": 38, "barracks": 39, "barrackssolid": 39, "mill": 40, "millsolid": 40, "school": 41, "schoolsolid": 41, "scribe": 42, "scribesolid": 42}     # one picture layer: "extras" with see-through parts, "solid" for walls
-const CUTOUT := [10, 12, 13, 14, 15, 17, 18, 19, 22, 24, 25, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]
+	"hall": 25, "hallsolid": 25, "shingles": 26, "fieldstone": 27, "villa": 28, "villasolid": 28, "scales": 29, "arena": 30, "arenasolid": 30, "market": 31, "marketsolid": 31, "woods": 32, "woodssolid": 32, "chapel": 33, "chapelsolid": 33, "riad": 34, "riadsolid": 34, "cottage": 35, "cottagesolid": 35, "inn": 36, "innsolid": 36, "dock": 37, "docksolid": 37, "granary": 38, "granarysolid": 38, "barracks": 39, "barrackssolid": 39, "mill": 40, "millsolid": 40, "school": 41, "schoolsolid": 41, "scribe": 42, "scribesolid": 42, "keep": 43, "keepsolid": 43, "mine": 44, "minesolid": 44}     # one picture layer: "extras" with see-through parts, "solid" for walls
+const CUTOUT := [10, 12, 13, 14, 15, 17, 18, 19, 22, 24, 25, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
 const DOOR := Rect2(0, 0, 0.5, 0.5)
 const WINDOW := Rect2(0.5, 0, 0.5, 0.5)
 const LION := Rect2(0, 0.5, 0.5, 0.5)

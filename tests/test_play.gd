@@ -506,6 +506,120 @@ func test_scribes() -> void:
 	assert_gte(play.scribe_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_keeps() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("keep", tier, Vector2i(3, 3))
+		assert_true(BuildingArt.is_art(near), "keep %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 3700], [30.0, 2200], [90.0, 290]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "keep %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.5 and box.position.z >= -1.5 and box.end.x <= 1.5 and box.end.z <= 1.5, "keep %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("keep"), Vector2i(3, 3), "nine tiles")
+	play.test_town()
+	assert_gte(play.keep_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_foresters_camps() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("foresters_camp", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "foresters_camp %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1400], [30.0, 580], [90.0, 180]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "foresters_camp %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "foresters_camp %d stays on its plot" % tier)
+	var tall := [1, 2, 3].map(func(t: int) -> float: return BuildingModels.mesh("foresters_camp", t, Vector2i(1, 1)).get_aabb().end.y)
+	assert_true(tall[0] < tall[1] and tall[1] < tall[2], "the trees are taller in each tier")
+	assert_eq(play.campaign.footprint("foresters_camp"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.forester_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_thief_houses() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("thief_house", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "thief_house %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1600], [30.0, 520], [90.0, 205]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "thief_house %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "thief_house %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("thief_house"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.thief_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_jewelers() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("jeweler", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "jeweler %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1060], [30.0, 400], [90.0, 100]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "jeweler %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "jeweler %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("jeweler"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.jewel_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_mines() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("mine", tier, Vector2i(1, 1))
+		assert_true(BuildingArt.is_art(near), "mine %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1250], [30.0, 660], [90.0, 190]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "mine %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "mine %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("mine"), Vector2i(1, 1), "one tile")
+	play.test_town()
+	assert_gte(play.mine_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_forges() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("forge", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "forge %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 1450], [30.0, 660], [90.0, 250]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "forge %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "forge %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("forge"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.forge_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_armories() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("armory", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "armory %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 2050], [30.0, 850], [90.0, 250]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "armory %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "armory %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("armory"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.armory_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_item_pictures() -> void:
 	var sheet := preload("res://assets/ui/items.png").get_size()
 	for row: Dictionary in MasterData.new().rows("Equipment"):
@@ -693,7 +807,7 @@ func test_finished_models_and_the_test_town() -> void:
 	var near := BuildingModels.mesh("public_bath", 3, Vector2i(2, 2))
 	assert_true(BuildingArt.is_art(near))
 	assert_lte(near.get_aabb().size.x, 2.0, "it stays on its plot")
-	assert_false(BuildingArt.is_art(BuildingModels.mesh("thief_house", 1, Vector2i(1, 1))), "no files, so it keeps its simple model")
+	assert_false(BuildingArt.is_art(BuildingModels.mesh("gambling_hall", 1, Vector2i(1, 1))), "no files, so it keeps its simple model")
 	play.view.refresh()
 	for d: Array in [[10.0, near], [40.0, near.get_meta("mid")]]:
 		play.rig.zoom_to(d[0], true)

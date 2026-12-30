@@ -721,6 +721,34 @@ func _menu(box: VBoxContainer) -> String:
 			var at := Vector2(hud.play.scribe_row) + Vector2(2.5, 2.6)
 			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
 			hud.close(), false, hud.play.scribe_row.x >= 0))
+		box.add_child(Look.button("Go to the keeps", func() -> void:
+			var at := Vector2(hud.play.keep_row) + Vector2(5.5, 3.0)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.keep_row.x >= 0))
+		box.add_child(Look.button("Go to the mines", func() -> void:
+			var at := Vector2(hud.play.mine_row) + Vector2(2.5, 2.6)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.mine_row.x >= 0))
+		box.add_child(Look.button("Go to the forges", func() -> void:
+			var at := Vector2(hud.play.forge_row) + Vector2(4.0, 3.6)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.forge_row.x >= 0))
+		box.add_child(Look.button("Go to the armories", func() -> void:
+			var at := Vector2(hud.play.armory_row) + Vector2(4.0, 3.6)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.armory_row.x >= 0))
+		box.add_child(Look.button("Go to the foresters", func() -> void:
+			var at := Vector2(hud.play.forester_row) + Vector2(2.5, 2.6)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.forester_row.x >= 0))
+		box.add_child(Look.button("Go to the jewelers", func() -> void:
+			var at := Vector2(hud.play.jewel_row) + Vector2(2.5, 2.6)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.jewel_row.x >= 0))
+		box.add_child(Look.button("Go to the thieves", func() -> void:
+			var at := Vector2(hud.play.thief_row) + Vector2(2.5, 2.6)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.thief_row.x >= 0))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))

@@ -45,7 +45,7 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		|| (layer == 25.0 && ((uv.x > 0.12 && uv.x < 0.195 && uv.y > 0.065 && uv.y < 0.162) || (uv.x > 0.515 && uv.x < 0.737 && uv.y > 0.297 && uv.y < 0.41) || (uv.x > 0.778 && uv.x < 0.848 && uv.y > 0.308 && uv.y < 0.402) || (uv.x > 0.895 && uv.x < 0.98 && uv.y > 0.335 && uv.y < 0.42)))
 		|| (layer == 41.0 && ((uv.x > 0.8125 && uv.y > 0.14 && uv.y < 0.216) || (uv.y > 0.551 && uv.y < 0.654 && ((uv.x > 0.041 && uv.x < 0.084) || (uv.x > 0.166 && uv.x < 0.209))) || (uv.x > 0.416 && uv.x < 0.521 && uv.y > 0.629 && uv.y < 0.746) || (uv.x > 0.951 && uv.x < 0.986 && uv.y > 0.526 && uv.y < 0.676)))
 		|| (layer == 39.0 && uv.y > 0.523 && uv.y < 0.605 && ((uv.x > 0.027 && uv.x < 0.066) || (uv.x > 0.121 && uv.x < 0.160) || (uv.x > 0.209 && uv.x < 0.244)));
-	if (layer == 28.0 && uv.x > 0.04 && uv.x < 0.15 && uv.y > 0.41 && uv.y < 0.516) { // the oven's fire
+	if ((layer == 28.0 && uv.x > 0.04 && uv.x < 0.15 && uv.y > 0.41 && uv.y < 0.516) || (layer == 44.0 && uv.x > 0.772 && uv.x < 0.85 && uv.y > 0.70 && uv.y < 0.785)) { // the fire in ovens and forges
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.25, 0.5, f.r - f.b) * 1.1;
 	}
@@ -61,10 +61,14 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return f * smoothstep(0.40, 0.56, max(f.r, max(f.g, f.b)) - min(f.r, min(f.g, f.b))) * smoothstep(0.62, 0.80, f.r);
 	}
-	if ((layer == 40.0 && ((uv.x > 0.537 && uv.x < 0.586 && uv.y > 0.539 && uv.y < 0.629) || (uv.x > 0.662 && uv.x < 0.729 && uv.y > 0.527 && uv.y < 0.613) || (uv.x > 0.477 && uv.x < 0.523 && uv.y > 0.734 && uv.y < 0.813) || (uv.x > 0.340 && uv.x < 0.410 && uv.y > 0.898 && uv.y < 0.973)))
+	if ((layer == 44.0 && uv.x > 0.885 && uv.x < 0.944 && uv.y > 0.845 && uv.y < 0.932) || (layer == 40.0 && ((uv.x > 0.537 && uv.x < 0.586 && uv.y > 0.539 && uv.y < 0.629) || (uv.x > 0.662 && uv.x < 0.729 && uv.y > 0.527 && uv.y < 0.613) || (uv.x > 0.477 && uv.x < 0.523 && uv.y > 0.734 && uv.y < 0.813) || (uv.x > 0.340 && uv.x < 0.410 && uv.y > 0.898 && uv.y < 0.973)))
 		|| layer == 39.0 && ((uv.x > 0.668 && uv.x < 0.738 && uv.y > 0.531 && uv.y < 0.648) || (uv.x > 0.152 && uv.x < 0.223 && uv.y > 0.766 && uv.y < 0.902) || (uv.x > 0.404 && uv.x < 0.471 && uv.y > 0.777 && uv.y < 0.859))) { // leaded lights with lamps behind them
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return vec3(1.0, 0.68, 0.30) * smoothstep(0.42, 0.72, f.r) * smoothstep(0.18, 0.34, f.r - f.b);
+	}
+	if (layer == 42.0 && uv.x > 0.6875 && uv.y < 0.25) { // the jeweller's shop windows
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return (f * 0.6 + vec3(0.42, 0.26, 0.08)) * smoothstep(0.50, 0.74, f.r) * smoothstep(0.14, 0.30, f.r - f.b);
 	}
 	if (layer == 41.0 && ((uv.x < 0.8125 && uv.y < 0.3125) || (uv.x < 0.5 && uv.y < 0.5) || (uv.x > 0.8125 && uv.y < 0.125) || (uv.x > 0.26 && uv.x < 0.365 && uv.y > 0.5 && uv.y < 0.6875))) { // the mages' glass glimmers
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
@@ -74,6 +78,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		float top = max(f.r, max(f.g, f.b));
 		return f * smoothstep(0.15, 0.30, top - min(f.r, min(f.g, f.b))) * smoothstep(0.46, 0.62, top) * 1.15;
+	}
+	if ((layer == 44.0 && uv.x < 0.125 && uv.y > 0.5 && uv.y < 0.625) || (layer == 38.0 && uv.y > 0.5625 && ((uv.x > 0.44 && uv.x < 0.50 && uv.y < 0.72) || (uv.x > 0.66 && uv.x < 0.715 && uv.y < 0.70) || (uv.x > 0.89 && uv.x < 0.955 && uv.y > 0.76 && uv.y < 0.865))) || layer == 43.0 && ((uv.y > 0.25 && uv.x < 0.219 && uv.y < 0.53) || (uv.y > 0.25 && uv.x < 0.375 && uv.y < 0.41) || (uv.x > 0.375 && uv.x < 0.6875 && uv.y > 0.0625 && uv.y < 0.25) || (uv.x > 0.875 && uv.y > 0.375 && uv.y < 0.5))) { // lamps behind the leaded lights of keep and mine: only the glass is blue
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return vec3(1.0, 0.68, 0.30) * smoothstep(0.06, 0.20, f.b - f.r) * smoothstep(0.30, 0.55, f.b);
 	}
 	if (!pane) { return vec3(0.0); }
 	float dark = dot(texture(surfaces, vec3(uv, layer)).rgb, vec3(0.33));
