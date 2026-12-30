@@ -125,6 +125,11 @@ for n in ${@:-$all}; do
     jewelers-night) shot $n 1280x720 "" --models=jewelers --zoom=6 --clock=0.0 ;;
     jewelers-autumn) shot $n 1280x720 "" --models=jewelers --zoom=6 --season=2 --clock=0.42 ;;
     jewelers-winter) shot $n 1280x720 "" --models=jewelers --zoom=6 --season=3 --clock=0.42 ;;
+    thieves) shot $n 1280x720 "" --models=thieves --zoom=6 --clock=0.42 ;;
+    thieves-back) shot $n 1280x720 "" --models=thieves --zoom=6 --turn=180 --clock=0.42 ;;
+    thieves-night) shot $n 1280x720 "" --models=thieves --zoom=6 --clock=0.0 ;;
+    thieves-autumn) shot $n 1280x720 "" --models=thieves --zoom=6 --season=2 --clock=0.42 ;;
+    thieves-winter) shot $n 1280x720 "" --models=thieves --zoom=6 --season=3 --clock=0.42 ;;
     forges) shot $n 1280x720 "" --models=forges --zoom=9 --clock=0.42 ;;
     forges-back) shot $n 1280x720 "" --models=forges --zoom=9 --turn=180 --clock=0.42 ;;
     forges-night) shot $n 1280x720 "" --models=forges --zoom=9 --clock=0.0 ;;

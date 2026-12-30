@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -90,6 +90,7 @@ var school_row := Vector2i(-1, -1) ## and the mages' school, college and univers
 var scribe_row := Vector2i(-1, -1) ## and the scribes' three houses
 var armory_row := Vector2i(-1, -1) ## and the three armories
 var forester_row := Vector2i(-1, -1) ## and the three forester's camps
+var thief_row := Vector2i(-1, -1) ## and the thieves' three houses
 var jewel_row := Vector2i(-1, -1) ## and the three jewellers
 var forge_row := Vector2i(-1, -1) ## and the three forges
 var mine_row := Vector2i(-1, -1) ## and the three mines
@@ -150,6 +151,7 @@ func _show_row() -> void:
 	mine_row = _line_up(Vector2i(7, 9), [["mine", 0, 1], ["mine", 2, 4], ["mine", 4, 7]])
 	forester_row = _line_up(Vector2i(7, 9), [["foresters_camp", 0, 1], ["foresters_camp", 2, 4], ["foresters_camp", 4, 7]])
 	jewel_row = _line_up(Vector2i(6, 5), [["jeweler", 0, 1], ["jeweler", 2, 4], ["jeweler", 4, 7]])
+	thief_row = _line_up(Vector2i(6, 5), [["thief_house", 0, 1], ["thief_house", 2, 4], ["thief_house", 4, 7]])
 	if first.x >= 0:
 		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
 		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
@@ -872,6 +874,9 @@ func _take_shot(args: Dictionary) -> void:
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		if args.models == "jewelers":
 			rig.focus = Vector3(jewel_row.x + 2.5, 0.0, jewel_row.y + 2.2)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		if args.models == "thieves":
+			rig.focus = Vector3(thief_row.x + 2.5, 0.0, thief_row.y + 2.2)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		if args.models == "keeps":
 			rig.focus = Vector3(keep_row.x + 5.5, 0.0, keep_row.y + 3.0)

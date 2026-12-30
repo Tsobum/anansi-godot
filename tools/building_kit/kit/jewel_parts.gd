@@ -222,10 +222,10 @@ func shrub(at: Vector3, k := 1.0) -> void:
 
 
 ## Dormer under slates; its window looks to local +z.
-func jewel_dormer(w: float, y0: float, y1: float, top: float, back: float) -> void:
+func jewel_dormer(w: float, y0: float, y1: float, top: float, back: float, cell := OLD_SLATE, sheet := "granarysolid", unit := 3.2, tint := SLATE_TINT, far := Color("5f6f86")) -> void:
 	var r := room(-w / 2, w / 2, -back, 0.0)
 	on_m(Rect2(LIT_DORMER.position + Vector2(0, 30), LIT_DORMER.size - Vector2(0, 30)), r[0], w / 2, w, y0, y1, 0.0, true)
 	gable(Rect2(LIT_DORMER.position, Vector2(64, 30)), "barrackssolid", r[0], y1, top)
 	for i: int in [1, 3]:
 		poly("", "plain", [P(r[i], 0, y0, 0), P(r[i], r[i].len, y0, 0), P(r[i], r[i].len, y1, 0), P(r[i], 0, y1, 0)], r[i].n, Color("d9c7a2"))
-	bowed([Vector2(w / 2 + 0.3, y1 - 0.3), Vector2(0, top + 0.12)], 0.0, -back - 1.2, 0.3, false, OLD_SLATE, "granarysolid", 3.2, SLATE_TINT, Color("5f6f86"), [1.0], 0.22)
+	bowed([Vector2(w / 2 + 0.3, y1 - 0.3), Vector2(0, top + 0.12)], 0.0, -back - 1.2, 0.3, false, cell, sheet, unit, tint, far, [1.0], 0.22)
