@@ -434,6 +434,19 @@ func test_fighters_in_3d() -> void:
 	assert_true(play.hud.visible)
 	play.leave_test_town()
 
+func test_air_docks() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("air_docks", tier, Vector2i.ONE)
+		assert_true(BuildingArt.is_art(near), "air docks %d" % tier)
+		for d: Array in [[10.0, 950], [30.0, 560], [90.0, 240]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "air docks %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -0.5 and box.position.z >= -0.5 and box.end.x <= 0.5 and box.end.z <= 0.5, "air docks %d stay on their plot, ships and all" % tier)
+	play.test_town()
+	assert_gte(play.dock_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_inns() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("inn", tier, Vector2i(2, 2))
