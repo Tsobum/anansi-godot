@@ -14,6 +14,7 @@ class Sheet:
 	var buffer := PackedFloat32Array()
 	var frames: Array[PackedVector2Array] = [] ## [anim * 5 + heading]
 	var used := 0
+	var figure := "" ## class of a 3D figure; empty for a sheet of pictures
 
 class Body:
 	var at: Vector2
@@ -29,6 +30,7 @@ static var _textures := {}
 var campaign: Campaign
 var view: TownView
 var yaw := PI * 0.25
+var distance := 30.0 ## of the camera: far figures are simpler
 var picked: Hero ## a ring marks this hero
 var bars := Bars.new()
 
@@ -174,6 +176,8 @@ func draw(delta: float) -> void:
 	for s: Sheet in _sheets.values():
 		s.multi.visible_instance_count = s.used
 		if s.used > 0:
+			if s.figure != "":
+				s.multi.mesh = Fighters.mesh(s.figure, distance)
 			s.multi.buffer = s.buffer
 	for who: Object in _bodies.keys():
 		if not seen.has(who):
@@ -230,7 +234,28 @@ func _follow(b: Body, x: float, y: float, delta: float, quick: float) -> void:
 func _put(sprite: String, b: Body, anim: int, tint: float, size: float, phase: float) -> void:
 	_put_at(sprite, b.at, b.face, anim, tint, size, phase)
 
+func _put_figure(id: String, at: Vector2, face: Vector2, anim: int, tint: float, size: float, phase: float) -> void:
+	var key := id + " 3D"
+	var s: Sheet = _sheets.get(key)
+	if s == null:
+		s = Sheet.new()
+		s.figure = id
+		var node := Fighters.node(id, 16)
+		node.multimesh.visible_instance_count = 0
+		add_child(node)
+		s.multi = node.multimesh
+		s.buffer.resize(16 * Fighters.FLOATS)
+		_sheets[key] = s
+	if s.used >= s.multi.instance_count:
+		s.multi.instance_count = s.multi.instance_count * 2
+		s.buffer.resize(s.multi.instance_count * Fighters.FLOATS)
+	Fighters.write(s.buffer, s.used * Fighters.FLOATS, Vector3(at.x, view.ground(at), at.y), face, size, anim, _time + phase, tint)
+	s.used += 1
+
 func _put_at(sprite: String, at: Vector2, face: Vector2, anim: int, tint: float, size: float, phase: float) -> void:
+	if Fighters.has(sprite):
+		_put_figure(sprite, at, face, anim, tint, size, phase)
+		return
 	var s: Sheet = _sheets.get(sprite)
 	if s == null:
 		s = _make_sheet(sprite)

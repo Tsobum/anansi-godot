@@ -60,7 +60,7 @@ static func pose(move: String, t: float) -> Array[Transform3D]:
 	var left := body * about(Vector3(0.10, 0.38, 0), arm_l.x, arm_l.y, arm_l.z)
 	var stick := left * about(Vector3(0.255, 0.23, 0.085), staff)
 	var out: Array[Transform3D] = [root, body,
-		body * about(Vector3(0, 0.42, 0), head.x, head.y, head.z),
+		body * about(Vector3(0, 0.42, 0), head.x - 0.10, head.y, head.z),
 		body * about(Vector3(-0.10, 0.38, 0), arm_r.x, arm_r.y, arm_r.z), left,
 		Transform3D(Basis(), Vector3(0, bob * 0.4 + lift[0], 0)) * about(Vector3(-0.065, 0.19, 0), legs[0]),
 		Transform3D(Basis(), Vector3(0, bob * 0.4 + lift[1], 0)) * about(Vector3(0.065, 0.19, 0), legs[1]),
@@ -68,7 +68,8 @@ static func pose(move: String, t: float) -> Array[Transform3D]:
 		stick * about(Vector3(0.325, 0.70, 0.09), pet.x, pet.y, pet.z)]
 	return out
 
-static func bake() -> Image:
+## mirrored: for figures that hold their weapon in the right hand.
+static func bake(mirrored := false) -> Image:
 	var img := Image.create_empty(BONES * 3, LINES, false, Image.FORMAT_RGBAH)
 	for move: String in MOVES:
 		var n: int = MOVES[move][1]
@@ -76,6 +77,9 @@ static func bake() -> Image:
 			var all := pose(move, float(i) / n)
 			for b in BONES:
 				var m := all[b]
+				if mirrored:
+					var s := Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO)
+					m = s * m * s
 				for r in 3:
 					img.set_pixel(b * 3 + r, MOVES[move][0] + i, Color(m.basis.x[r], m.basis.y[r], m.basis.z[r], m.origin[r]))
 	return img

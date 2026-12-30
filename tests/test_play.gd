@@ -419,19 +419,35 @@ func test_temples() -> void:
 	play.leave_test_town()
 
 func test_fighters_in_3d() -> void:
-	for d: Array in [["near", 300], ["far", 120]]:
-		var m: ArrayMesh = load("res://assets/figures/druid_%s.res" % d[0])
-		assert_lte(m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3, d[1], "the %s druid stays within its triangles" % d[0])
-	var moves: Texture2D = load("res://assets/figures/moves.res")
-	assert_eq(Vector2i(moves.get_size()), Vector2i(30, 76), "three pixels to a bone, one line to a moment")
+	for id: String in Fighters.WHO:
+		for d: Array in [["near", 320], ["far", 135]]:
+			var m: ArrayMesh = load("res://assets/figures/%s_%s.res" % [id, d[0]])
+			assert_lte(m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3, d[1], "the %s %s stays within its triangles" % [d[0], id])
+		var moves: Texture2D = load("res://assets/figures/%s.res" % Fighters.WHO[id])
+		assert_eq(Vector2i(moves.get_size()), Vector2i(30, 76), "three pixels to a bone, one line to a moment")
 	play.fighter_test()
 	assert_true(play.testing, "it runs in the test town, where nothing is saved")
-	var crowd: FighterTest = play._fighters
 	for kind in 4:
-		crowd.show_as(kind, 100)
-		crowd._process(0.05)
+		play._fighters.show_as(kind, 100)
+		play._fighters._process(0.05)
 	play.end_fighter_test()
 	assert_true(play.hud.visible)
+
+func test_raid_in_3d() -> void:
+	assert_false(Fighters.on, "the game itself shows sprites")
+	play.raid_test()
+	assert_true(play.testing)
+	assert_true(play.campaign.in_raid())
+	Fighters.on = true
+	play.crowd.draw(0.05)
+	var drawn := 0
+	for key: String in play.crowd._sheets:
+		if key.ends_with(" 3D"):
+			drawn += play.crowd._sheets[key].used
+	assert_gt(drawn, 12, "heroes and their squads are drawn as figures")
+	assert_false(play.crowd._sheets.has("mage") and play.crowd._sheets.mage.used > 0, "and not as sprites as well")
+	play.end_fighter_test()
+	assert_false(Fighters.on, "stand-ins are for the test only")
 	play.leave_test_town()
 
 func test_inns() -> void:
