@@ -100,12 +100,19 @@ for n in ${@:-$all}; do
     schools-night) shot $n 1280x720 "" --models=schools --zoom=14 --clock=0.0 ;;
     schools-autumn) shot $n 1280x720 "" --models=schools --zoom=14 --season=2 --clock=0.42 ;;
     schools-winter) shot $n 1280x720 "" --models=schools --zoom=14 --season=3 --clock=0.42 ;;
+    scribes) shot $n 1280x720 "" --models=scribes --zoom=8 --clock=0.42 ;;
+    scribes-back) shot $n 1280x720 "" --models=scribes --zoom=8 --turn=180 --clock=0.42 ;;
+    scribes-night) shot $n 1280x720 "" --models=scribes --zoom=8 --clock=0.0 ;;
+    scribes-autumn) shot $n 1280x720 "" --models=scribes --zoom=8 --season=2 --clock=0.42 ;;
+    scribes-winter) shot $n 1280x720 "" --models=scribes --zoom=8 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;
     hills) shot $n 1280x720 "" --models --zoom=80 ;;
     farms-mid) shot $n 1280x720 "" --models=farms --zoom=26 ;;
     farms-far) shot $n 1280x720 "" --models=farms --zoom=60 ;;
+    hero) shot $n 540x1170 "" --scene=town --page=hero --gear=wpn_katana,uniq_drowplate,arm_kite_shield,acc_ring_might ;;
+    hero-wide) shot $n 1280x720 "" --scene=town --page=hero --gear=wpn_katana,uniq_drowplate,arm_kite_shield,acc_ring_might ;;
     wheel) shot $n 540x1170 "" --scene=town --page=wheel ;;
     spike-*) shot $n 1280x800 res://game/spike.tscn --view="${n#spike-}" ;;
   esac &

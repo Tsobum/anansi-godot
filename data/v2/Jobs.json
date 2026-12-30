@@ -85,13 +85,13 @@
  },
  {
   "id": "job_holy_avenger",
-  "name": "Holy Avenger",
+  "name": "Oathsworn",
   "job_tier": "signature_innate",
   "innate": true,
   "required_class": "paladin",
   "mastery_ticks": 0,
   "building_ids": "reliquary",
-  "bonus": "avatar_buff: Holy Avenger +3 (+24 ATK) while the Avatar is active",
+  "bonus": "avatar_buff: Oathsworn +3 (+24 ATK) while the Avatar is active",
   "bonus_pct": 0.25,
   "notes": "Innate 1-slot Paladin job: +25% base Reliquary heal/training rate + enables T3 Reliquary Avatar raid charge (30s, +3s/extra T3 cap 60s)."
  },

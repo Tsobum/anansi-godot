@@ -639,7 +639,8 @@
   "armor": 0,
   "rarity": "Common",
   "cycle_available": 1,
-  "base_tier": 1
+  "base_tier": 1,
+  "atk_bonus": 2
  },
  {
   "id": "acc_circlet",
@@ -693,7 +694,7 @@
  {
   "id": "uniq_holy_avenger",
   "kind": "legendary",
-  "name": "Holy Avenger",
+  "name": "Oathsworn",
   "equipment_type": "Two-handed Weapon",
   "rarity": "Legendary",
   "class_lock": "cleric",
@@ -709,12 +710,12 @@
   "special_effect": "Bonus holy damage against undead",
   "drop_source": "Boss raid",
   "gold_value": 0,
-  "notes": "Cleric-line legendary that only Paladins can wield (Clerics cannot use two-handed weapons). In the POC the Reliquary Avatar wields Holy Avenger +3."
+  "notes": "Cleric-line legendary that only Paladins can wield (Clerics cannot use two-handed weapons). In the POC the Reliquary Avatar wields Oathsworn +3."
  },
  {
   "id": "uniq_drowplate",
   "kind": "unique",
-  "name": "Drow Plate Armor",
+  "name": "Duskforged Plate",
   "equipment_type": "Plate Armor",
   "rarity": "Unique",
   "family_id": "arm_plate",

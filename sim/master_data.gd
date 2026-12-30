@@ -8,6 +8,7 @@ const TABS: Array[String] = ["AI_INT_Tiers", "Abilities", "Affixes", "Bosses", "
 
 const OPTIONAL_TABS: Array[String] = ["Races"] ## used as soon as the sheet has them
 
+var html: bool ## played with the HTML game's numbers, for the comparison tests
 var _rows := {}
 var _by_id := {}
 var _tuning := {}
@@ -16,6 +17,7 @@ var raiders := {} ## raid recipe of the HTML game (until it has a home in the sh
 
 ## html_numbers: use the HTML game's own value wherever it differs from the sheet (data/html_parity.json).
 func _init(html_numbers := true) -> void:
+	html = html_numbers
 	for tab: String in TABS + OPTIONAL_TABS:
 		if tab in OPTIONAL_TABS and not FileAccess.file_exists(DIR + tab + ".json"):
 			_rows[tab] = []
@@ -31,21 +33,21 @@ func _init(html_numbers := true) -> void:
 		_by_id[tab] = index
 	for row: Dictionary in _rows["Tuning"]:
 		_tuning[row["key"]] = row["value"]
-	var html: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/html_parity.json"))
-	raiders = html.raiders
-	quest_loot = html.quest_loot
-	for key: String in html.tuning:
+	var other: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/html_parity.json"))
+	raiders = other.raiders
+	quest_loot = other.quest_loot
+	for key: String in other.tuning:
 		if html_numbers or not _tuning.has(key):
-			_tuning[key] = html.tuning[key]
-	for tab: String in html.rows:
-		for id: String in html.rows[tab]:
+			_tuning[key] = other.tuning[key]
+	for tab: String in other.rows:
+		for id: String in other.rows[tab]:
 			if not _by_id[tab].has(id):
 				_by_id[tab][id] = {}
 				_rows[tab].append(_by_id[tab][id])
 			var target: Dictionary = _by_id[tab][id]
-			for col: String in html.rows[tab][id]:
+			for col: String in other.rows[tab][id]:
 				if html_numbers or not target.has(col):
-					target[col] = html.rows[tab][id][col]
+					target[col] = other.rows[tab][id][col]
 
 func rows(tab: String) -> Array:
 	return _rows[tab]

@@ -156,9 +156,14 @@ func _hero(h: Hero, box: VBoxContainer) -> String:
 	box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 84), "%s, level %d" % [class_label(h), h.level], "%s. %s.%s" % [role_of(h), _state(h), "\nKnows the work of a " + h.job if h.job != "" else ""]))
 	var need := h.level * int(c.data.tuning("XP_PER_LEVEL"))
 	var books := c.ledger()
-	var facts := "Health %d of %d\nDamage score %d\nArmour %d\nUnits %d of %d\n%s" % [ceilf(h.hp), h.max_hp, h.dps_score(), h.armor, h.units - 1, c.squad_cap(h, books) - 1,
-		"Highest level reached" if h.level >= int(c.data.tuning("HERO_LEVEL_CAP")) else "Experience %d of %d" % [h.xp, need]]
-	box.add_child(Look.label(facts, 16, Look.TEXT, true))
+	var facts := GridContainer.new()
+	facts.columns = 2
+	facts.add_theme_constant_override("h_separation", 22)
+	facts.add_theme_constant_override("v_separation", 0)
+	for fact: String in ["Health %d of %d" % [ceilf(h.hp), h.max_hp], "Damage score %d" % h.dps_score(), "Armour %d" % h.armor, "Units %d of %d" % [h.units - 1, c.squad_cap(h, books) - 1],
+			"Highest level reached" if h.level >= int(c.data.tuning("HERO_LEVEL_CAP")) else "Experience %d of %d" % [h.xp, need]]:
+		facts.add_child(Look.label(fact, 16, Look.TEXT))
+	box.add_child(facts)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 22)
@@ -174,11 +179,24 @@ func _hero(h: Hero, box: VBoxContainer) -> String:
 		if it == null:
 			box.add_child(Look.label("%s: none" % slot, 15, Look.SOFT, true))
 		else:
-			box.add_child(Look.label("%s: %s" % [slot, item_text(it)], 15, Look.TEXT, true))
+			var words := item_words(it)
+			box.add_child(Look.entry(item_picture(it), words[0], "%s. %s" % [slot, words[1]] if words[1] != "" else slot))
 	box.add_child(Look.button("Follow on the map", func() -> void: hud.play.follow(h)))
 	return h.name
 
-func item_text(it: Item) -> String:
+## On paper, so that dark steel stands out from the dark page.
+func item_picture(it: Item, size := 42) -> TextureRect:
+	var r := Look.picture(ItemArt.picture(it.unique if it.unique != "" else it.family), size)
+	var paper := Panel.new()
+	paper.show_behind_parent = true
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.set_anchors_preset(Control.PRESET_FULL_RECT)
+	paper.add_theme_stylebox_override("panel", Look.box(Look.TEXT, Color(Look.THREAD, 0.6), 4, 0, 0))
+	r.add_child(paper)
+	return r
+
+## Its name, and what it gives.
+func item_words(it: Item) -> Array[String]:
 	var row := c.data.row("Equipment", it.unique if it.unique != "" else it.family)
 	var name_: String = row.name if it.tier == 1 or it.unique != "" else row.get("name_t%d" % it.tier, row.name)
 	var gives: Array[String] = []
@@ -188,7 +206,7 @@ func item_text(it: Item) -> String:
 		gives.append("+%d armour" % it.armor)
 	if it.hp > 0:
 		gives.append("+%d health" % it.hp)
-	return "%s%s%s (%s)" % [name_, " +%d" % it.enh if it.enh > 0 else "", ", " + it.rarity if it.rarity != "Common" else "", ", ".join(gives)]
+	return ["%s%s%s" % [name_, " +%d" % it.enh if it.enh > 0 else "", ", " + it.rarity if it.rarity != "Common" else ""], ", ".join(gives)]
 
 # ---------- quests ----------
 
@@ -699,6 +717,10 @@ func _menu(box: VBoxContainer) -> String:
 			var at := Vector2(hud.play.school_row) + Vector2(5.5, 3.6)
 			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
 			hud.close(), false, hud.play.school_row.x >= 0))
+		box.add_child(Look.button("Go to the scribes", func() -> void:
+			var at := Vector2(hud.play.scribe_row) + Vector2(2.5, 2.6)
+			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+			hud.close(), false, hud.play.scribe_row.x >= 0))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))

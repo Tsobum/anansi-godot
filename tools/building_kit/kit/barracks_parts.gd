@@ -36,6 +36,10 @@ const GREY_TRIM := Color("b9b6ae")
 const HONEY_TRIM := Color("d3bb8f")
 const OAK_B := Color("7f5538")
 
+var mason_cell := RUBBLE_     ## what `mason` and `gable_wall` build with
+var mason_sheet := "barrackssolid"
+var mason_size := Vector2(TILE_W, TILE_H)     ## what one copy of it covers
+
 
 func m_(cell: Rect2, p: Array, out: Vector3, solid := false, both := false, col := Color.WHITE) -> void:
 	pic(cell, p, out, both, "barrackssolid" if solid else "barracks", col)
@@ -62,15 +66,15 @@ func mason(f: Dictionary, y0: float, y1: float, col: Color, u0 := 0.0, u1 := NAN
 		poly("", "plain", [P(f, u0, y0, d), P(f, e, y0, d), P(f, e, y1, d), P(f, u0, y1, d)], f.n, plain_colour(col))
 		return
 	var k := 1.0 if lod == 0 else 2.0
-	var nu := maxi(1, roundi((e - u0) / TILE_W / k))
-	var nv := maxi(1, roundi((y1 - y0) / TILE_H / k))
+	var nu := maxi(1, roundi((e - u0) / mason_size.x / k))
+	var nv := maxi(1, roundi((y1 - y0) / mason_size.y / k))
 	var du := (e - u0) / nu
 	var dv := (y1 - y0) / nv
-	var c := RUBBLE_
-	c.size = Vector2(c.size.x * minf(1.0, du / TILE_W), c.size.y * minf(1.0, dv / TILE_H))
+	var c := mason_cell
+	c.size = Vector2(c.size.x * minf(1.0, du / mason_size.x), c.size.y * minf(1.0, dv / mason_size.y))
 	for i in nu:
 		for j in nv:
-			m_(c, [P(f, u0 + du * i, y0 + dv * j, d), P(f, u0 + du * (i + 1), y0 + dv * j, d), P(f, u0 + du * (i + 1), y0 + dv * (j + 1), d), P(f, u0 + du * i, y0 + dv * (j + 1), d)], f.n, true, false, col)
+			pic(c, [P(f, u0 + du * i, y0 + dv * j, d), P(f, u0 + du * (i + 1), y0 + dv * j, d), P(f, u0 + du * (i + 1), y0 + dv * (j + 1), d), P(f, u0 + du * i, y0 + dv * (j + 1), d)], f.n, false, mason_sheet, col)
 
 
 ## Corner stones at the left end, the right end or both ends of a wall.
@@ -143,7 +147,7 @@ func gable_wall(f: Dictionary, y: float, top: float, col: Color) -> void:
 	if lod == 2:
 		poly("", "plain", [P(f, 0, y, 0), P(f, f.len, y, 0), P(f, f.len / 2, top, 0)], f.n, plain_colour(col))
 	else:
-		gable(Rect2(RUBBLE_.position, RUBBLE_.size * minf(1.0, f.len / TILE_W)), "barrackssolid", f, y, top, 0.0, col)
+		gable(Rect2(mason_cell.position, mason_cell.size * minf(1.0, f.len / mason_size.x)), mason_sheet, f, y, top, 0.0, col)
 
 
 ## Weapon rack standing free: a two-sided picture with legs behind it.
