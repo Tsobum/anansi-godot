@@ -90,6 +90,11 @@ for n in ${@:-$all}; do
     barracks-night) shot $n 1280x720 "" --models=barracks --zoom=11 --clock=0.0 ;;
     barracks-autumn) shot $n 1280x720 "" --models=barracks --zoom=11 --season=2 --clock=0.42 ;;
     barracks-winter) shot $n 1280x720 "" --models=barracks --zoom=11 --season=3 --clock=0.42 ;;
+    mills) shot $n 1280x720 "" --models=mills --zoom=11 --clock=0.42 ;;
+    mills-back) shot $n 1280x720 "" --models=mills --zoom=11 --turn=180 --clock=0.42 ;;
+    mills-night) shot $n 1280x720 "" --models=mills --zoom=11 --clock=0.0 ;;
+    mills-autumn) shot $n 1280x720 "" --models=mills --zoom=11 --season=2 --clock=0.42 ;;
+    mills-winter) shot $n 1280x720 "" --models=mills --zoom=11 --season=3 --clock=0.42 ;;
     farms) shot $n 1280x720 "" --models=farms --zoom=10 ;;
     models-dry) shot $n 1280x720 "" --models --zoom=11 --dry ;;
     farms-back) shot $n 1280x720 "" --models=farms --zoom=13 --turn=180 ;;

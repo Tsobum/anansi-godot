@@ -460,15 +460,29 @@ func test_barracks() -> void:
 	assert_gte(play.barracks_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
-func test_no_ground_under_granaries_and_barracks() -> void:
-	for i in 6:
-		var near := BuildingModels.mesh(["granary", "barracks"][i / 3], i % 3 + 1, Vector2i(2, 2)) as ArrayMesh
+func test_magic_mills() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("magic_mill", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "magic mill %d" % tier)
+		for d: Array in [[10.0, 1400], [30.0, 750], [90.0, 200]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "magic mill %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "magic mill %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("magic_mill"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.mill_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_no_ground_under_granaries_barracks_and_mills() -> void:
+	for i in 9:
+		var near := BuildingModels.mesh(["granary", "barracks", "magic_mill"][i / 3], i % 3 + 1, Vector2i(2, 2)) as ArrayMesh
 		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
 		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
 	play.test_town()
 	var view: TownView = play.view
 	for b: Town.Building in play.campaign.town.buildings:
-		if b.id in ["granary", "barracks"] and b.alive:
+		if b.id in ["granary", "barracks", "magic_mill"] and b.alive:
 			var h := BuildingArt.spots(b.centre(), view.base(b.rect), view.ground)
 			for i in 4:
 				assert_almost_eq(h[i] + view.base(b.rect), view.ground(b.centre() + BuildingArt.SPOTS[i]), 0.001, "things around it stand on the land")
