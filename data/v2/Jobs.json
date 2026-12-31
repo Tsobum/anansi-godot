@@ -69,7 +69,7 @@
   "building_ids": "continental",
   "bonus": "base_income_and_assassin_crit",
   "bonus_pct": 0.25,
-  "notes": "Innate 1-slot Assassin job: +25% base Bloodied Coinhouse income/training + +5% crit chance for Assassins ONLY (non-stackable)."
+  "notes": "Innate 1-slot Assassin job: +25% base Bloodied Coins line income/training + +5% crit chance for Assassins ONLY (non-stackable)."
  },
  {
   "id": "job_secret_agent",

@@ -1214,9 +1214,9 @@
  {
   "id": "continental",
   "in_game": true,
-  "name_l1": "Guesthouse",
-  "name_l4": "Blackmarket",
-  "name_l7": "Bloodied Coinhouse",
+  "name_l1": "Bloodied Coins",
+  "name_l4": "House of Contracts",
+  "name_l7": "The Measure",
   "class_req": "assassin",
   "requires": "thieves_guild",
   "category": "Support",
@@ -1249,14 +1249,14 @@
   "effect": "assassin_sanctuary;train_thief_all_subclasses;crit_aura_per_tier",
   "effect_scope": "class_only",
   "game_text": "Assassin building (third-cycle path). Trains Thieves, Assassins and Pirates and earns gold. Every tier owned gives all heroes more critical hits and stronger healing, up to a cap. Job: Bounty Hunter.",
-  "design_notes": "Assassin facility (Bounty Hunter job; Guesthouse / Blackmarket / Bloodied Coinhouse). Trains Thieves and every thief subclass. All heroes, per tier owned summed over every Bloodied Coinhouse line: +1% crit chance, +1% crit damage, +2% healing crit chance, +2% extra healing; caps 9% (damage) and 18% (healing). Needs the crit system."
+  "design_notes": "Assassin facility (Bounty Hunter job; Bloodied Coins / House of Contracts / The Measure). Trains Thieves and every thief subclass. All heroes, per tier owned summed over every Bloodied Coins line: +1% crit chance, +1% crit damage, +2% healing crit chance, +2% extra healing; caps 9% (damage) and 18% (healing). Needs the crit system."
  },
  {
   "id": "high_table_tower",
   "in_game": false,
   "name_l1": "Abandoned Bathhouse",
-  "name_l4": "Underground Den",
-  "name_l7": "Measure House",
+  "name_l4": "Messengers Hall",
+  "name_l7": "House of Sparrows",
   "class_req": "spy",
   "requires": "thieves_guild",
   "category": "Support",
@@ -1287,7 +1287,7 @@
   "durability_l7": 60,
   "effect": "train_thief_guild;reveal_raid_boss_t3;boss_50hp_strike_1pct_cap10",
   "effect_scope": "global",
-  "design_notes": "Spy facility (Secret Agent job). Trains like Thieves' Guild; T3 always reveals raid boss when scouted/revealed, and raid boss takes 1% max HP damage per Measure House upon hitting 50% HP (capped at 10%)."
+  "design_notes": "Spy facility (Secret Agent job). Trains like Thieves' Guild; T3 always reveals raid boss when scouted/revealed, and raid boss takes 1% max HP damage per House of Sparrows upon hitting 50% HP (capped at 10%)."
  },
  {
   "id": "secret_garden",
