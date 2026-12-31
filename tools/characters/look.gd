@@ -1,13 +1,18 @@
 extends SceneTree
-## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [turn]
-## front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far). With `turn`: turn_00.png to turn_35.png.
+## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what]
+## Without `what`: front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far).
+## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second).
 
+const LEVELS := ["near", "raid", "far"]
 var vp := SubViewport.new()
 var cam := Camera3D.new()
 var out := ""
-var parts := {}
+var body: Node
+var moves: AnimationLibrary
+var paint: ImageTexture
 
 func _initialize() -> void:
+	RenderingServer.render_loop_enabled = false
 	var args := OS.get_cmdline_user_args()
 	out = args[0]
 	vp.own_world_3d = true
@@ -32,17 +37,34 @@ func _initialize() -> void:
 	vp.add_child(sun)
 	cam.fov = 14
 	vp.add_child(cam)
-	var doc := GLTFDocument.new()
-	var st := GLTFState.new()
-	doc.append_from_file(ProjectSettings.globalize_path("res://assets/characters/plate_hero.glb"), st)
-	var scene := doc.generate_scene(st)
-	for n in scene.get_children():
-		parts[str(n.name)] = (n as ImporterMeshInstance3D).mesh.get_mesh() if n is ImporterMeshInstance3D else (n as MeshInstance3D).mesh
+	body = _read("plate_hero.glb")
+	var other := _read("hero_moves.glb")
+	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
+	var img := Image.load_from_file("res://assets/characters/plate_hero.png")
+	img.generate_mipmaps()
+	paint = ImageTexture.create_from_image(img)
 	await process_frame
-	if args.size() > 1:
+	var what := args[1] if args.size() > 1 else ""
+	if what == "turn":
 		vp.size = Vector2i(700, 800)
 		for i in 36:
 			await _shot("turn_%02d" % i, [["near", i * 10.0, 0.0]], 1.95, 12.0)
+	elif what == "moves":
+		vp.size = Vector2i(2000, 1100)
+		for m in moves.get_animation_list():
+			var row := []
+			var long := moves.get_animation(m).length
+			for i in 5:
+				row.append(["near", -25.0, (i - 2) * 1.6, m, long * i / 5.0, 0.95])
+				row.append(["near", 90.0, (i - 2) * 1.6, m, long * i / 5.0, -0.95])
+			await _shot("strip_" + str(m), row, 4.6, 4.0)
+	elif what.begins_with("play"):
+		var w := what.split(":")
+		vp.size = Vector2i(600, 600)
+		var long := moves.get_animation(w[1]).length
+		var n := roundi(long * float(w[3]))
+		for i in n:
+			await _shot("%s_%02d" % [w[1], i], [["near", float(w[2]), 0.0, w[1], long * i / n]], 2.35, 8.0)
 	else:
 		vp.size = Vector2i(1100, 1100)
 		await _shot("front", [["near", 27.0, 0.0]], 2.0, 9.0)
@@ -52,38 +74,60 @@ func _initialize() -> void:
 		for i in 4:
 			all.append(["near", i * 90.0, (i - 1.5) * 1.35])
 		await _shot("round", all, 2.9, 18.0)
-		await _shot("levels", [["near", 27.0, -1.5], ["raid", 27.0, 0.0], ["far", 27.0, 1.5]], 2.4, 18.0)
+		var three := []
+		for i in 3:
+			three.append([LEVELS[i], 27.0, (i - 1) * 1.6, "strike_1", 0.3])
+		await _shot("levels", three, 2.4, 18.0)
 	quit()
+
+func _read(file: String) -> Node:
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	doc.append_from_file(ProjectSettings.globalize_path("res://assets/characters/" + file), st)
+	return doc.generate_scene(st, FPS)
+
+const FPS := 30.0
+
+## what: level, side in degrees, place across, movement, second, height
+func _hero(w: Array) -> Node3D:
+	var h := body.duplicate() as Node3D
+	var drawn := w.size() > 3 and not str(w[3]) in ["idle", "walk"]
+	for mi: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+		var part := str(mi.name).get_slice("_", 0)
+		mi.visible = str(mi.name).ends_with(w[0]) and part != ("Sword" if drawn else "Drawn")
+		var m := ShaderMaterial.new()
+		m.shader = load("res://game/shaders/hero.gdshader")
+		m.set_shader_parameter("paint", paint)
+		if w[0] == "near":
+			m.next_pass = ShaderMaterial.new()
+			(m.next_pass as ShaderMaterial).shader = load("res://game/shaders/hero_ink.gdshader")
+		mi.material_override = m
+	h.position = Vector3(w[2], w[5] if w.size() > 5 else 0.0, 0)
+	h.rotation_degrees.y = float(w[1])
+	vp.add_child(h)
+	if w.size() > 3:
+		var ap := AnimationPlayer.new()
+		h.add_child(ap)
+		ap.add_animation_library("", moves)
+		ap.play(w[3])
+		ap.seek(w[4], true)
+		ap.pause()
+	return h
 
 func _shot(name_: String, what: Array, tall: float, down: float) -> void:
 	var made: Array[Node3D] = []
 	for w: Array in what:
-		var h := Node3D.new()
-		for p: String in parts:
-			if p.ends_with(w[0]):
-				var mi := MeshInstance3D.new()
-				mi.mesh = parts[p]
-				var m := ShaderMaterial.new()
-				m.shader = load("res://game/shaders/hero.gdshader")
-				var img := Image.load_from_file("res://assets/characters/plate_hero.png")
-				img.generate_mipmaps()
-				m.set_shader_parameter("paint", ImageTexture.create_from_image(img))
-				if w[0] == "near":
-					m.next_pass = ShaderMaterial.new()
-					(m.next_pass as ShaderMaterial).shader = load("res://game/shaders/hero_ink.gdshader")
-				mi.material_override = m
-				h.add_child(mi)
-		h.position.x = w[2]
-		h.rotation_degrees.y = -float(w[1])
-		vp.add_child(h)
-		made.append(h)
+		w[1] = -float(w[1]) if w.size() == 3 else w[1]
+		made.append(_hero(w))
 	var d := tall / 2.0 / tan(deg_to_rad(7))
 	var mid := Vector3(0, 0.82, 0)
 	cam.position = mid + Vector3(0, sin(deg_to_rad(down)), cos(deg_to_rad(down))) * d
 	cam.look_at(mid)
+	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
 	vp.get_texture().get_image().save_png(out.path_join(name_ + ".png"))
 	for h in made:
 		h.free()

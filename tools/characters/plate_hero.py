@@ -1,22 +1,28 @@
 # The chunky plate hero, as parts that can be swapped: body, head (shared face), hair, helmet, sword. Three levels: near, raid, far.
-#   python3 tools/characters/plate_hero.py     writes assets/characters/plate_hero.glb (one node per part and level)
+#   python3 tools/characters/plate_hero.py     writes assets/characters/plate_hero.glb (one node per part and level, on the skeleton of rig.py)
+# Show Sheath always, and Sword (on the back) or Drawn (in the right hand).
 # Units while building: hundredths of the picture, 15.9 high, feet at 0, facing +z, his left is +x. Written at 1.6 high.
 import os, sys, json, struct, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from paint import CUT, SHAPE, FACE, TORSO, N, WING, CHEEK, TAIL, TABARD
+import rig
+from paint import CUT, SHAPE, FACE, TORSO, BLADE, N, WING, CHEEK, TAIL, TABARD
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/plate_hero'
 V = lambda *a: np.array(a, float)
-CELL = {**{k: v[:4] for k, v in CUT.items()}, **{k: v[:4] for k, v in SHAPE.items()}, 'face': FACE, 'torso': TORSO}
+CELL = {**{k: v[:4] for k, v in CUT.items()}, **{k: v[:4] for k, v in SHAPE.items()}, 'face': FACE, 'torso': TORSO, 'blade': BLADE}
 L = 0      # level
 parts = {}
 now = None
+BIND = None     # which bones the next corners follow
 
 
 def pick(*a): return a[min(L, len(a) - 1)]
 def part(n):
     global now
-    now = parts.setdefault(n, {'p': [], 'n': [], 'uv': [], 'c': []})
+    now = parts.setdefault(n, {'p': [], 'n': [], 'uv': [], 'c': [], 'b': []})
+def bind(f):
+    global BIND
+    BIND = f
 def cell(n, u, v, inset=2.0):
     x, y, w, h = CELL[n]; u, v = min(max(u, 0), 1), min(max(v, 0), 1)
     return ((x + inset + u * (w - 2 * inset)) / N, (y + inset + v * (h - 2 * inset)) / N)
@@ -41,7 +47,7 @@ def put(tris, uvs, away, smooth=True, dark=0.0):
             k = u
             if smooth:
                 s = sum((m for m in near[tuple(np.round(q, 3))] if m @ u / np.linalg.norm(m) > 0.45), np.zeros(3)); k = s / np.linalg.norm(s)
-            now['p'].append(q); now['n'].append(k); now['uv'].append(w); now['c'].append(1.0 - dark)
+            now['p'].append(q); now['n'].append(k); now['uv'].append(w); now['c'].append(1.0 - dark); now['b'].append(rig.four(BIND(q)))
 
 
 def grid(pts, uvf, away, closed=False, smooth=True, dark=0.0):
@@ -69,7 +75,7 @@ def tube(line, rad, n, name, flat=1.0, caps=True, rep=1, dark=0.0, up=V(0, 0, 1)
     for i, p in enumerate(line):
         d = line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]; d = d / np.linalg.norm(d); s = np.cross(d, up); s /= np.linalg.norm(s); t = np.cross(s, d)
         rows.append([p + (s * math.cos(2 * math.pi * j / n) + t * math.sin(2 * math.pi * j / n) * flat) * rad[i] for j in range(n)])
-    f = (lambda u, v: cell(name, v, abs((u * 2 * rep) % 2 - 1))) if name in ('sheath', 'grip', 'belt') else (lambda u, v: cell(name, abs((u * 2 * rep) % 2 - 1), v))
+    f = (lambda u, v: cell(name, v, abs((u * 2 * rep) % 2 - 1))) if name in ('sheath', 'grip', 'belt', 'blade') else (lambda u, v: cell(name, abs((u * 2 * rep) % 2 - 1), v))
     def mid(m):
         best = min(range(len(line) - 1), key=lambda i: np.linalg.norm(m - (line[i] + line[i + 1]) / 2)); a, b = line[best], line[best + 1]; t = min(max((m - a) @ (b - a) / ((b - a) @ (b - a)), 0.02), .98); return a + (b - a) * t
     grid(rows, f, mid, True, n > 4, dark)
@@ -148,7 +154,7 @@ def ribbon(way, w, name, off=.1):
 
 def skirt():
     top, bot = (5.35, 2.02, 1.5), (3.42, 3.02, 2.35)
-    pan = [(15, 66, 0), (66, 112, 0), (112, 164, 1)] if L < 2 else []
+    bind(rig.skirt); pan = [(15, 66, 0), (66, 112, 0), (112, 164, 1)] if L < 2 else []
     for s in (1, -1):
         for a0, a1, back in pan:
             n = pick(3, 1); rows = []
@@ -160,26 +166,26 @@ def skirt():
         grid([ring((0, y, 0), a, b, 45, 405, 4, 2, None, False) for y, a, b in (top, bot)], lambda u, v: cell('scales', abs((u * 4) % 2 - 1), v), lambda m: V(0, m[1] + .6, 0), True, False)
     if L < 2:     # the cloths in front and behind
         for s in (1, -1):
-            z0, z1 = 1.56 * s, 2.62 * s; f = lambda x, y, d=0: V(x, y, z0 + (z1 - z0) * (5.3 - y) / 2.6 + d * s)
+            bind(rig.cloth('ClothFront' if s > 0 else 'ClothBack')); z0, z1 = 1.56 * s, 2.62 * s; f = lambda x, y, d=0: V(x, y, z0 + (z1 - z0) * (5.3 - y) / 2.6 + d * s)
             g = [f(.9 * s, 5.3), f(-.9 * s, 5.3), f(-1.08 * s, 3.3), f(0, 2.66), f(1.08 * s, 3.3)]; t = [(.95, 0), (.05, 0), (.03, .75), (.5, .97), (.97, .75)]
             put([(g[0], g[1], g[2]), (g[0], g[2], g[4]), (g[4], g[2], g[3])], [[cell('tabard', *t[i]) for i in q] for q in ((0, 1, 2), (0, 2, 4), (4, 2, 3))], V(0, 5, 0), False)
 
 
 def leg(s):
-    x = 1.62 * s; n = pick(8, 5, 3); P = lambda y, r, z=0.0, dx=0.0: ring((x + dx * s, y, z), r, r * .95, 0, 360, n, 2, None, False)
+    K = '.L' if s > 0 else '.R'; bind(rig.leg(K)); x = 1.62 * s; n = pick(8, 5, 3); P = lambda y, r, z=0.0, dx=0.0: ring((x + dx * s, y, z), r, r * .95, 0, 360, n, 2, None, False)
     mir = lambda name, r=2: (lambda u, v: cell(name, abs((u * r) % 2 - 1), v))
     if L == 2:
         grid([P(4.0, 1.0), P(.05, .95, .2)], mir('shin'), lambda m: V(x, m[1], 0), True); return
     grid([P(4.6, 1.02, 0, -.35), P(2.75, 1.3, .06), P(2.05, .84)] if L == 0 else [P(4.2, 1.1, 0, -.3), P(2.1, 1.12)], mir('pants', 4), lambda m: V(x, m[1], 0), True, dark=.05)
-    A = lambda y, r, z=0.0, h=180: [q for q in ring((x, y, z), r, r * 1.04, -h, h, pick(8, 4), 2.2)]
+    bind(rig.only('Calf' + K)); A = lambda y, r, z=0.0, h=180: [q for q in ring((x, y, z), r, r * 1.04, -h, h, pick(8, 4), 2.2)]
     g = [A(2.22, .84, .05), A(1.45, .86, .05), A(.62, 1.0, .08)] if L == 0 else [A(2.2, .9, 0, 180), A(.6, 1.0, .05, 180)]
     grid(g, lambda u, v: cell('shin', .12 + .76 * abs((u * 2 + .5) % 2 - 1), v), lambda m: V(x, m[1], -.1))
     if L == 0: grid([A(1.98, .92), A(1.72, .92)], lambda u, v: cell('belt', abs((u * 2) % 2 - 1), v), lambda m: V(x, m[1], 0))
     # knee: a hexagon with a ridge
-    k = [V(x - .78, 2.75, .92), V(x, 3.12, 1.3), V(x + .78, 2.75, .92), V(x + .74, 2.1, .84), V(x, 1.78, 1.12), V(x - .74, 2.1, .84)]; c = V(x, 2.5, 1.62); t = [(.03, .35), (.5, 0), (.97, .35), (.95, .85), (.5, 1), (.05, .85)]
+    bind(lambda q: {'Calf' + K: .55, 'Thigh' + K: .45}); k = [V(x - .78, 2.75, .92), V(x, 3.12, 1.3), V(x + .78, 2.75, .92), V(x + .74, 2.1, .84), V(x, 1.78, 1.12), V(x - .74, 2.1, .84)]; c = V(x, 2.5, 1.62); t = [(.03, .35), (.5, 0), (.97, .35), (.95, .85), (.5, 1), (.05, .85)]
     put([(k[i], k[(i + 1) % 6], c) for i in range(6)], [(cell('knee', *t[i]), cell('knee', *t[(i + 1) % 6]), cell('knee', .5, .5)) for i in range(6)], V(x, 2.4, .2), False)
     # boot: rows from heel to toe
-    B = [(-.95, .55, .62), (-.55, .84, .92), (.35, .9, .92), (1.15, .92, .66), (1.62, .6, .34)] if L == 0 else [(-.9, .7, .8), (.4, .9, .85), (1.6, .66, .38)]
+    bind(rig.only('Foot' + K)); B = [(-.95, .55, .62), (-.55, .84, .92), (.35, .9, .92), (1.15, .92, .66), (1.62, .6, .34)] if L == 0 else [(-.9, .7, .8), (.4, .9, .85), (1.6, .66, .38)]
     m_ = pick(6, 2); rows = [[V(x + w * math.cos(math.pi * j / m_), 0.02 + h * math.sin(math.pi * j / m_) ** .8, z) for j in range(m_ + 1)] for z, w, h in B]
     grid(rows, lambda u, v: cell('toe', .15 + .7 * u, .12 + .7 * v), lambda q: V(x, .1, min(max(q[2], -.6), 1.0)), dark=.16)
     e = rows[-1]; put([(e[j], e[j + 1], e[0]) for j in range(1, m_)], [(cell('toe', .5, .4), cell('toe', .52, .4), cell('toe', .5, .42))] * (m_ - 1), V(x, .1, 0), False, .1)
@@ -190,9 +196,12 @@ def leg(s):
 
 def arm(s):
     M = lambda x, y, z: V(x * s, y, z); sh, el, wr = M(2.5, 8.5, 0), M(3.62, 6.65, -.12), M(4.05, 4.95, .12)
-    n = pick(7, 4, 3)
+    n = pick(7, 4, 3); K = '.L' if s > 0 else '.R'; bind(rig.arm(K))
     if L == 2: tube([sh, M(4.1, 3.6, .2)], [.85, .8], 3, 'vambrace', 1, False); return
-    tube([sh, el, wr], [.84, .74, .62], n, 'pants', 1, False, 2)
+    ua = (el - sh) / np.linalg.norm(el - sh); fa = (wr - el) / np.linalg.norm(wr - el)
+    if L == 0: tube([sh, el - ua * .42, el + fa * .42, wr], [.84, .78, .72, .62], n, 'pants', 1, False, 2)
+    else: tube([sh, el, wr], [.84, .74, .62], n, 'pants', 1, False, 2)
+    bind(rig.only('Fore' + K))
     fa = (wr - el) / np.linalg.norm(wr - el); out = M(1, .1, .45); out -= fa * (out @ fa); bs = np.stack([np.cross(-fa, out / np.linalg.norm(out)), -fa, out / np.linalg.norm(out)], 1)
     at = lambda t: el + (wr - el) * t
     R = lambda t, r, h, k: ring(at(t), r, r, -h, h, k, 2, bs)
@@ -203,10 +212,11 @@ def arm(s):
     if L == 0:
         grid([R(1.0, .94, 74, 4), R(1.42, 1.0, 62, 4)], lambda u, v: cell('cuff', u, v), inn)
         # elbow cop
+        bind(lambda q: {'Arm' + K: .45, 'Fore' + K: .55})
         c = el + M(.62, .2, .15); o = M(1, .15, .25); o /= np.linalg.norm(o); b = axes(o); k = [c + b @ V(.7 * math.sin(q), .7 * math.cos(q), 0) for q in np.radians(np.arange(6) * 60)]; tip = c + o * .42; t = [(.5, 0), (.97, .35), (.95, .85), (.5, 1), (.05, .85), (.03, .35)]
         put([(k[i], k[(i + 1) % 6], tip) for i in range(6)], [(cell('knee', *t[i]), cell('knee', *t[(i + 1) % 6]), cell('knee', .5, .5)) for i in range(6)], c - o, False)
     # glove: a palm, a block of curled fingers, a thumb
-    h = wr + fa * .62 + M(0, 0, .12)
+    h = wr + fa * .62 + M(0, 0, .12); bind(rig.only('Hand' + K))
     if L == 0:
         tube([wr + fa * .1, h, h + fa * .55 + M(-.02, 0, .1)], [.55, .74, .68], 6, 'glove', .82, True, 1, 0, M(1, 0, 0))
         tube([h + fa * .45 + M(.06, 0, .12), h + fa * 1.0 + M(-.05, 0, .16), h + fa * 1.18 + M(-.5, .08, .16)], [.68, .6, .4], 5, 'glove', .8, True, 1, 0, M(1, 0, 0))
@@ -216,7 +226,7 @@ def arm(s):
 
 def pauldron(s):
     M = lambda x, y, z: V(x * s, y, z); up = M(.52, 1, 0); up /= np.linalg.norm(up); x = M(1, -.52, 0); x /= np.linalg.norm(x); b = np.stack([x, up, V(0, 0, 1)], 1); c = M(3.0, 8.05, 0); inn = c - up * .3
-    n = pick(10, 6, 4); el = pick((0, 28, 58, 90), (0, 48, 90), (0, 90))
+    K = '.L' if s > 0 else '.R'; bind(rig.shoulder(K)); n = pick(10, 6, 4); el = pick((0, 28, 58, 90), (0, 48, 90), (0, 90))
     rows = [ring(c + up * 1.55 * math.sin(math.radians(e)), 1.58 * math.cos(math.radians(e)) + .001, 1.7 * math.cos(math.radians(e)) + .001, -90, 270, n, 2.2, b, False) for e in el]
     if L == 0: rows.insert(0, ring(c - up * .16, 1.74, 1.86, -90, 270, n, 2.2, b, False))
     def paint(u, v):     # the studs of the picture sit on the outside
@@ -226,11 +236,11 @@ def pauldron(s):
     if L == 0:     # studs
         for a, e, r in ((50, 26, .44), (112, 30, .4), (80, 62, .34)): o = ring(V(0, 0, 0), math.cos(math.radians(e)), math.cos(math.radians(e)), a, a, 1, 2.2, b)[0] + up * math.sin(math.radians(e)); q = c + b @ ((b.T @ o) * V(1.56, 1.53, 1.68)); gem(q, r, o)
     if L == 0:
-        q = c - up * .1 + x * .3; grid([ring(q, 1.3, 1.45, 10, 170, pick(5, 3), 2.2, b), ring(q - up * .78 + x * .08, 1.24, 1.36, 10, 170, pick(5, 3), 2.2, b)], lambda u, v: cell('lame', u, v), q - x)
+        bind(rig.shoulder(K, .75)); q = c - up * .1 + x * .3; grid([ring(q, 1.3, 1.45, 10, 170, pick(5, 3), 2.2, b), ring(q - up * .78 + x * .08, 1.24, 1.36, 10, 170, pick(5, 3), 2.2, b)], lambda u, v: cell('lame', u, v), q - x)
 
 
 def scarf():
-    n, m = pick((14, 4), (6, 2), (4, 1)); rows = []
+    bind(rig.only('Chest')); n, m = pick((14, 4), (6, 2), (4, 1)); rows = []
     for k in range(m + 1):
         t = math.radians(-70 + 215 * k / m); rows.append([])
         for i in range(n):
@@ -238,6 +248,7 @@ def scarf():
             r = 1.72 + .72 * math.cos(t) + wob; y = 8.94 + .72 * math.sin(t) - .62 * f * f + .1 * math.sin(a * 2 + 1); rows[-1].append(V(math.sin(a) * r * 1.03, y, math.cos(a) * r * .93 + .12 * f))
     grid(rows, lambda u, v: cell('scarf', abs((u * 2 + .5) % 2 - 1), .96 - .9 * v), lambda q: V(0, 8.9, 0) + V(q[0], 0, q[2]) / max(np.hypot(q[0], q[2]), .01) * 1.6, True)
     # its tail, blown to his left
+    bind(rig.tail)
     U = [(745, 822), (690, 884), (640, 943), (590, 979), (540, 1001), (500, 1016), (440, 1046), (403, 1136)]; D = [(908, 936), (878, 1050), (786, 1212), (700, 1157), (600, 1165), (550, 1080), (478, 1062), (406, 1132)]
     if L: keep = pick(0, (0, 2, 7), (0, 7)); U = [U[i] for i in keep]; D = [D[i] for i in keep]
     x0, y0, x1, y1 = 401, 818, 912, 1216; q = pick(2, 1); front, back, T = [], [], []
@@ -254,11 +265,12 @@ def scarf():
 
 
 def body():
-    part('Body'); n = pick(14, 6, 4)
+    part('Body'); n = pick(14, 6, 4); bind(rig.torso)
     ys = CHEST if L == 0 else [CHEST[0], CHEST[2], CHEST[4]] if L == 1 else [CHEST[0], CHEST[3]]
     grid([ring((0, y, 0), a, b, -180, 180, n, 2.3) for y, a, b in reversed(ys)], lambda u, v: cell('torso', u, v), lambda m: V(0, m[1], 0))
     scarf(); skirt()
     for s in (1, -1): leg(s); arm(s); pauldron(s)
+    bind(rig.torso)
     if L == 2: return
     # straps and belts
     if L == 0:
@@ -272,9 +284,11 @@ def body():
         for y, w in ((5.82, 1),): grid([ring((0, y, 0), 2.18, 1.68, -180, 180, 14, 2.3), ring((0, y, 0), 1.95, 1.45, -180, 180, 14, 2.3)], lambda u, v: cell('leather', u, v), V(0, 5.5, 0), dark=.1)
     box(V(0, 5.5, 1.72), V(1.1, 1.0, .22), np.eye(3), 'buckle', 'steel')
     # pouches behind his right hip
+    bind(rig.only('Hips'))
     for a, w, y in ((-140, 1.05, 4.95), (-104, .82, 5.0)) if L == 0 else ():
         c = ring((0, y, 0), 2.62, 2.12, a, a, 1)[0]; box(c, V(w, 1.05, .6), axes(V(c[0], 0, c[2] * 1.3)), 'pouch', 'leather')
     # the empty sheath on his left hip
+    bind(rig.only('Scabbard'))
     a, b = V(2.72, 5.55, .1), V(3.95, 1.75, -2.2); d = (b - a) / np.linalg.norm(b - a); w = pick(6, 3)
     tube([a, b + d * (0 if L == 0 else .8)], [.42, .33], w, 'sheath', .55, False)
     if L == 0: tube([b - d * .1, b + d * .42, b + d * .95], [.38, .33, .03], w, 'steel', .55, False)
@@ -285,7 +299,7 @@ def body():
 
 # ---------------------------------------------------------------- head, hair, helmet, sword
 def head():
-    part('Head'); n = pick(14, 8, 5); R = pick([(12.35, 1.93), (11.2, 2.08), (10.3, 2.06), (9.65, 1.86), (9.2, 1.42), (8.98, .85)], [(12.4, 1.9), (10.3, 2.1), (9.05, 1.2)], [(12.4, 2.0), (9.1, 1.7)])
+    part('Head'); bind(rig.only('Head')); n = pick(14, 8, 5); R = pick([(12.35, 1.93), (11.2, 2.08), (10.3, 2.06), (9.65, 1.86), (9.2, 1.42), (8.98, .85)], [(12.4, 1.9), (10.3, 2.1), (9.05, 1.2)], [(12.4, 2.0), (9.1, 1.7)])
     rows = [ring((0, y, 0), r, r * .94, -180, 180, n, 2.35) for y, r in R]; T, U = [], []
     for i in range(len(rows) - 1):
         for j in range(n):
@@ -356,18 +370,29 @@ def helmet():
             if L == 0: grid([f(.34, .36), f(.46, .3)], lambda u, v: cell('steel', u, v), q, True); fan(f(.46, .3), 'disc', q)
 
 
-def sword():
-    part('Sword'); a, b = V(4.5, 12.0, -2.0), V(2.6, 8.65, -2.14); d = (b - a) / np.linalg.norm(b - a); at = lambda t: a + d * t; n = pick(6, 4, 3)
-    x = np.cross(d, V(0, 0, 1)); x /= np.linalg.norm(x); z = np.cross(x, d); q = np.stack([x, -d, z], 1)
-    if L == 2: tube([at(0), at(6)], [.3, .3], 3, 'sheath', .7, False); return
-    if L == 1:
-        tube([at(-.4), at(.4)], [.4, .4], 3, 'steel', .8, False); tube([at(.3), at(2.7)], [.26, .26], 3, 'grip', 1, False); g = at(2.75); tube([g - x * 1.3, g + x * 1.3], [.27, .27], 3, 'steel', .8, False); tube([at(2.85), at(6)], [.44, .36], 4, 'sheath', .6, False); return
-    tube([at(-.42), at(-.12), at(.36), at(.5)], [.16, .4, .36, .2], 4, 'steel', .8); tube([at(.45), at(2.55)], [.22, .24], n, 'grip', 1, False)
-    g = at(2.7)     # guard: bends towards the blade, wider at its ends
+def hilt(at, x, up=V(0, 0, 1)):
+    """Pommel, grip and guard; at(t): t along the sword from the pommel, x: along the guard."""
+    n = pick(6, 3, 3)
+    if L == 2: tube([at(-.3), at(2.7)], [.3, .3], 3, 'grip', 1, False, 1, 0, up); return
+    if L == 1: tube([at(-.4), at(.4)], [.4, .4], 3, 'steel', .8, False, 1, 0, up); tube([at(.3), at(2.7)], [.26, .26], 3, 'grip', 1, False, 1, 0, up); g = at(2.75); tube([g - x * 1.3, g + x * 1.3], [.27, .27], 3, 'steel', .8, False); return
+    tube([at(-.42), at(-.12), at(.36), at(.5)], [.16, .4, .36, .2], 4, 'steel', .8, True, 1, 0, up); tube([at(.45), at(2.55)], [.22, .24], n, 'grip', 1, False, 1, 0, up)
+    g = at(2.7); d = at(1) - at(0)     # guard: bends towards the blade, wider at its ends
     for s in (1, -1): tube([g, g + x * .8 * s + d * .1, g + x * 1.32 * s + d * .34], [.27, .2, .3], 4, 'steel', .75)
-    tube([at(2.85), at(3.5), at(5.9)], [.44, .46, .36], n, 'sheath', .6, L == 0)
-    if L == 0:
+
+def sword():
+    # sheathed on his back: the sheath stays there, the hilt goes when he draws
+    a, b = V(4.5, 12.0, -2.0), V(2.6, 8.65, -2.14); d = (b - a) / np.linalg.norm(b - a); at = lambda t: a + d * t; n = pick(6, 4, 3)
+    x = np.cross(d, V(0, 0, 1)); x /= np.linalg.norm(x); bind(rig.only('Chest'))
+    part('Sheath')
+    if L == 2: tube([at(2.4), at(6)], [.3, .3], 3, 'sheath', .7, False)
+    elif L == 1: tube([at(2.85), at(6)], [.44, .36], 4, 'sheath', .6, False)
+    else:
+        tube([at(2.85), at(3.5), at(5.9)], [.44, .46, .36], n, 'sheath', .6, True)
         tube([at(3.35), at(3.62)], [.5, .5], 6, 'leather', .66, False); tube([at(5.7), at(6.1), at(6.5)], [.4, .34, .04], 5, 'steel', .62, False)
+    part('Sword'); hilt(at, x)
+    # drawn: the same sword with its blade, in the right hand, edge along the forearm
+    part('Drawn'); bind(rig.only('Hand.R')); wr = rig.AT['Hand.R']; fa = wr - rig.AT['Fore.R']; fa /= np.linalg.norm(fa); d = V(0, 0, 1); x = fa - d * (fa @ d); x /= np.linalg.norm(x); c = wr + fa * 1.3 + V(.34, 0, .1) - d * 1.55; at = lambda t: c + d * t
+    hilt(at, x, np.cross(x, d)); e = pick((2.85, 6.6, 7.5), (2.85, 7.4), (2.6, 7.4)); tube([at(t) for t in e], pick((.5, .43, .03), (.5, .1), (.45, .1)), pick(4, 4, 3), 'blade', .3, False, 1, 0, np.cross(x, d))
 
 
 # ---------------------------------------------------------------- file
@@ -383,22 +408,16 @@ def build():
 
 
 def save(out):
-    blob, views, acc, meshes, nodes = b'', [], [], [], []
-    def add(a, kind, ty, target, mm=False):
-        nonlocal blob
-        a = np.asarray(a, kind); views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': a.nbytes, 'target': target}); blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4)
-        acc.append({'bufferView': len(views) - 1, 'componentType': {np.float32: 5126, np.uint16: 5123, np.uint8: 5121}[kind], 'count': len(a), 'type': ty, **({'min': a.min(0).tolist(), 'max': a.max(0).tolist()} if mm else {})})
-        if kind == np.uint8: acc[-1]['normalized'] = True
-        return len(acc) - 1
+    done = {}
     for name, m in out.items():
-        p = np.array(m['p']) * 1.6 / 15.9; low = np.array(m['p'])[:, 1]; shade = np.array(m['c']) * (0.86 + .14 * np.clip(low / 6, 0, 1)); down = np.array(m['n'])[:, 1]; shade *= 1 - .14 * np.clip(-down, 0, 1)
-        rows = np.round(np.hstack([p, np.array(m['n']), np.array(m['uv']), shade[:, None]]), 4); u, inv = np.unique(rows, axis=0, return_inverse=True); col = np.repeat((u[:, 8:9] * 255).astype(np.uint8), 4, 1); 
+        p = np.array(m['p']) * rig.SCALE; low = np.array(m['p'])[:, 1]; shade = np.array(m['c']) * (0.86 + .14 * np.clip(low / 6, 0, 1)); down = np.array(m['n'])[:, 1]; shade *= 1 - .14 * np.clip(-down, 0, 1)
+        rows = np.round(np.hstack([p, np.array(m['n']), np.array(m['uv']), shade[:, None], np.array(m['b'])]), 4); u, inv = np.unique(rows, axis=0, return_inverse=True)
+        # which way a corner points as a whole: the outline goes there (kept as the tangent, so that it bends with the body)
         way = {}
         for q, k in zip(np.round(p, 3), np.array(m['n'])): way.setdefault(tuple(q), []).append(k)
-        way = {k: sum({tuple(np.round(v, 1)): v for v in vs}.values()) for k, vs in way.items()}; w = np.array([way.get(tuple(q), n_) for q, n_ in zip(np.round(u[:, :3], 3), u[:, 3:6])]); w /= np.maximum(np.linalg.norm(w, axis=1), .01)[:, None]; col[:, 1:] = np.round((w * .5 + .5) * 255)
-        meshes.append({'name': name, 'primitives': [{'attributes': {'POSITION': add(u[:, :3], np.float32, 'VEC3', 34962, True), 'NORMAL': add(u[:, 3:6], np.float32, 'VEC3', 34962), 'TEXCOORD_0': add(u[:, 6:8], np.float32, 'VEC2', 34962), 'COLOR_0': add(col, np.uint8, 'VEC4', 34962)}, 'indices': add(inv.ravel(), np.uint16, 'SCALAR', 34963)}]}); nodes.append({'name': name, 'mesh': len(meshes) - 1})
-    j = json.dumps({'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes, 'accessors': acc, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}).encode(); j += b' ' * (-len(j) % 4)
-    open(OUT + '.glb', 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(blob)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
+        way = {k: sum({tuple(np.round(v, 1)): v for v in vs}.values()) for k, vs in way.items()}; w = np.array([way.get(tuple(q), n_) for q, n_ in zip(np.round(u[:, :3], 3), u[:, 3:6])]); w /= np.maximum(np.linalg.norm(w, axis=1), .01)[:, None]
+        done[name] = {'p': u[:, :3], 'n': u[:, 3:6], 'uv': u[:, 6:8], 'shade': u[:, 8], 'way': w, 'b': u[:, 9:], 'idx': inv.ravel()}
+    rig.write(OUT + '.glb', done)
 
 
 if __name__ == '__main__': save(build())

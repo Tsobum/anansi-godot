@@ -40,6 +40,7 @@ TAIL = [(745, 818), (690, 880), (640, 940), (590, 975), (540, 997), (500, 1012),
 TABARD = [(882, 1262), (1056, 1262), (1076, 1452), (969, 1508), (864, 1452)]
 SHAPE = {'wing': (704, 320, 128, 224, 'f', WING), 'cheek': (832, 320, 128, 192, 'f', CHEEK), 'tail': (0, 512, 320, 256, 'b', TAIL), 'tabard': (320, 512, 192, 224, 'b', TABARD)}
 FACE = (512, 544, 480, 416)     # x -2.1..2.1, y 8.9..12.54
+BLADE = (512, 968, 384, 48)     # guard to point; edge, ridge, edge
 TORSO = (0, 768, 512, 256)      # all around, from the back over his left side... u 0 = back, .5 = front; y 5.3..9.2
 
 
@@ -66,6 +67,8 @@ def main():
         cut = pic[p].crop([int(v * K) for v in (x0, y0, x1, y1)]).resize((w, h), Image.LANCZOS)
         m = Image.new('L', (w, h)); ImageDraw.Draw(m).polygon([((u - x0) / (x1 - x0) * w, (v - y0) / (y1 - y0) * h) for u, v in o], fill=255)
         sheet.paste(bleed(cut, m.filter(ImageFilter.MinFilter(5)), 40), (x, y))
+    # the drawn blade: the metal of the helmet, a light and a dark side
+    x, y, w, h = BLADE; a = np.array(sheet.crop((20, 30, 180, 150)).resize((w, h), Image.BICUBIC)).astype(float); a = a.mean(2, keepdims=True) * .35 + np.array([120, 127, 138]); v = np.abs(np.linspace(-1, 1, h))[:, None, None]; a[:h // 2] += 30; a[h // 2:] -= 14; a = np.where(v < .07, a * .55, np.where(v > .8, a + 28, a)); sheet.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (x, y))
     # the face
     x, y, w, h = FACE; Q = 3; f = Image.new('RGB', (w * Q, h * Q), (250, 222, 194))
     blot = Image.fromarray((rs.rand(9, 11) * 255).astype('uint8')).resize(f.size, Image.BICUBIC); f = Image.composite(f, Image.new('RGB', f.size, (246, 212, 182)), blot)
