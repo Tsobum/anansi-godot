@@ -111,6 +111,10 @@ func move(b: Building, to: Vector2i) -> bool:
 func living() -> Array[Building]:
 	return buildings.filter(func(b: Building) -> bool: return b.alive)
 
+## Tier 3 air docks ready for a raid, oldest first. The town's one airship sails from the first; the others make it stronger.
+func airship_docks() -> Array[Building]:
+	return buildings.filter(func(b: Building) -> bool: return b.id == "air_docks" and b.fights() and b.tier() >= 3)
+
 ## Call when a building was finished, upgraded or got another manager.
 func changed() -> void:
 	version += 1

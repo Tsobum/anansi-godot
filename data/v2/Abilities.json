@@ -1627,7 +1627,7 @@
   "trigger": "cooldown",
   "cooldown_sec": 2,
   "radius_px": 70,
-  "params": "wave_atk_mult=2",
-  "notes": "Live HTML v0.14.j value, added 2026-12-28"
+  "params": "wave_atk_mult=2;docks_speed_exp=0.5;docks_damage_exp=0.5",
+  "notes": "Live HTML v0.14.j value, added 2026-12-28. Godot (#358): one airship per town; with N tier 3 Air Docks attack speed x N^docks_speed_exp, damage x N^docks_damage_exp. 0.5 + 0.5 = the same total as N ships."
  }
 ]
