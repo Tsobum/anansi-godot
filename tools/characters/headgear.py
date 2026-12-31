@@ -1,25 +1,33 @@
 # Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb and witch_hat.glb; with the picture of the astrologer, the forest ranger, the second forest ranger or the hat also their patches in the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb and green_hood.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) or the archer also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig, paladin, flat, plate_hero as H
+from thief import spread
 from rig import V
 from plate_hero import put, grid, bind, pick, cell
 from flat import tri
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/'
 H.N = 1024; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20),
-    'crown': (516, 0, 300, 220), 'brim': (516, 224, 240, 88), 'under': (516, 316, 240, 88), 'ribbon': (516, 408, 160, 40), 'star': (820, 0, 120, 124), 'cat': (820, 128, 128, 108), 'fur': (820, 240, 96, 72), 'ear': (920, 240, 48, 64)}     # gold: across a stroke of metal
+    'crown': (516, 0, 300, 220), 'brim': (516, 224, 240, 88), 'under': (516, 316, 240, 88), 'ribbon': (516, 408, 160, 40), 'star': (820, 0, 120, 124), 'cat': (820, 128, 128, 108), 'fur': (820, 240, 96, 72), 'ear': (920, 240, 48, 64),
+    'blackF': (0, 516, 252, 216), 'blackB': (0, 736, 252, 232), 'mask': (256, 516, 300, 324), 'greenF': (560, 516, 252, 216), 'greenB': (560, 736, 252, 232)}     # gold: across a stroke of metal
 
 
-flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232))}
-flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1))})     # keeps off its light rim
+flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232)),
+    'blackF': ('f', (365, 190, 925, 712), (252, 216)), 'blackB': ('b', (323, 190, 883, 736), (252, 232)), 'mask': ('f', (455, 335, 835, 745), (300, 324)), 'greenF': ('f', (352, 200, 938, 712), (252, 216)), 'greenB': ('b', (310, 200, 896, 736), (252, 232))}
+flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1)), 'blackF': (V(0, 11.8, 0), V(.95, .97, 1)), 'blackB': (V(0, 11.8, 0), V(.88, .95, 1)), 'greenF': (V(0, 11.8, 0), V(.95, .95, 1)), 'greenB': (V(0, 11.8, 0), V(.88, .94, 1))})     # keeps off its light rim
 
 
 def painted(what, path):
-    from PIL import Image, ImageFilter
+    from PIL import Image, ImageDraw, ImageFilter
     rs = np.random.RandomState(4); a = np.zeros((32, 128, 3)); v = np.linspace(-1, 1, 32)[:, None, None]; a[:32] = np.array([238, 200, 116]) - np.array([74, 82, 78]) * np.abs(v) ** 1.5 + 14 * (np.array(Image.fromarray((rs.rand(1, 12) * 255).astype('uint8')).resize((128, 1), Image.BICUBIC)).astype(float) / 255 - .5)[:, :, None]
     pic = flat.pictures(path); s = Image.open(OUT + 'headgear.png').convert('RGB') if os.path.exists(OUT + 'headgear.png') else Image.new('RGB', (1024, 1024), (90, 90, 96)); s.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (0, 0))
+    if what in ('black_hood', 'green_hood'):
+        for k in (what.split('_')[0] + 'F', what.split('_')[0] + 'B'): p, b, wh = flat.FLAT[k]; c = Image.fromarray(pic[p][1]).crop(b); s.paste((c if p == 'f' else c.transpose(Image.FLIP_LEFT_RIGHT)).resize(wh, Image.LANCZOS), H.CELL[k][:2])
+        if what == 'green_hood': s.save(OUT + 'headgear.png'); return
+        h = [(645, 344), (560, 388), (504, 432), (486, 480), (474, 550), (488, 588), (506, 640), (526, 684), (560, 712), (600, 730), (645, 733)]; f = Image.new('L', (1248, 1664)); ImageDraw.Draw(f).polygon(h + [(1290 - x, y) for x, y in h[::-1]], fill=255); _, b, wh = flat.FLAT['mask']     # the mask without its signs, spread over its rim
+        s.paste(Image.fromarray(spread(flat.plain(pic['f'][0], [[(560, 376), (596, 376), (602, 452), (572, 452)], [(626, 362), (664, 362), (664, 484), (626, 484)], [(696, 382), (722, 382), (718, 450), (690, 450)]]), f.filter(ImageFilter.MinFilter(5)), b)).crop(b).resize(wh, Image.LANCZOS), H.CELL['mask'][:2]); s.save(OUT + 'headgear.png'); return
     if what == 'witch_hat':
         c = np.array(pic['b'][1]); c = Image.fromarray(c); s.paste(c.crop((1455 - 1248, 415, 2110 - 1248, 895)).resize((300, 220), Image.LANCZOS), H.CELL['crown'][:2])
         q = {'brim': ('b', ((452, 1000), (832, 990), (950, 1108), (452, 1182)), (240, 88)), 'under': ('f', ((560, 985), (860, 975), (860, 1145), (560, 1165)), (240, 88)), 'ribbon': ('b', ((452, 902), (752, 902), (752, 962), (452, 962)), (160, 40)), 'star': ('f', ((335, 712), (537, 712), (537, 926), (335, 926)), (120, 124)),
@@ -114,18 +122,42 @@ def veil():
 # ---------------------------------------------------------------- hood: pointed, open at the face, with a tip behind; it ends in a cowl
 EDGE = ((0, 12, 26, 38, 47, 54, 60, 68, 180), (12.62, 12.5, 12.05, 11.6, 11.1, 10.4, 9.75, 9.15, 9.15))     # where it ends, from the brow to the shoulders
 WIDE = ((9.15, 9.6, 10.2, 11.4, 12.45, 13.5, 13.95, 14.35, 14.62), (2.45, 2.72, 2.9, 2.68, 2.46, 2.05, 1.55, .8, .001))
-def hooded(a, f):
+def hooded(a, f, edge=EDGE):
     """a: angle, 0 in front; f: 0 the edge, 1 the point"""
-    yb = float(np.interp(abs(a), *EDGE)); y = yb + (14.62 - yb) * f; r = float(np.interp(y, *WIDE)); q = flat.el(a, r, r * (1.03 if abs(a) < 90 else .95), y); t = 1.15 * math.exp(-((180 - abs(a)) / 20) ** 2 - ((y - 12.75) / .55) ** 2); return q - V(0, .1 * t, t)
+    yb = float(np.interp(abs(a), *edge)); y = yb + (14.62 - yb) * f; r = float(np.interp(y, *WIDE)); q = flat.el(a, r, r * (1.03 if abs(a) < 90 else .95), y); t = 1.15 * math.exp(-((180 - abs(a)) / 20) ** 2 - ((y - 12.75) / .55) ** 2); return q - V(0, .1 * t, t)
 
 
-def hood():
-    H.part('Hood'); bind(rig.only('Head')); A = pick([-180, -156, -132, -108, -84, -68, -60, -54, -47, -38, -26, -12, 0, 12, 26, 38, 47, 54, 60, 68, 84, 108, 132, 156, 180], [-180, -145, -105, -68, -54, -38, 0, 38, 54, 68, 105, 145, 180], [-180, -110, -62, -38, 0, 38, 62, 110, 180]); mid = lambda m: V(0, min(m[1], 12.5) - .3, 0)
-    flat.round_(hooded, pick((1, .9, .8, .66, .45, .2, 0), (1, .82, .66, .3, 0), (1, .75, 0)), 'hoodF', 'hoodB', A, mid)
+def hood(line=EDGE, front='hoodF', back='hoodB'):
+    hooded_ = lambda a, f: hooded(a, f, line); H.part('Hood'); bind(rig.only('Head')); A = pick([-180, -156, -132, -108, -84, -68, -60, -54, -47, -38, -26, -12, 0, 12, 26, 38, 47, 54, 60, 68, 84, 108, 132, 156, 180], [-180, -145, -105, -68, -54, -38, 0, 38, 54, 68, 105, 145, 180], [-180, -110, -62, -38, 0, 38, 62, 110, 180]); mid = lambda m: V(0, min(m[1], 12.5) - .3, 0)
+    flat.round_(hooded_, pick((1, .9, .8, .66, .45, .2, 0), (1, .82, .66, .3, 0), (1, .75, 0)), front, back, A, mid)
     if H.L == 2: return
-    E = [a for a in A if abs(a) <= 68]; edge = [hooded(a, 0) for a in E]; turn = lambda k, y: [p * V(k, 1, k) + V(0, y, 0) for p in edge]     # the turned edge and the inside round the face
-    grid([edge, turn(.93, -.05)], lambda u, v: cell('hoodF', .3 + .4 * tri(u * 4), .12), V(0, 13.5, 0), dark=.1)
-    if H.L == 0: grid([turn(.93, -.05), turn(.84, .35)], lambda u, v: cell('hoodB', .3 + .4 * tri(u * 4), .85), lambda m: m * V(2, 1, 2), dark=.35)
+    E = [a for a in A if abs(a) <= 68]; edge = [hooded_(a, 0) for a in E]; turn = lambda k, y: [p * V(k, 1, k) + V(0, y, 0) for p in edge]     # the turned edge and the inside round the face
+    grid([edge, turn(.93, -.05)], lambda u, v: cell(front, .3 + .4 * tri(u * 4), .12), V(0, 13.5, 0), dark=.1)
+    if H.L == 0: grid([turn(.93, -.05), turn(.84, .35)], lambda u, v: cell(back, .3 + .4 * tri(u * 4), .85), lambda m: m * V(2, 1, 2), dark=.35)
+
+
+# ---------------------------------------------------------------- the black hood: the same, wider open; and the mask of a skull under it
+BLACK = ((0, 12, 26, 38, 45, 49, 52, 60, 68, 180), (13.05, 12.95, 12.62, 12.2, 11.2, 10.3, 9.6, 9.2, 9.12, 9.12))
+def black_hood(): hood(BLACK, 'blackF', 'blackB')
+
+
+def green_hood():
+    hood(EDGE, 'greenF', 'greenB')
+    if H.L: return
+    P = [((x - 645) / 95.68, (1591 - y) / 95.68) for x, y in ((645, 298), (666, 350), (654, 360), (662, 376), (645, 393), (628, 376), (636, 360), (624, 350))]; z = lambda y: float(np.interp(y, (12.5, 13.5), (2.62, 2.2))); c = V(0, 13.0, z(13.0) + .16); k = [V(x, y, z(y)) for x, y in P]; u = [flat.seen('greenF', V(x, y, 0)) for x, y in P]     # the arrowhead
+    put([(k[i], k[(i + 1) % 8], c) for i in range(8)], [(u[i], u[(i + 1) % 8], flat.seen('greenF', V(0, 13.0, 0))) for i in range(8)], c - V(0, 0, 2), False); grid([k + k[:1], [p - V(0, 0, .2) for p in k + k[:1]]], lambda u, v: cell('mask', .5, .4), c - V(0, 0, .2), smooth=False, dark=.3)
+
+
+SIDE = ((8.93, 9.2, 9.6, 10.15, 10.5, 10.9, 11.4, 12.1, 12.5, 13.05), (.52, 1.0, 1.28, 1.48, 1.68, 1.8, 1.76, 1.72, 1.6, 1.2)); DEEP = ((8.93, 9.3, 9.9, 10.4, 10.85, 11.2, 11.6, 12.4, 13.05), (2.1, 2.28, 2.36, 2.34, 2.3, 2.26, 2.34, 2.32, 2.12))     # half its width, how far it stands out in the middle
+BUMP = ((.85, 11.72, .5, .2, .12), (.82, 11.22, .42, .22, -.17), (0, 11.0, .2, .4, .12), (1.3, 10.75, .35, .2, .1), (0, 10.33, .2, .2, -.1), (1.22, 10.05, .3, .35, -.17))     # brows, eyes, bridge, cheekbones, nose, hollow cheeks: where, how wide and high, how deep
+def skull_mask():
+    H.part('Mask'); bind(rig.only('Head')); W = pick((-1, -.74, -.47, -.22, 0, .22, .47, .74, 1), (-1, -.5, 0, .5, 1), (-1, 0, 1)); Y = pick((13.05, 12.4, 11.78, 11.5, 11.2, 10.8, 10.35, 9.9, 9.3, 8.93), (13.05, 11.7, 11.2, 10.4, 8.95), (13.05, 11.0, 8.95))
+    def point(w, y): x = w * float(np.interp(y, *SIDE)); return V(x, y, float(np.interp(y, *DEEP)) * math.sqrt(1 - (x / 2.4) ** 2) + sum(d * math.exp(-((abs(x) - c) / a) ** 2 - ((y - e) / b) ** 2) for c, e, a, b, d in BUMP))
+    R = [[point(w, y) for w in W] for y in Y]; flat.laid(R, 'mask', V(0, 11, -1))
+    near_ = lambda y: (float(np.interp(y, (10.6, 12.4), (2.2, 1.7))), float(np.interp(y, (10.6, 12.4), (2.14, 1.7))), y)     # inside the hood
+    for s, j in ((-1, 0), (1, -1)): grid([[r[j] * V(.99, 1, 1) - V(0, 0, .05), flat.el(s * 80, *near_(r[j][1])), flat.el(s * 104, *near_(r[j][1]))] for r in (R[2:9:2] + [R[9]] if H.L == 0 else R[1:])], lambda u, v: cell('blackB', .3 + .3 * u, .3 + .5 * v), lambda m: V(0, m[1], -.3), dark=.3)     # the black cloth it is sewn on
+    if H.L: return
+    rim = [r[0] for r in R] + R[-1][1:-1] + [r[-1] for r in R[::-1]]; grid([rim, [p * V(.97, 1, .97) - V(0, 0, .3) for p in rim]], lambda u, v: cell('mask', .14 + .03 * v, .3 + .2 * tri(u * 6)), V(0, 11, 0), dark=.25)
 
 
 # ---------------------------------------------------------------- quiver: across the back, over a cape, with arrows at his left shoulder and a strap to the right one
@@ -195,4 +227,4 @@ def cat():
 
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood)): H.OUT = OUT + name; H.save(flat.build((f,)))
