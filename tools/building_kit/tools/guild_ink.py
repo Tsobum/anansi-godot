@@ -88,6 +88,7 @@ def finish(row, col=0):      # colour runs on under the see-through parts, then 
         for ax, s in ((0, 1), (0, -1), (1, 1), (1, -1)): k = np.roll(known, s, ax); acc += np.roll(rgb, s, ax) * k[..., None]; n += k
         new = ~known & (n > 0); rgb[new] = acc[new] / n[new][:, None]; known |= new
     sheet = Image.open(SHEET).convert('RGBA')
-    if sheet.height < 10 * S: tall = Image.new('RGBA', (5 * S, 10 * S), (255, 255, 255, 0)); tall.paste(sheet, (0, 0)); sheet = tall
+    high = max(10, row + 1) * S
+    if sheet.height < high: tall = Image.new('RGBA', (5 * S, high), (255, 255, 255, 0)); tall.paste(sheet, (0, 0)); sheet = tall
     sheet.paste(Image.fromarray(a.astype('uint8')), (col * S, row * S)); sheet.save(SHEET)
     if len(sys.argv) > 1: o = Image.new('RGBA', (S, S), (120, 160, 90, 255)); o.alpha_composite(page); o.convert('RGB').resize((1024, 1024), Image.LANCZOS).save(sys.argv[1])
