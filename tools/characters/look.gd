@@ -44,8 +44,9 @@ func _initialize() -> void:
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	paint = _sheet(who)
-	if who == "knight":
-		gear = _read("tiara.glb")
+	var wears: String = {"knight": "tiara", "astrologer": "veil"}.get(who, "")
+	if wears != "":
+		gear = _read(wears + ".glb")
 		gear_paint = _sheet("headgear")
 	await process_frame
 	var what := args[1] if args.size() > 1 else ""
