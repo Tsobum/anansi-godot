@@ -258,7 +258,7 @@ func wave_average() -> Array[float]:
 		_average = [hp / n, atk / n]
 	return ([60.0 + 12 * wave, 8.0 + wave] as Array[float]) if _average.is_empty() else _average
 
-## Bloodied Coinhouse line: crits and healing for every hero.
+## Bloodied Coins line: crits and healing for every hero.
 func town_bonuses() -> void:
 	var t := 0
 	for b in town.buildings:
@@ -725,7 +725,7 @@ func most_hurt(among: Array[Hero], below: float) -> Hero:
 
 func mend(by: Hero, who: Hero, ab: Dictionary) -> void:
 	by.refresh()
-	var twice := rng.next() < _crit_bonus * 2.0 # the Bloodied Coinhouse's heal crits
+	var twice := rng.next() < _crit_bonus * 2.0 # the Bloodied Coins line's heal crits
 	who.heal(Hero._round((float(ab.heal_flat) + by.level * float(ab.heal_per_lv)) * by.healing * (2.0 if twice else 1.0)))
 	event("heal", who.x, who.y)
 

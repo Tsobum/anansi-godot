@@ -362,7 +362,7 @@
   "weapon_group": "Dual blades",
   "trains_at": "continental",
   "signature_job": "Bounty Hunter",
-  "notes": "Trains in Thieves' Guilds with Thieves; crit can instantly kill any non-boss monster with less HP than the Assassin (swarm counter). Bounty Hunter job tied to Guesthouse / Blackmarket / Bloodied Coinhouse.",
+  "notes": "Trains in Thieves' Guilds with Thieves; crit can instantly kill any non-boss monster with less HP than the Assassin (swarm counter). Bounty Hunter job tied to Bloodied Coins / House of Contracts / The Measure.",
   "gear_class": "thief"
  },
  {
@@ -411,7 +411,7 @@
   "armor_group": "Leather",
   "weapon_group": "Dual blades",
   "signature_job": "Secret Agent",
-  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance. Secret Agent job; builds Abandoned Bathhouse / Underground Den / Measure House (T3 reveals boss + 1% boss HP dmg per T3 at 50% HP, cap 10%).",
+  "notes": "Trains in Thieves' Guilds; fights like Thief with high flee chance. Secret Agent job; builds Abandoned Bathhouse / Messengers Hall / House of Sparrows (T3 reveals boss + 1% boss HP dmg per T3 at 50% HP, cap 10%).",
   "gear_class": "thief"
  },
  {
