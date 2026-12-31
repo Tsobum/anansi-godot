@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what]
+## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero or cleric)
 ## Without `what`: front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far).
 ## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second; then, if wanted, the level, how far the camera looks down, and `turn` to turn once around).
 
@@ -37,10 +37,11 @@ func _initialize() -> void:
 	vp.add_child(sun)
 	cam.fov = 14
 	vp.add_child(cam)
-	body = _read("plate_hero.glb")
+	var who := args[2] if args.size() > 2 else "plate_hero"
+	body = _read(who + ".glb")
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
-	var img := Image.load_from_file("res://assets/characters/plate_hero.png")
+	var img := Image.load_from_file("res://assets/characters/" + who + ".png")
 	img.generate_mipmaps()
 	paint = ImageTexture.create_from_image(img)
 	await process_frame
@@ -79,7 +80,7 @@ func _initialize() -> void:
 		await _shot("round", all, 2.9, 18.0)
 		var three := []
 		for i in 3:
-			three.append([LEVELS[i], 27.0, (i - 1) * 1.6, "strike_1", 0.3])
+			three.append([LEVELS[i], 27.0, (i - 1) * 1.6, "strike_1" if who == "plate_hero" else "idle", 0.3])
 		await _shot("levels", three, 2.4, 18.0)
 	quit()
 
