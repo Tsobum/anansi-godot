@@ -628,12 +628,102 @@ func test_gambling_halls() -> void:
 	assert_gte(play.gamble_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_reliquaries() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("reliquary", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "reliquary %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 2100], [30.0, 740], [90.0, 230]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "reliquary %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "reliquary %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("reliquary"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.relic_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
+func test_buildings_turn() -> void:
+	play.campaign.gold = 5000
+	var turn_key := InputEventKey.new()
+	turn_key.keycode = KEY_F
+	turn_key.pressed = true
+	# While it is placed
+	play.start_build("inn")
+	play.turn_building()
+	play._unhandled_input(turn_key)
+	assert_almost_eq(play.view._ghost.rotation.y, PI, 0.001, "the player sees it turn")
+	play.confirm_place()
+	var inn: Town.Building = play.campaign.town.living()[-1]
+	assert_eq(inn.turn, 2)
+	_run(10.0)
+	# On its page, also when it can't be moved
+	var at := inn.rect
+	var gold: int = play.campaign.gold
+	play.hud.open("building", inn)
+	for b: Button in play.hud._content.find_children("*", "Button", true, false):
+		if b.text == "Turn":
+			b.pressed.emit()
+			break
+	assert_eq(inn.turn, 3)
+	assert_eq(play.hud.page, "building", "its page stays open for one more")
+	play._unhandled_input(turn_key)
+	assert_eq(inn.turn, 0, "four turns and it is round")
+	assert_eq([inn.rect, play.campaign.gold], [at, gold], "it stays where it is, for nothing")
+	# While it is moved: turning alone is enough
+	play.start_move(inn)
+	assert_eq(play._why(), "same")
+	play.turn_building()
+	assert_eq(play._why(), "")
+	play.confirm_place()
+	assert_eq([inn.turn, inn.rect], [1, at])
+	assert_false(play.hud._place.visible)
+	play.start_move(inn)
+	play.turn_building()
+	play.stop_placing()
+	assert_eq(inn.turn, 1, "cancelled")
+	# It is saved, and older towns still open
+	var d: Dictionary = JSON.parse_string(SaveGame.text(play.campaign))
+	var again := SaveGame.unpack(play.data, d)
+	assert_eq(again.town.living()[-1].turn, 1)
+	for b: Dictionary in d.buildings:
+		b.erase("turn")
+	assert_eq(SaveGame.unpack(play.data, d).town.living()[-1].turn, 0)
+
+func test_turned_buildings_look_and_feel_right() -> void:
+	play.test_town()
+	var n := 0
+	for b: Town.Building in play.campaign.town.living():
+		var before: Transform3D = play.view._stands(b, play.view._model(b))
+		play.campaign.turn(b, 1 + n % 3)
+		var after: Transform3D = play.view._stands(b, play.view._model(b))
+		assert_almost_eq(after.basis.z, before.basis.z.rotated(Vector3.UP, (1 + n % 3) * PI * 0.5), Vector3.ONE * 0.01, b.id)
+		assert_eq(before.origin, after.origin)
+		n += 1
+	play.view.refresh()
+	# What lies around a turned building is lifted to the land that is under it now
+	var slope := func(p: Vector2) -> float: return p.x
+	var h := BuildingArt.spots(Vector2.ZERO, 0.0, slope, PI * 0.5)
+	for i in 4:
+		var s := BuildingArt.SPOTS[i]
+		assert_almost_eq(h[i], (Basis(Vector3.UP, PI * 0.5) * Vector3(s.x, 0, s.y)).x, 0.001)
+	# and a tap still finds what is seen
+	play.rig.focus = Vector3(play.relic_row.x + 4.0, 0.5, play.relic_row.y + 3.6)
+	play.rig._process(0.016)
+	for x in range(300, 1000, 70):
+		for y in range(200, 560, 60):
+			var from: Vector3 = play.rig.project_ray_origin(Vector2(x, y))
+			var dir: Vector3 = play.rig.project_ray_normal(Vector2(x, y))
+			assert_eq(play.view.building_on_ray(from, dir), _seen_on(from, dir), "%d, %d" % [x, y])
+	play.leave_test_town()
+
 func test_the_test_town_menu_leads_to_every_row() -> void:
 	play.test_town()
 	play.hud.open("menu")
 	var names: Array = play.hud._content.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.begins_with("Go to"))
 	assert_eq(names.size(), Pages.ROWS.size() + 1)
-	assert_eq(names[0].text, "Go to the gambling halls", "the newest buildings come first")
+	assert_eq(names[0].text, "Go to the reliquaries", "the newest buildings come first")
 	for b: Button in names:
 		assert_false(b.disabled, b.text)
 	names[0].pressed.emit()

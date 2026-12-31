@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -26,6 +26,7 @@ var boss_name := "The boss"
 var _acc := 0.0
 var _seed := 0
 var _placing := "" ## building id, or "move"
+var _facing := 0 ## quarter turns of the building being placed; the next one starts the same way
 var _moving: Town.Building
 var _spot := Vector2i(-1, -1)
 var _routes := false
@@ -92,6 +93,7 @@ var armory_row := Vector2i(-1, -1) ## and the three armories
 var forester_row := Vector2i(-1, -1) ## and the three forester's camps
 var thief_row := Vector2i(-1, -1) ## and the thieves' three houses
 var guild_row := Vector2i(-1, -1) ## and the three thieves' guilds
+var relic_row := Vector2i(-1, -1) ## and the memorial hall, the sacred grounds and the reliquary
 var gamble_row := Vector2i(-1, -1) ## and the dice den, the gambling hall and the casino
 var jewel_row := Vector2i(-1, -1) ## and the three jewellers
 var forge_row := Vector2i(-1, -1) ## and the three forges
@@ -148,14 +150,15 @@ func _show_row() -> void:
 	market_row = _line_up(Vector2i(9, 5), [["marketplace", 0, 1], ["marketplace", 3, 4], ["marketplace", 6, 7]])
 	wood_row = _line_up(Vector2i(9, 5), [["enchanted_woods", 0, 1], ["enchanted_woods", 3, 4], ["enchanted_woods", 6, 7]])
 	temple_row = _line_up(Vector2i(9, 5), [["temple", 0, 1], ["temple", 3, 4], ["temple", 6, 7]])
-	armory_row = _line_up(Vector2i(9, 7), [["armory", 0, 1], ["armory", 3, 4], ["armory", 6, 7]])
-	forge_row = _line_up(Vector2i(9, 7), [["forge", 0, 1], ["forge", 3, 4], ["forge", 6, 7]])
-	mine_row = _line_up(Vector2i(7, 9), [["mine", 0, 1], ["mine", 2, 4], ["mine", 4, 7]])
-	forester_row = _line_up(Vector2i(7, 9), [["foresters_camp", 0, 1], ["foresters_camp", 2, 4], ["foresters_camp", 4, 7]])
+	armory_row = _line_up(Vector2i(9, 5), [["armory", 0, 1], ["armory", 3, 4], ["armory", 6, 7]])
+	forge_row = _line_up(Vector2i(9, 5), [["forge", 0, 1], ["forge", 3, 4], ["forge", 6, 7]])
+	mine_row = _line_up(Vector2i(7, 6), [["mine", 0, 1], ["mine", 2, 4], ["mine", 4, 7]])
+	forester_row = _line_up(Vector2i(7, 6), [["foresters_camp", 0, 1], ["foresters_camp", 2, 4], ["foresters_camp", 4, 7]])
 	jewel_row = _line_up(Vector2i(6, 5), [["jeweler", 0, 1], ["jeweler", 2, 4], ["jeweler", 4, 7]])
-	guild_row = _line_up(Vector2i(9, 7), [["thieves_guild", 0, 1], ["thieves_guild", 3, 4], ["thieves_guild", 6, 7]])
+	guild_row = _line_up(Vector2i(9, 5), [["thieves_guild", 0, 1], ["thieves_guild", 3, 4], ["thieves_guild", 6, 7]])
 	thief_row = _line_up(Vector2i(6, 5), [["thief_house", 0, 1], ["thief_house", 2, 4], ["thief_house", 4, 7]])
-	gamble_row = _line_up(Vector2i(9, 7), [["gambling_hall", 0, 1], ["gambling_hall", 3, 4], ["gambling_hall", 6, 7]])
+	gamble_row = _line_up(Vector2i(9, 5), [["gambling_hall", 0, 1], ["gambling_hall", 3, 4], ["gambling_hall", 6, 7]])
+	relic_row = _line_up(Vector2i(9, 5), [["reliquary", 0, 1], ["reliquary", 3, 4], ["reliquary", 6, 7]])
 	if first.x >= 0:
 		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
 		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
@@ -381,6 +384,8 @@ func order(what: String, with: Variant = null) -> void:
 				hud.toast("%s joins you." % with.name, Look.GOOD)
 		"upgrade":
 			campaign.upgrade(with)
+		"turn":
+			campaign.turn(with, with.turn + 1)
 		"demolish":
 			campaign.demolish(with)
 			hud.close()
@@ -644,6 +649,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				hud.show_numbers()
 			KEY_R:
 				toggle_routes()
+			KEY_F:
+				turn_building()
 			KEY_ESCAPE:
 				if _placing != "":
 					stop_placing()
@@ -711,6 +718,7 @@ func start_move(b: Town.Building) -> void:
 	hud.close()
 	_placing = "move"
 	_moving = b
+	_facing = b.turn
 	_spot = b.rect.position
 	_show_spot()
 
@@ -745,7 +753,7 @@ func _why() -> String:
 	if _placing != "move":
 		return campaign.why_not(_placing, _spot)
 	if _spot == _moving.rect.position:
-		return "same"
+		return "same" if _facing == _moving.turn else ""
 	# as if the building were not there
 	var area := Rect2i(_spot, _size())
 	campaign.town._mark(_moving, -1)
@@ -753,26 +761,38 @@ func _why() -> String:
 	campaign.town._mark(_moving, _moving.idx)
 	return why if area.size == campaign.footprint(_moving.id) else "outside"
 
-const WHY := {"": "", "same": "Tap its new place", "outside": "Outside the map", "fog": "Unknown land", "monolith": "Too close to the Monolith", "needs_rock": "A Mine needs a Rock Node", "rock": "Only a Mine can stand here", "occupied": "Something stands here", "tree": "A Wild Tree grows here"}
+const WHY := {"": "", "same": "Tap its new place, or turn it", "outside": "Outside the map", "fog": "Unknown land", "monolith": "Too close to the Monolith", "needs_rock": "A Mine needs a Rock Node", "rock": "Only a Mine can stand here", "occupied": "Something stands here", "tree": "A Wild Tree grows here"}
 
 func _show_spot() -> void:
 	var why := _why()
 	var id := _moving.id if _placing == "move" else _placing
-	view.show_ghost(id, _spot, _size(), why == "")
+	view.show_ghost(id, _spot, _size(), why == "", _facing, _moving.tier() if _placing == "move" and _moving.built else 1)
 	var name_: String = data.row("Buildings", id).name_l1
 	var fells := campaign.trees_on(Rect2i(_spot, _size()))
 	hud.show_placing("%s. %s" % [name_, WHY[why] if why != "" else "Tap the map to choose a place." if fells == 0 else "%d %s will be cut down." % [fells, "tree" if fells == 1 else "trees"]], "Move here" if _placing == "move" else "Build here", why == "")
+
+## A quarter turn for the building being placed, else for the one whose page is open.
+func turn_building() -> void:
+	if _placing != "":
+		_facing = posmod(_facing + 1, 4)
+		_show_spot()
+	elif hud.page == "building":
+		order("turn", hud.about)
 
 func confirm_place() -> void:
 	if _placing == "" or _why() != "":
 		return
 	if _placing == "move":
-		campaign.move(_moving, _spot)
+		if _spot != _moving.rect.position:
+			campaign.move(_moving, _spot)
+		campaign.turn(_moving, _facing)
 		stop_placing()
 	else:
 		var id := _placing
-		if campaign.build(id, _spot) == null:
+		var made := campaign.build(id, _spot)
+		if made == null:
 			return
+		campaign.turn(made, _facing)
 		sfx.play("build")
 		if campaign.gold >= campaign.cost(id) and Input.is_key_pressed(KEY_SHIFT):
 			_first_spot(id)
@@ -898,6 +918,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "casinos":
 			rig.focus = Vector3(gamble_row.x + 4.0, 0.0, gamble_row.y + 3.6)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.8
+		if args.models == "reliquaries":
+			rig.focus = Vector3(relic_row.x + 4.0, 0.0, relic_row.y + 3.6)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.8
 		if args.models == "keeps":
 			rig.focus = Vector3(keep_row.x + 5.5, 0.0, keep_row.y + 3.0)
 		if args.models == "scribes":
@@ -911,6 +934,10 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill
+	if args.has("face"): # every building turned by so many quarters
+		for b in campaign.town.living():
+			campaign.turn(b, int(args.face))
+		view.refresh()
 	if args.has("dry"):
 		Paint.turn(false)
 		view.set_clock(view.clock)

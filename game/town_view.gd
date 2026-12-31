@@ -98,7 +98,7 @@ func refresh() -> void:
 	var now := "%d|%d|%d|%d|%s" % [campaign.cycle, campaign.rank, campaign.field.trees.size(), campaign.rocks.size(), campaign.razed]
 	for b in _town.buildings:
 		if b.alive:
-			now += "|%d %d %d %s" % [b.idx, b.level, int(b.built), b.rect.position]
+			now += "|%d %d %d %s %d" % [b.idx, b.level, int(b.built), b.rect.position, b.turn]
 	if now == _drawn:
 		return
 	_drawn = now
@@ -189,28 +189,28 @@ func _place_everything() -> void:
 		var tint := BuildingModels.roof(b.id, _data.row("Buildings", b.id).category)
 		var mesh := _model(b)
 		if b.id == "tree":
-			put.call(mesh, b.centre(), tint, float(b.idx) * 1.3)
+			put.call(mesh, b.centre(), tint, float(b.idx) * 1.3 + _facing(b))
 			continue
 		if not groups.has(mesh):
 			groups[mesh] = []
 		var c := b.centre()
 		if BuildingArt.is_terraced(mesh):
-			var lie := BuildingArt.lay(c, ground)
+			var lie := BuildingArt.lay(c, ground, _facing(b))
 			groups[mesh].append([_stands(b, mesh), lie[1]])
 			smoke.add(b.id, b.tier(), groups[mesh][-1][0], (lie[1] as Color).r)
 			continue
 		var at := Vector3(c.x, base(b.rect), c.y)
 		if BuildingArt.stands_free(mesh):
-			groups[mesh].append([Transform3D(Basis(), at), BuildingArt.spots(c, at.y, ground)])
+			groups[mesh].append([_stands(b, mesh), BuildingArt.spots(c, at.y, ground, _facing(b))])
 			continue
-		groups[mesh].append([Transform3D(Basis(), at), tint])
+		groups[mesh].append([_stands(b, mesh), tint])
 		if b.built:
 			smoke.add(b.id, b.tier(), groups[mesh][-1][0])
 		if at.y + mesh.get_aabb().position.y > _lowest(b.rect) - 0.03 and at.y - _lowest(b.rect) > 0.04:
 			var plinth := BuildingArt.plinth(b.rect.size, mesh as ArrayMesh)
 			if not groups.has(plinth):
 				groups[plinth] = []
-			groups[plinth].append([Transform3D(Basis(), at + Vector3(0, -0.01, 0)), tint])
+			groups[plinth].append([_stands(b, mesh).translated(Vector3(0, -0.01, 0)), tint])
 	for r in ruins:
 		if _town.can_place(r):
 			put.call(BuildingModels.mesh("rubble", 1, r.size), Vector2(r.position) + Vector2(r.size) * 0.5, Color(0.55, 0.30, 0.22))
@@ -502,14 +502,17 @@ func building_on_ray(from: Vector3, dir: Vector3) -> Town.Building:
 func _model(b: Town.Building) -> ArrayMesh:
 	return BuildingModels.mesh(b.id, b.tier(), b.rect.size) if b.built else BuildingModels.mesh("site", 1, b.rect.size)
 
+static func _facing(b: Town.Building) -> float:
+	return b.turn * PI * 0.5
+
 ## Where and how its model is drawn.
 func _stands(b: Town.Building, mesh: Mesh) -> Transform3D:
 	var c := b.centre()
 	if b.id == "tree":
-		return Transform3D(Basis(Vector3.UP, float(b.idx) * 1.3), Vector3(c.x, ground(c), c.y))
+		return Transform3D(Basis(Vector3.UP, float(b.idx) * 1.3 + _facing(b)), Vector3(c.x, ground(c), c.y))
 	if BuildingArt.is_terraced(mesh):
-		return Transform3D(Basis(Vector3.UP, BuildingArt.lay(c, ground)[0]), Vector3(c.x, ground(c), c.y))
-	return Transform3D(Basis(), Vector3(c.x, base(b.rect), c.y))
+		return Transform3D(Basis(Vector3.UP, BuildingArt.lay(c, ground, _facing(b))[0]), Vector3(c.x, ground(c), c.y))
+	return Transform3D(Basis(Vector3.UP, _facing(b)), Vector3(c.x, base(b.rect), c.y))
 
 # ---------- fog ----------
 
@@ -567,9 +570,12 @@ func _ghost_look() -> StandardMaterial3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
-func show_ghost(id: String, at: Vector2i, size: Vector2i, fits: bool) -> void:
+func show_ghost(id: String, at: Vector2i, size: Vector2i, fits: bool, turn := 0, tier := 1) -> void:
 	var c := Vector2(at) + Vector2(size) * 0.5
-	_ghost.mesh = BuildingModels.mesh(id, 1, size)
+	_ghost.mesh = BuildingModels.mesh(id, tier, size)
+	_ghost.rotation.y = turn * PI * 0.5
+	if BuildingArt.is_terraced(_ghost.mesh):
+		_ghost.rotation.y = BuildingArt.lay(c, ground, _ghost.rotation.y)[0]
 	_ghost.position = Vector3(c.x, base(Rect2i(at, size)), c.y)
 	(_ghost.material_override as StandardMaterial3D).albedo_color = Color(0.55, 1.0, 0.60, 0.55) if fits else Color(1.0, 0.35, 0.28, 0.55)
 	if not _ghost_tiles.mesh is PlaneMesh:

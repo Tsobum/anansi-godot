@@ -145,6 +145,14 @@ for n in ${@:-$all}; do
     casinos-night) shot $n 1280x720 "" --models=casinos --zoom=9 --clock=0.0 ;;
     casinos-autumn) shot $n 1280x720 "" --models=casinos --zoom=9 --season=2 --clock=0.42 ;;
     casinos-winter) shot $n 1280x720 "" --models=casinos --zoom=9 --season=3 --clock=0.42 ;;
+    reliquaries) shot $n 1280x720 "" --models=reliquaries --zoom=9 --clock=0.42 ;;
+    reliquaries-back) shot $n 1280x720 "" --models=reliquaries --zoom=9 --turn=180 --clock=0.42 ;;
+    reliquaries-night) shot $n 1280x720 "" --models=reliquaries --zoom=9 --clock=0.0 ;;
+    reliquaries-back-night) shot $n 1280x720 "" --models=reliquaries --zoom=9 --turn=180 --clock=0.0 ;;
+    reliquaries-autumn) shot $n 1280x720 "" --models=reliquaries --zoom=9 --season=2 --clock=0.42 ;;
+    reliquaries-winter) shot $n 1280x720 "" --models=reliquaries --zoom=9 --season=3 --clock=0.42 ;;
+    turned) shot $n 1280x720 "" --models=reliquaries --face=1 --zoom=9 --clock=0.42 ;;
+    turned-farms) shot $n 1280x720 "" --models=farms --face=2 --zoom=9 --clock=0.42 ;;
     armories) shot $n 1280x720 "" --models=armories --zoom=9 --clock=0.42 ;;
     armories-back) shot $n 1280x720 "" --models=armories --zoom=9 --turn=180 --clock=0.42 ;;
     armories-night) shot $n 1280x720 "" --models=armories --zoom=9 --clock=0.0 ;;

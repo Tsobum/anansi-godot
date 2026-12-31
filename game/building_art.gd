@@ -52,19 +52,21 @@ static func stands_free(m: Mesh) -> bool:
 const SPOTS: Array[Vector2] = [Vector2(-0.6, -0.6), Vector2(0.6, -0.6), Vector2(0.6, 0.6), Vector2(-0.6, 0.6)] ## in tiles from the middle; steps 1 to 4 of the kit
 
 ## Heights of the four spots against the building's own.
-static func spots(centre: Vector2, height: float, ground: Callable) -> Color:
-	var h := SPOTS.map(func(p: Vector2) -> float: return ground.call(centre + p) - height)
+static func spots(centre: Vector2, height: float, ground: Callable, turn := 0.0) -> Color:
+	var h := SPOTS.map(func(p: Vector2) -> float: return ground.call(centre + p.rotated(-turn)) - height)
 	return Color(h[0], h[1], h[2], h[3])
 
 const STEPS: Array[float] = [-1.0, -0.325, 0.1125, 0.55, 1.0] ## where the steps begin and end, in tiles from the middle; same as in FarmParts
 
-## How a terraced building lies on the land: [turn, heights of the four steps above the middle]. Its front looks downhill.
-static func lay(centre: Vector2, ground: Callable) -> Array:
+## How a terraced building lies on the land: [turn, heights of the four steps above the middle]. Its front looks downhill,
+## unless the player turned it by `more`.
+static func lay(centre: Vector2, ground: Callable, more := 0.0) -> Array:
 	var mid: float = ground.call(centre)
 	var fall := Vector2(ground.call(centre + Vector2.LEFT) - ground.call(centre + Vector2.RIGHT), ground.call(centre + Vector2.UP) - ground.call(centre + Vector2.DOWN))
 	var turn := 0.0
 	if fall.length() > 0.06:
 		turn = PI * 0.5 * roundf(atan2(fall.x, fall.y) / (PI * 0.5))
+	turn += more
 	var h := [0.0, 0.0, 0.0, 0.0]
 	for i in 4:
 		h[i] = -INF

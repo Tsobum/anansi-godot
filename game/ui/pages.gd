@@ -458,6 +458,7 @@ func _building(b: Town.Building, box: VBoxContainer) -> String:
 	var bar := HFlowContainer.new()
 	if row.placement != "rock_node":
 		bar.add_child(Look.button("Move", func() -> void: hud.play.start_move(b), false, not c.in_raid()))
+	bar.add_child(Look.button("Turn", func() -> void: hud.play.order("turn", b)))
 	bar.add_child(Look.button(("Really cut it down" if b.id == "tree" else "Really demolish: +%d gold" % c.refund(b)) if _sure else "Cut down" if b.id == "tree" else "Demolish", func() -> void:
 		if _sure:
 			hud.play.order("demolish", b)
@@ -644,6 +645,7 @@ func _sky_buttons(box: VBoxContainer) -> void:
 
 ## Rows of finished buildings in the test town, newest first: name, where `play` keeps their corner, the middle of the row from there.
 const ROWS := [
+	["the reliquaries", "relic_row", Vector2(4.0, 3.6)],
 	["the gambling halls", "gamble_row", Vector2(4.0, 3.6)],
 	["the thieves' guilds", "guild_row", Vector2(4.0, 3.6)],
 	["the thieves", "thief_row", Vector2(2.5, 2.6)],
@@ -672,7 +674,7 @@ const ROWS := [
 
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
-	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: twist two fingers, right mouse button, or Q and E\nTilt: slide two fingers up or down, or the right mouse button\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
+	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn the view: twist two fingers, right mouse button, or Q and E\nTurn a building: tap it, then Turn, or F\nTilt: slide two fingers up or down, or the right mouse button\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
 	box.add_child(Look.label("Raids survived: %d. Rank score: %s" % [c.raids_survived, Look.num(c.score())], 17, Look.SPUN, true))
 	box.add_child(Look.button("Start a new game", func() -> void: hud.ask("Start a new game?", "This town will be gone.", [["New game", func() -> void: hud.play.new_game()], ["Keep playing", Callable()]])))
 	box.add_child(Look.button("Day, night and weather: %s" % ("on" if Weather.on else "off"), func() -> void:

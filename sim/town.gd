@@ -24,6 +24,7 @@ class Building:
 	var tutorial := false ## the two starter buildings don't count for rank
 	var revives := 0 ## Temple: revives ready
 	var revive_wait := 0
+	var turn := 0 ## quarter turns to the left, seen from above; only for the eye
 
 	func works() -> bool:
 		return alive and built
