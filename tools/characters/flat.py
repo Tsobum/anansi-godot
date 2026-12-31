@@ -41,6 +41,16 @@ def straight(pic, cut):
     return {k: Image.fromarray(pic[p][0]).transform((w * 2, h * 2), Image.QUAD, [*a, *d, *c, *b], Image.BICUBIC).resize((w, h), Image.LANCZOS) for k, (p, (a, b, c, d), (w, h)) in cut.items()}
 
 
+def plain(a, areas, w=31, all_=False):
+    """Takes thin dark marks, such as letters, out of the paint within the areas (corners in the picture). all_: the whole area gets even paint."""
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.fromarray(a); f = Image.new('L', im.size); d = ImageDraw.Draw(f)
+    for p in areas: d.polygon(p, fill=255)
+    b = f.getbbox(); b = (b[0] - w, b[1] - w, b[2] + w, b[3] + w); q = im.crop(b); big = q.filter(ImageFilter.MedianFilter(w)); g = lambda i: np.array(i.convert('L')).astype(int)
+    if all_: im.paste(big.filter(ImageFilter.GaussianBlur(4)), b[:2], f.crop(b).filter(ImageFilter.GaussianBlur(2))); return np.array(im)
+    m = Image.fromarray(np.where((np.array(f.crop(b)) > 128) & (g(q) < g(big) - 9), 255, 0).astype('uint8')).filter(ImageFilter.MaxFilter(9)); m = Image.fromarray(np.minimum(np.array(m), np.array(f.crop(b)))); im.paste(paint.bleed(q, Image.fromarray(255 - np.array(m)), 24).filter(ImageFilter.GaussianBlur(1.5)), b[:2], m.filter(ImageFilter.GaussianBlur(1))); return np.array(im)
+
+
 def sheet(cut, path):
     from PIL import Image
     s = Image.new('RGB', (N, N), (120, 110, 100))

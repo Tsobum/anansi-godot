@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero, cleric, cleric_mail, paladin, knight, astrologer, forest_ranger, thief, assassin, pirate, mage or forest_ranger_2)
+## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero, cleric, cleric_mail, paladin, knight, astrologer, forest_ranger, thief, assassin, pirate, mage, assassin_2, fighter_2, archer, paladin_2 or forest_ranger_2)
 ## Without `what`: front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far).
 ## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second; then, if wanted, the level, how far the camera looks down, and `turn` to turn once around).
 
@@ -10,7 +10,7 @@ var out := ""
 var body: Node
 var moves: AnimationLibrary
 var paint: ImageTexture
-var gear: Node     # headgear: a model of its own, worn on the same skeleton
+var gear: Array[Node] = []     # headgear: models of their own, worn on the same skeleton
 var gear_paint: ImageTexture
 
 func _initialize() -> void:
@@ -44,9 +44,9 @@ func _initialize() -> void:
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	paint = _sheet(who)
-	var wears: String = {"knight": "tiara", "astrologer": "veil", "forest_ranger": "hood", "forest_ranger_2": "quiver", "mage": "witch_hat"}.get(who, "")
-	if wears != "":
-		gear = _read(wears + ".glb")
+	var wears: Array = {"knight": ["tiara"], "astrologer": ["veil"], "forest_ranger": ["hood"], "forest_ranger_2": ["quiver"], "mage": ["witch_hat"], "assassin_2": ["black_hood", "skull_mask"], "archer": ["green_hood"]}.get(who, [])
+	for g: String in wears:
+		gear.append(_read(g + ".glb"))
 		gear_paint = _sheet("headgear")
 	await process_frame
 	var what := args[1] if args.size() > 1 else ""
@@ -108,8 +108,8 @@ func _hero(w: Array) -> Node3D:
 	h.rotation_degrees.y = float(w[1])
 	vp.add_child(h)
 	_move(h, w)
-	if gear:
-		var g := _part(gear, gear_paint, w)
+	for one in gear:
+		var g := _part(one, gear_paint, w)
 		h.add_child(g)
 		_move(g, w)
 	return h
