@@ -1402,7 +1402,7 @@
   "trains": "paladin",
   "effect": "acts_as_temple;paladin_avatar_t3_30s_plus3s_cap60",
   "effect_scope": "global",
-  "game_text": "Paladin building. Trains Paladins. T3: early in each raid your best Paladin becomes an Avatar for a while (longer with more T3 Reliquaries): bigger, tougher, stronger, wields Oathsworn, taunts all enemies and ignores their tricks. Job: Oathsworn.",
+  "game_text": "Paladin building. Trains Paladins. T3: early in each raid your best Paladin becomes an Aveshan Defender for a while (longer with more T3 Reliquaries): bigger, tougher, stronger, wields Oathsworn, taunts all enemies and ignores their tricks. Job: Oathsworn.",
   "design_notes": "Paladin building. Trains Paladins (on top of the Temple). Training: shares 60/150/250 XP per tick (T1/T2/T3) among the heroes it trains; extra buildings of this type add +10% per tier. T3: 8 s into each raid your highest-level Paladin on the field becomes an Avatar for 30 s (+3 s per extra T3 Reliquary, max 60 s): 2x size, 2x HP, 2x damage, -20% damage taken, taunts every enemy, immune to all non-damage effects, and wields Oathsworn +3 (+24 attack). Once per raid; lost if no Paladin is on the field or he dies. Job: Oathsworn."
  },
  {
@@ -1515,9 +1515,9 @@
   "durability_l1": 20,
   "durability_l4": 40,
   "durability_l7": 60,
-  "effect": "gold_per_market_tier;single_target_1_5x_tower;x2_vs_flyers;airship_t3",
-  "game_text": "Pirate building (third-cycle path). Shoots single raiders harder than a Tower, double against flyers; your town earns gold for its Marketplaces while you own one. At its top tier an Airship bombs raiders and bosses all raid long. A town has one Airship; every further one of these at top tier makes it attack a little faster and hit a little harder. Job: Swashbuckler; a mastered one makes it hit harder.",
-  "design_notes": "TO REVISE (owner 2026-12-30): cost and damage, because it now takes 2x2 tiles instead of 1 (Pending #89). Pirate building (proposal numbers). +1 gold/tick per Marketplace tier owned (once per town). Single-target attack at 1.5x a Tower (53/105/158 per 1.6 s, range 210/235/260), double damage to flying enemies; mastered Swashbuckler +25%; not in Prism networks. T3: one Airship per TOWN (#358), bombs nonstop (every 2 s, 70 px, 2x current wave average raider ATK x cycle gear tier); each further T3 Air Docks adds 3% attack speed and 3% damage (#359, Abilities ab_bld_airship_bomb)."
+  "effect": "gold_per_market_tier;single_target_1_1x_tower;x2_vs_flyers;airship_t3",
+  "game_text": "Pirate building (third-cycle path). Shoots single raiders a little harder than a Tower, double against flyers; your town earns gold for its Marketplaces while you own one. At its top tier an Airship bombs raiders and bosses all raid long. A town has one Airship; every further one of these at top tier makes it attack a little faster and hit a little harder. Job: Swashbuckler; a mastered one makes it hit harder.",
+  "design_notes": "Pirate building. +1 gold/tick per Marketplace tier owned (once per town). Single-target attack at 1.1x a Tower (39/77/116 per 1.6 s, range 210/235/260; #371, was 1.5x), double damage to flying enemies; mastered Swashbuckler +25%; not in Prism networks. Cost stays although it takes 2x2 tiles (#371). T3: one Airship per TOWN (#358), bombs nonstop (every 2 s, 70 px, 2x current wave average raider ATK x cycle gear tier); each further T3 Air Docks adds 3% attack speed and 3% damage (#359, Abilities ab_bld_airship_bomb)."
  },
  {
   "id": "black_arrow_tower",

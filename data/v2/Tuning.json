@@ -545,7 +545,7 @@
   "value": 4,
   "group": "Heroes: roles, ranges, path kits",
   "unit": "seconds",
-  "note": "v0.14.f owner: a taunt wears off after this (the Avatar refreshes it every 3 s)"
+  "note": "v0.14.f owner: a taunt wears off after this (the Aveshan Defender refreshes it every 3 s)"
  },
  {
   "key": "TAUNT_MAX_DIST",
@@ -587,14 +587,14 @@
   "value": 0.03,
   "group": "Buildings and economy",
   "unit": "fraction",
-  "note": "v0.14.g owner: Paladin Avatar takes 3% less damage per cycle (stacking, on top of 20%)"
+  "note": "v0.14.g owner: Paladin Aveshan Defender takes 3% less damage per cycle (stacking, on top of 20%)"
  },
  {
   "key": "AVATAR_DR_CAP",
   "value": 0.6,
   "group": "Buildings and economy",
   "unit": "fraction",
-  "note": "cap on the per-cycle Avatar reduction"
+  "note": "cap on the per-cycle Aveshan Defender reduction"
  },
  {
   "key": "ABIL_CYCLE_CAP",

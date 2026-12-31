@@ -91,9 +91,9 @@
   "required_class": "paladin",
   "mastery_ticks": 0,
   "building_ids": "reliquary",
-  "bonus": "avatar_buff: Oathsworn +3 (+24 ATK) while the Avatar is active",
+  "bonus": "avatar_buff: Oathsworn +3 (+24 ATK) while the Aveshan Defender is active",
   "bonus_pct": 0.25,
-  "notes": "Innate 1-slot Paladin job: +25% base Reliquary heal/training rate + enables T3 Reliquary Avatar raid charge (30s, +3s/extra T3 cap 60s)."
+  "notes": "Innate 1-slot Paladin job: +25% base Reliquary heal/training rate + enables T3 Reliquary Aveshan Defender raid charge (30s, +3s/extra T3 cap 60s)."
  },
  {
   "id": "job_stablemaster",
