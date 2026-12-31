@@ -180,6 +180,27 @@ func test_heroes_are_sorted_by_level_class_and_job() -> void:
 	assert_eq(Pages.class_label(first.call()), names[0])
 	assert_string_contains(_texts(), "%s (%d)" % [names[0], names.count(names[0])])
 
+func test_a_boss_is_counted_down() -> void:
+	var c: Campaign = play.campaign
+	c.rank = 3
+	c.start_raid()
+	c.field.raiders.clear()
+	assert_false(play.hud._alarm.visible)
+	var seen: Array[String] = []
+	for i in 80:
+		play._process(0.1)
+		if c.field.boss != null:
+			break
+		if play.hud._alarm.visible and (seen.is_empty() or seen[-1] != play.hud._alarm_number.text):
+			seen.append(play.hud._alarm_number.text)
+			play.hud.show_numbers()
+			assert_string_contains(play.hud._strip_text.text, "Boss arriving in " + seen[-1])
+	assert_eq(seen, ["3", "2", "1"] as Array[String])
+	assert_not_null(c.field.boss, "then the boss is there")
+	play._process(0.01)
+	assert_false(play.hud._alarm.visible, "and the red is gone")
+	assert_eq(play.hud._alarm.mouse_filter, Control.MOUSE_FILTER_IGNORE, "taps go through it")
+
 func test_a_raid_is_shown_and_won() -> void:
 	play.campaign.next_raid = 1
 	_run(14.4)

@@ -320,6 +320,7 @@ func _process(delta: float) -> void:
 		else:
 			_follow = null
 	_pass_time(delta if not paused and not hud.busy() else 0.0)
+	hud.show_alarm(campaign.field.boss_in() if campaign.in_raid() else 0.0)
 	_numbers -= delta
 	if _numbers <= 0.0:
 		_numbers = 0.25
@@ -1071,16 +1072,19 @@ func _sample_town(scene: String) -> void:
 			airships.fly(STEP)
 			if i > 600 and airships.bombs.any(func(b: Dictionary) -> bool: return b.t > 0.42 and b.t < 0.51 and (b.from as Vector3).distance_to(b.to) < 6.0 and (b.to as Vector3).z > (b.from as Vector3).z):
 				break
-	if scene == "raid" or scene == "boss":
+	if scene in ["raid", "boss", "countdown"]:
 		c.wave = 7
 		c.bosses_beaten = 3
 		if scene == "boss":
 			c.start_raid()
 			c.field.raiders.clear()
 			c.field.call_boss()
+		elif scene == "countdown":
+			c.start_raid()
+			c.field.raiders.clear()
 		else:
 			c.start_raid()
-		for i in 200 if scene == "raid" else 150:
+		for i in 200 if scene == "raid" else 25 if scene == "countdown" else 150:
 			c.frame(STEP)
 			if not c.in_raid():
 				break

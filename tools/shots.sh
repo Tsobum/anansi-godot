@@ -11,6 +11,8 @@ for n in ${@:-$all}; do
     start) shot $n 1280x720 "" --scene=start ;;
     town) shot $n 1280x720 "" --scene=town --zoom=34 ;;
     raid) shot $n 1280x720 "" --scene=raid --zoom=24 ;;
+    countdown) shot $n 1280x720 "" --scene=countdown --zoom=24 ;;
+    phone-countdown) shot $n 540x1170 "" --scene=countdown --zoom=24 ;;
     boss) shot $n 1280x720 "" --scene=boss --zoom=22 ;;
     river) shot $n 1280x720 "" --scene=town --river=-4 --zoom=26 ;;
     river-low) shot $n 1280x720 "" --scene=town --river=6 --zoom=13 ;;

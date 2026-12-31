@@ -386,6 +386,10 @@ func act(dt: float) -> void:
 			_boss_wait = 0.0
 			call_boss()
 
+## Seconds until the boss of this raid comes, once its wave is beaten; 0 = none on the way.
+func boss_in() -> float:
+	return maxf(0.0, _boss_wait)
+
 func _win() -> void:
 	result = Result.WON
 	for h in heroes:
