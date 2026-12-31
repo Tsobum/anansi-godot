@@ -1000,6 +1000,8 @@ func _take_shot(args: Dictionary) -> void:
 		for id: String in args.gear.split(","):
 			var it := Item.new(campaign.data, id, 2, 3)
 			campaign.heroes[0].gear[it.slot] = it
+	if args.has("sort"):
+		hud.pages._sort = args.sort
 	if args.has("tab"): # the second list of Build and Heroes
 		hud.pages._towns = true
 		hud.pages._staff = true

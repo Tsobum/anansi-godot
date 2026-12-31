@@ -1080,7 +1080,7 @@
  },
  {
   "id": "ab_paladin_reliquary_avatar",
-  "name": "Reliquary Avatar",
+  "name": "Aveshan Defender",
   "owner_type": "building",
   "owner_id": "reliquary",
   "in_game": true,
@@ -1448,7 +1448,7 @@
   "trigger": "cooldown",
   "cooldown_sec": 1.6,
   "effect": "shot",
-  "params": "damage x cycle gear tier, x2 vs flyers; damage_by_tier=[0, 53, 105, 158]; range_by_tier=[0, 210, 235, 260]; flyer_bosses=[\"wyvern_rider\", \"manticore\"]"
+  "params": "damage x cycle gear tier, x2 vs flyers; damage_by_tier=[0, 39, 77, 116]; range_by_tier=[0, 210, 235, 260]; flyer_bosses=[\"wyvern_rider\", \"manticore\"]"
  },
  {
   "id": "ab_bld_thorn_vines",

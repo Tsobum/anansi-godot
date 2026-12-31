@@ -1,6 +1,6 @@
 {
  "_note": "What is still different between the live HTML game and the sheet (Archer main score, minimum scores of subclasses, the balance pass of #298), plus the raid recipe and the quest item prices, which have no tab of their own.",
- "rows": {
+ "rows": {"Abilities": {"ab_bld_air_docks_shot": {"params": "damage x cycle gear tier, x2 vs flyers; damage_by_tier=[0, 53, 105, 158]; range_by_tier=[0, 210, 235, 260]; flyer_bosses=[\"wyvern_rider\", \"manticore\"]"}}, 
   "Equipment": {
    "acc_ring_might": {
     "atk_bonus": 0

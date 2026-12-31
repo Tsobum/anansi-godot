@@ -51,7 +51,7 @@
   "ai_int": 11,
   "tests_player_on": "Protecting casters",
   "card_text": "Blinks 20% closer with Displacement Blur!",
-  "design_notes": "Blinks 20% closer toward the Monolith (min 55px), 1.5s Displacement Blur (45% dodge), 1s Fear on Clerics and Mages nearby (30% resist), and slays one random hero near it per blink (Thief 30% dodge; Paladins and the Avatar are immune)."
+  "design_notes": "Blinks 20% closer toward the Monolith (min 55px), 1.5s Displacement Blur (45% dodge), 1s Fear on Clerics and Mages nearby (30% resist), and slays one random hero near it per blink (Thief 30% dodge; Paladins and the Aveshan Defender are immune)."
  },
  {
   "id": "wyvern_rider",
@@ -311,7 +311,7 @@
   "shout": "Mind the drop!",
   "tests_player_on": "As cycle 1",
   "card_text": "Throws heroes to the edge of the map!",
-  "design_notes": "Owner 2026-12-22: every 10 s; each throw lands 60% of the time (else 'Holds on!'); thrown heroes land at the map edge and are slowed 3 s; the Avatar is immune."
+  "design_notes": "Owner 2026-12-22: every 10 s; each throw lands 60% of the time (else 'Holds on!'); thrown heroes land at the map edge and are slowed 3 s; the Aveshan Defender is immune."
  },
  {
   "id": "gored",
@@ -382,6 +382,6 @@
   "shout": "The earth itself rises!",
   "tests_player_on": "Survival",
   "card_text": "The secret tougher Elder boss (cycle 10, slot 7). Never named in game text; no game end (owner #222).",
-  "design_notes": "Replaces slot 7 of cycle 10; HP = 2x and ATK = 1.2x what the cycle rule gives that slot; armour 2x. Quake every 8 s: 0.6x ATK to every hero within 160 px + 1 s stun (30% save). Devour every 20 s: swallows the highest-level hero in melee range for 6 s (loses 5% max HP per second, spat out early if it takes 5% of its max HP; Paladins and the Avatar immune). Stone Shell once at 50% HP: 10 s of -50% damage taken, reflects 20% of spell damage. At 25% HP it moves 30% faster. Killing it does NOT end the game (owner 2026-12-21); cycles continue. Kit not built yet."
+  "design_notes": "Replaces slot 7 of cycle 10; HP = 2x and ATK = 1.2x what the cycle rule gives that slot; armour 2x. Quake every 8 s: 0.6x ATK to every hero within 160 px + 1 s stun (30% save). Devour every 20 s: swallows the highest-level hero in melee range for 6 s (loses 5% max HP per second, spat out early if it takes 5% of its max HP; Paladins and the Aveshan Defender immune). Stone Shell once at 50% HP: 10 s of -50% damage taken, reflects 20% of spell damage. At 25% HP it moves 30% faster. Killing it does NOT end the game (owner 2026-12-21); cycles continue. Kit not built yet."
  }
 ]

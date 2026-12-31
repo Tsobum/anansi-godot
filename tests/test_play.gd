@@ -154,6 +154,32 @@ func test_building_managers_puts_the_best_hero_in_charge() -> void:
 	_button("Nobody").pressed.emit()
 	assert_false(_texts().contains("Who runs it?"), "the choice closes after it is made")
 
+func test_heroes_are_sorted_by_level_class_and_job() -> void:
+	var c: Campaign = play.campaign
+	c.gold = 5000
+	play.order("hire", c.tavern[0])
+	for h in c.heroes:
+		h.job = ""
+	var worker: Hero = c.heroes[-1]
+	worker.set_job("Farmer")
+	c.heroes[0].level = 7
+	play.hud.open("heroes")
+	var first := func() -> Hero:
+		_button("Open").pressed.emit()
+		var h: Hero = play.hud.about
+		play.hud.back()
+		return h
+	assert_eq(first.call(), c.heroes[0], "highest level first")
+	_button("Job").pressed.emit()
+	assert_eq(first.call(), worker, "those without a job come last")
+	assert_string_contains(_texts(), "Farmer (1)")
+	assert_string_contains(_texts(), "No job yet (%d)" % (c.heroes.size() - 1))
+	_button("Class").pressed.emit()
+	var names: Array = c.heroes.map(func(h: Hero) -> String: return Pages.class_label(h))
+	names.sort()
+	assert_eq(Pages.class_label(first.call()), names[0])
+	assert_string_contains(_texts(), "%s (%d)" % [names[0], names.count(names[0])])
+
 func test_a_raid_is_shown_and_won() -> void:
 	play.campaign.next_raid = 1
 	_run(14.4)
@@ -582,6 +608,12 @@ func test_airships_circle_the_docks_and_bomb_raiders() -> void:
 	assert_false(air.bomb(Vector3.ZERO))
 
 ## One ship for the town: every further dock adds 3% speed and 3% damage, and the cycle's gear counts as for the towers.
+func test_air_docks_hit_slightly_harder_than_a_tower() -> void:
+	var tower := float(play.campaign.field.params(play.campaign.field.abil.ab_bld_tower_shot).damage_per_tier)
+	var docks: Array = play.campaign.field.params(play.campaign.field.abil.ab_bld_air_docks_shot).damage_by_tier
+	for tier in [1, 2, 3]:
+		assert_between(float(docks[tier]) / (tower * tier), 1.05, 1.15, "tier %d" % tier)
+
 func test_more_air_docks_make_the_one_airship_stronger() -> void:
 	var rates := []
 	var harm := []

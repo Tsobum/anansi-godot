@@ -20,6 +20,7 @@ var _towns := false ## Build shows Building Management
 var _staff := false ## Heroes shows Building Managers
 var _kind := "All" ## of the buildings listed in Building Management
 var _runs := "All" ## of the buildings listed in Building Managers
+var _sort := "Level" ## of the heroes
 var _picking: Town.Building ## the building in the list that gets a manager
 var _order: Array[Town.Building] = [] ## kept while the list is open, so that no row moves under a finger
 var _choosing := false ## a manager for the open building
@@ -248,11 +249,28 @@ func _heroes(box: VBoxContainer) -> String:
 	_views(box, ["Heroes", "Building Managers"], _staff, func(on: bool) -> void: _staff = on)
 	if _staff:
 		return _managers(box)
+	var sorts: Array[String] = ["Level", "Class", "Job"]
+	box.add_child(Look.label("Sort by", 15, Look.SOFT))
+	_filter(box, sorts, _sort, func(n: String) -> void: _sort = n)
+	var group := func(h: Hero) -> String: return class_label(h) if _sort == "Class" else h.job if h.job != "" else "No job yet"
+	var groups := {}
+	if _sort != "Level":
+		for h in c.heroes:
+			groups[group.call(h)] = groups.get(group.call(h), 0) + 1
 	var list := c.heroes.duplicate()
-	list.sort_custom(func(a: Hero, b: Hero) -> bool: return a.level > b.level)
+	list.sort_custom(func(a: Hero, b: Hero) -> bool:
+		if _sort != "Level" and group.call(a) != group.call(b):
+			if _sort == "Job" and (a.job == "") != (b.job == ""): # who has none comes last
+				return a.job != ""
+			return group.call(a) < group.call(b)
+		return a.level > b.level if a.level != b.level else a.name < b.name)
+	var last := ""
 	for h: Hero in list:
+		if _sort != "Level" and group.call(h) != last:
+			last = group.call(h)
+			box.add_child(Look.title("%s (%d)" % [last, groups[last]], 19))
 		var see := Look.button("Open", func() -> void: hud.play.show_hero(h, true))
-		var e := Look.entry(Look.picture(Crowd.portrait(h.class_id), 50), h.name, "%s, level %d, %d units\nHealth %d of %d. %s" % [class_label(h), h.level, h.units - 1, ceilf(h.hp), h.max_hp, _state(h)], [see] as Array[Control], Look.BAD if h.status == Hero.Status.SLEEPING else Look.SOFT)
+		var e := Look.entry(Look.picture(Crowd.portrait(h.class_id), 50), h.name, "%s, level %d, %d units\nJob: %s\nHealth %d of %d. %s" % [class_label(h), h.level, h.units - 1, h.job if h.job != "" else "none yet", ceilf(h.hp), h.max_hp, _state(h)], [see] as Array[Control], Look.BAD if h.status == Hero.Status.SLEEPING else Look.SOFT)
 		box.add_child(e)
 	return "Heroes (%d)" % c.heroes.size()
 
