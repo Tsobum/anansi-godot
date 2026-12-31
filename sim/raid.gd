@@ -1056,7 +1056,7 @@ func _airship(b: Town.Building, foes: Array[Raider], dt: float) -> void:
 	b.bomb_cd = ab.cooldown_sec
 	var mark := foes[rng.range_i(0, foes.size() - 1)]
 	var damage := float(params(ab).wave_atk_mult) * wave_average()[1]
-	event("bomb", mark.x, mark.y)
+	event("bomb", mark.x, mark.y, {"by": b.idx})
 	for r in foes:
 		if gap(r.x, r.y, mark.x, mark.y) <= float(ab.radius_px):
 			hit(r, damage, null, By.TOWER)

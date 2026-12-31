@@ -22,6 +22,7 @@ void vertex() {
 		if (grows) { UV.y -= lift * 4.0; }
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (own_paint(UV2.y)) { world = VERTEX + vec3(7.0, 3.0, 5.0); }
 	facing = mat3(MODEL_MATRIX) * NORMAL;
 	who = hash_at(floor(MODEL_MATRIX[3].xz * 10.0));
 	leaf = UV2.y < -0.5 ? -UV2.y : 0.0;
@@ -47,6 +48,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 	if (layer == 51.0 && ((uv.x > 0.723 && uv.x < 0.871 && uv.y > 0.05 && uv.y < 0.165) || (uv.x > 0.6875 && uv.x < 0.875 && uv.y > 0.52 && uv.y < 0.70) || (uv.x > 0.22 && uv.x < 0.406 && uv.y > 0.82))) { // the assassins: warm windows
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return vec3(1.0, 0.68, 0.30) * smoothstep(0.55, 0.80, f.r) * smoothstep(0.16, 0.34, f.r - f.b);
+	}
+	if (layer == 52.0 && ((uv.x > 0.27 && uv.x < 0.45 && uv.y > 0.44 && uv.y < 0.515) || (uv.x > 0.80 && uv.x < 0.90 && uv.y > 0.265 && uv.y < 0.36))) { // the airship's cabin
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return vec3(1.0, 0.66, 0.28) * smoothstep(0.60, 0.84, f.r) * smoothstep(0.14, 0.32, f.r - f.b);
 	}
 	if (layer == 49.0) { // the astrologers: star glass and gold lattice in the domes, coloured windows, a glasshouse
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;

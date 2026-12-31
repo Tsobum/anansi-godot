@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|nexuses|contracts|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|nexuses|contracts|airship|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -17,6 +17,7 @@ var data := MasterData.new(false)
 var campaign: Campaign
 var view: TownView
 var crowd: Crowd
+var airships: Airships
 var rig := CameraRig.new()
 var hud := Hud.new()
 var paused := false
@@ -232,7 +233,7 @@ func _begin(seed_value: int) -> void:
 
 func _show(c: Campaign, seed_value: int) -> void:
 	_seed = seed_value
-	for n: Node in [view, crowd]:
+	for n: Node in [view, crowd, airships]:
 		if n != null:
 			n.queue_free()
 	campaign = c
@@ -243,6 +244,9 @@ func _show(c: Campaign, seed_value: int) -> void:
 	crowd = Crowd.new()
 	add_child(crowd)
 	crowd.setup(campaign, view)
+	airships = Airships.new()
+	add_child(airships)
+	airships.setup(campaign, view)
 	rig.limit = SIZE
 	rig.ground = view.ground
 	rig.focus = Vector3(SIZE * 0.5, 0, SIZE * 0.5 + 1.0)
@@ -308,6 +312,7 @@ func _process(delta: float) -> void:
 	hud._compass.show_state(rig.yaw, campaign.lanes, campaign.next_lane if campaign.in_raid() or campaign.scouted else "")
 	crowd.yaw = rig.yaw
 	crowd.draw(delta if not paused and not hud.busy() else 0.0)
+	airships.fly(delta * speed if not paused and not hud.busy() else 0.0)
 	if _follow != null:
 		if _follow in campaign.heroes and _follow.status != Hero.Status.QUESTING:
 			var p := crowd.where(_follow)
@@ -575,6 +580,8 @@ func _field_events() -> void:
 				crowd.shoot(at + Vector3(0, 1.2, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(0.62, 0.80, 1.0), 1.6)
 			"tower":
 				crowd.shoot(at + Vector3(0, 1.6 + 0.4 * e.tier, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(1.0, 0.86, 0.5) if e.tier == 1 else Color(0.55, 0.88, 1.0), 1.8)
+			"bomb" when e.has("by") and airships.bomb(e.by, at):
+				pass # it falls from the ship
 			"bomb", "boulder":
 				crowd.shoot(at + Vector3(0, 7, 0), at, Color(1.0, 0.6, 0.3), 3.0)
 			"boss_arrives":
@@ -864,6 +871,10 @@ func _take_shot(args: Dictionary) -> void:
 	var scene: String = args.get("scene", "start")
 	if scene != "start":
 		_sample_town(scene)
+	if scene == "airraid":
+		paused = true # keep that moment
+		var ship_at: Vector3 = airships.ships.values()[0].node.position
+		rig.focus = ship_at.lerp(airships.bombs[-1].to, 0.6) if not airships.bombs.is_empty() else ship_at
 	if args.has("models"):
 		test_town()
 		if args.models == "trees":
@@ -945,6 +956,10 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "docks":
 			rig.focus = Vector3(dock_row.x + 4.0, 0.0, dock_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
+		airships.fly(0.0)
+		if args.models == "airship" and not airships.ships.is_empty():
+			var ship: Node3D = airships.ships.values()[0].node
+			rig.focus = ship.position + Vector3(0, 0.3, 0)
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)
 			rig.yaw = BuildingArt.lay(farm_hill, view.ground)[0] + 0.5 # from the foot of the hill
@@ -1028,6 +1043,22 @@ func _sample_town(scene: String) -> void:
 		c._join(h)
 		h.refresh()
 		h.hp = h.max_hp
+	if scene == "airraid": # a raid under the pirates' airship, at the moment one of its bombs goes off
+		for b in c.town.living():
+			if b.id == "air_docks":
+				b.level = 7
+		c.wave = 7
+		c.bosses_beaten = 3
+		c.start_raid()
+		for i in 2400:
+			c.frame(STEP)
+			if not c.in_raid():
+				break
+			_field_events()
+			crowd.draw(STEP)
+			airships.fly(STEP)
+			if i > 600 and airships.bombs.any(func(b: Dictionary) -> bool: return b.t > 0.42 and b.t < 0.51 and (b.from as Vector3).distance_to(b.to) < 6.0 and (b.to as Vector3).z > (b.from as Vector3).z):
+				break
 	if scene == "raid" or scene == "boss":
 		c.wave = 7
 		c.bosses_beaten = 3
@@ -1043,4 +1074,5 @@ func _sample_town(scene: String) -> void:
 				break
 			_field_events()
 			crowd.draw(STEP)
+			airships.fly(STEP)
 	c.events.clear()

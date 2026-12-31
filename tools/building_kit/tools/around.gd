@@ -34,7 +34,9 @@ func _initialize() -> void:
 	var at := Vector3(0, 0.28, 0)
 	var land := MeshInstance3D.new(); land.mesh = PlaneMesh.new(); land.mesh.size = Vector2(40, 40)
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.50, 0.60, 0.40); land.material_override = gm; vp.add_child(land)
-	cam.position = at + Vector3(0, sin(0.52), cos(0.52)) * 20; cam.look_at(at)
+	var from := deg_to_rad(float(OS.get_environment("PITCH"))) if OS.has_environment("PITCH") else 0.52     # PITCH=-20 looks from below: for what flies
+	land.visible = from == 0.52
+	cam.position = at + Vector3(0, sin(from), cos(from)) * 20; cam.look_at(at)
 	for i in 5: await process_frame
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png("res://out/%s.png" % a[0]); print("STAT ok"); quit()

@@ -22,6 +22,7 @@ void vertex() {
 		if (grows) { UV.y -= lift * 4.0; }
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (own_paint(UV2.y)) { world = VERTEX + vec3(7.0, 3.0, 5.0); }
 	facing = mat3(MODEL_MATRIX) * NORMAL;
 	who = hash_at(floor(MODEL_MATRIX[3].xz * 10.0));
 	leaf = UV2.y < -0.5 ? -UV2.y : 0.0;

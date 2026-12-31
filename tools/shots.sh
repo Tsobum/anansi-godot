@@ -150,6 +150,12 @@ for n in ${@:-$all}; do
     contracts-night) shot $n 1280x720 "" --models=contracts --zoom=11 --clock=0.0 ;;
     contracts-back-night) shot $n 1280x720 "" --models=contracts --zoom=11 --turn=180 --clock=0.0 ;;
     contracts-autumn) shot $n 1280x720 "" --models=contracts --zoom=11 --season=2 --clock=0.42 ;;
+    airship) shot $n 1280x720 "" --models=airship --zoom=10 --clock=0.42 ;;
+    airship-back) shot $n 1280x720 "" --models=airship --zoom=10 --turn=180 --clock=0.42 ;;
+    airship-night) shot $n 1280x720 "" --models=airship --zoom=10 --turn=90 --clock=0.0 ;;
+    airship-mid) shot $n 1280x720 "" --models=airship --zoom=24 --clock=0.42 ;;
+    airship-far) shot $n 1280x720 "" --models=airship --zoom=58 --clock=0.42 ;;
+    airship-raid) shot $n 1280x720 "" --scene=airraid --zoom=16 --clock=0.42 ;;
     contracts-winter) shot $n 1280x720 "" --models=contracts --zoom=11 --season=3 --clock=0.42 ;;
     nexuses) shot $n 1280x720 "" --models=nexuses --zoom=11 --clock=0.42 ;;
     nexuses-back) shot $n 1280x720 "" --models=nexuses --zoom=11 --turn=180 --clock=0.42 ;;
