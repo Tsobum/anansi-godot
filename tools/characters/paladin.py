@@ -163,7 +163,7 @@ def long_(a, r):
     return el(s * (180 - d * w / 90), rx * f, rz * f, y - (.3 * math.cos(math.radians(d * 11)) if r == 4 and H.L == 0 else 0) + (.004 * d if r == 4 else 0), 2.7 if r > 1 else 2.0)
 
 
-def hair():
+def hair(braid_=True):
     H.part('Hair'); bind(rig.only('Head')); mid = lambda m: V(0, min(m[1], 12) - .3, 0); A = pick([-180, -150, -120, -90, -66, -52, -39, -25, -14, -7, 0, 7, 14, 25, 39, 52, 66, 90, 120, 150, 180], [-180, -120, -66, -39, -14, 0, 14, 39, 66, 120, 180], [-180, -90, -39, 0, 39, 90, 180])
     round_(cap, pick((0, .25, .5, .75, 1), (0, .5, 1), (0, .55, 1)), 'hairF', 'hairB', A, mid)
     bind(follow); B = list(np.linspace(90, 270, pick(15, 7, 5))); round_(long_, pick((0, 1, 2, 3, 4), (0, 2, 4), (0, 4)), None, 'hairB', B, lambda m: V(0, m[1] + .2, 0))
@@ -172,6 +172,11 @@ def hair():
     G = np.linspace(100, 260, pick(7, 4)); grid([[long_(a if a <= 180 else a - 360, q) * V(.85, 1, .84) for a in G] for q in pick((0, 2, 3), (0, 3))], lambda u, v: cell('strands', tri(u * 3), v), lambda m: V(0, m[1], 0) + V(m[0], 0, m[2]) * 3, dark=.25)
     if H.L == 0: bind(rig.only('Head')); E = [a for a in A if abs(a) <= 90]; grid([[cap(a, 1) for a in E], [cap(a, 1) * V(.86, 1, .86) + V(0, .12, 0) for a in E]], lambda u, v: cell('strands', tri(u * 5), .5), V(0, 14, 0), dark=.25)
     # the braid, round the back of the head, and its clasp: a small sun
+    if braid_: plait()
+    locks()
+
+
+def plait():
     bind(rig.only('Head')); k = pick(19, 7); C = []
     for a in np.linspace(70, 290, k): b = a if a <= 180 else a - 360; d = (180 - abs(b)) / 110; C.append((b, 11.35 + .85 * d ** 1.3 - (.0 if d < .8 else (d - .8) * 1.5)))
     def braid(q): a = math.pi - abs(math.atan2(q[0], q[2])); a = min(a * .8, 1.4); return seen('hairB', V(math.copysign(2.5 * math.sin(a), q[0]), q[1], 0))
@@ -179,6 +184,9 @@ def hair():
     for i, (a, y) in enumerate(C): w = ((.31 if i % 2 else .22) if H.L == 0 else .27) * (.3 if i in (0, k - 1) else 1); o = el(a, 1, .97, 0); c = el(a, 2.48, 2.4, y); rows.append([c + V(0, w, 0), c + o * w * .95 + V(0, w * .3, 0), c + o * w * .95 - V(0, w * .4, 0), c - V(0, w, 0)] if H.L == 0 else [c + V(0, w, 0), c + o * w, c - V(0, w, 0)])
     laid(rows, None, lambda m: V(m[0] * .9, m[1], m[2] * .9), False, 0, braid)
     if H.L == 0: c = V(0, 11.2, -2.72); st = [c + V(math.sin(q) * r, math.cos(q) * r, .1) for q, r in ((math.pi * i / 8, (.66, .3, .44, .3)[i % 4]) for i in range(16))]; put([(st[i], st[(i + 1) % 16], c - V(0, 0, .16)) for i in range(16)], [(seen('hairB', st[i]), seen('hairB', st[(i + 1) % 16]), seen('hairB', c)) for i in range(16)], c + V(0, 0, 2), False)
+
+
+def locks():
     # locks before the ears, over the armour, and curls beside the shoulders
     bind(follow)
     def curl(P, W, name='strands'):
