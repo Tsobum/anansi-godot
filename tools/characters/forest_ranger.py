@@ -58,7 +58,7 @@ def body():
     for s in (1, -1): leg(s); arm(s)
 
 
-def leg(s):
+def leg(s, knee=True):
     K = '.L' if s > 0 else '.R'; x = 1.6 * s; bind(rig.leg(K)); n = pick(9, 5, 3); mid = lambda m: V(x, m[1], 0)
     P = lambda y, r, dx=0.0, z=0.0: [V(x + dx * s + math.sin(q) * r, y, z + math.cos(q) * r) for q in np.linspace(0, 2 * math.pi, n + 1)]
     if H.L == 2: grid([P(4.4, 1.05, -.25), P(2.2, 1.05)], lambda u, v: cell('pants', tri(u * 2), v), mid); grid([P(2.3, 1.0), P(.02, .95, 0, .35)], lambda u, v: cell('boot', tri(u * 2), v), mid); return
@@ -67,7 +67,7 @@ def leg(s):
     grid([P(*r) for r in pick([(2.3, .95), (2.26, 1.08), (1.46, 1.02)], [(2.3, 1.06), (1.46, 1.02)])], lambda u, v: cell('bootcuff', tri(u * 2), v), mid)
     if H.L == 0: grid([P(1.46, 1.02), P(1.52, .8)], lambda u, v: cell('boot', tri(u * 2), .1), V(x, 3, 0), dark=.35)
     # knee plate: a hexagon with a ridge
-    bind(lambda q: {'Calf' + K: .55, 'Thigh' + K: .45}); o = [(.5, 0), (.97, .27), (.98, .7), (.5, 1), (.02, .7), (.03, .27)]; c = V(x, 2.36, 1.52); k = [V(x + (u - .5) * 1.4, 3.02 - 1.36 * v, 1.26 - .42 * abs(u - .5) * 2) for u, v in o]; put([(k[i], k[(i + 1) % 6], c) for i in range(6)], [(cell('knee', *o[i]), cell('knee', *o[(i + 1) % 6]), cell('knee', .45, .42)) for i in range(6)], V(x, 2.36, .2), False)
+    if knee: bind(lambda q: {'Calf' + K: .55, 'Thigh' + K: .45}); o = [(.5, 0), (.97, .27), (.98, .7), (.5, 1), (.02, .7), (.03, .27)]; c = V(x, 2.36, 1.52); k = [V(x + (u - .5) * 1.4, 3.02 - 1.36 * v, 1.26 - .42 * abs(u - .5) * 2) for u, v in o]; put([(k[i], k[(i + 1) % 6], c) for i in range(6)], [(cell('knee', *o[i]), cell('knee', *o[(i + 1) % 6]), cell('knee', .45, .42)) for i in range(6)], V(x, 2.36, .2), False)
     # boot
     bind(rig.only('Foot' + K)); B = [(-.95, .5, .6), (-.6, .82, .9), (.35, .9, .92), (1.05, .94, .7), (1.5, .74, .44), (1.68, .4, .25)] if H.L == 0 else [(-.9, .7, .8), (.4, .9, .88), (1.6, .66, .38)]; j_ = pick(6, 3); rows = [[V(x + w * math.cos(math.pi * j / j_), .02 + h * math.sin(math.pi * j / j_) ** .75, z) for j in range(j_ + 1)] for z, w, h in B]; low = lambda q: V(x, .1, min(max(q[2], -.6), 1.0))
     front = lambda q: cell('foot', .5 + .47 * (q[0] - x) / .94 * -s, .62 * max(q[2] - .1, 0) / 1.3 if q[2] < 1.4 else .62 + .34 * (1 - min((q[1] - .02) / .45, 1)))
@@ -75,16 +75,18 @@ def leg(s):
     for e, w in ((rows[-1], 0), (rows[0], 1)): put([(e[j], e[j + 1], e[0]) for j in range(1, j_)], [tuple(front(q) if not w else cell('boot', .5 + .45 * (q[0] - x), 1 - .8 * q[1]) for q in (e[j], e[j + 1], e[0])) for j in range(1, j_)], V(x, .1, w), False)
 
 
-def arm(s):
+def arm(s, plate=True, puff=0.0):
+    """plate: over the back of the hand. puff: how much wider the sleeve is at the elbow."""
     K = '.L' if s > 0 else '.R'; M = lambda x, y, z: V(x * s, y, z); sh, e, wr = rig.AT['Arm' + K], rig.AT['Fore' + K], rig.AT['Hand' + K]; ua = (e - sh) / np.linalg.norm(e - sh); fa = (wr - e) / np.linalg.norm(wr - e); n = pick(8, 5, 3); side = M(1, 0, 0); bind(rig.arm(K))
     if H.L == 2: tube([sh + M(-.5, -.2, 0), e, wr], [.7, .85, .75], 3, 'sleeve', 1, False); bind(rig.only('Hand' + K)); tube([wr, wr + fa * 1.6], [.75, .45], 3, 'glove', 1, False); return
-    r = [(sh + M(-.6, -.1, 0), .7), (sh + ua * .5, .8), (e - ua * .45, .86), (e + fa * .1, .86), (e + fa * .5, .7)] if H.L == 0 else [(sh + M(-.5, -.1, 0), .7), (e - ua * .1, .86), (e + fa * .5, .72)]
+    r = [(sh + M(-.6, -.1, 0), .7), (sh + ua * .5, .8), (e - ua * .45, .86 + puff), (e + fa * .1, .86 + puff), (e + fa * .5, .7)] if H.L == 0 else [(sh + M(-.5, -.1, 0), .7), (e - ua * .1, .86 + puff), (e + fa * .5, .72)]
     tube([p for p, _ in r], [q for _, q in r], n, 'sleeve', 1, False, 2); tube([e + fa * .3, wr + fa * .05], [.76, .64], n, 'wrap', 1, False)
     # bracer and the plate over the back of the hand: on the outside of the arm
     x = side - fa * (side @ fa); x /= np.linalg.norm(x); z = V(0, 0, 1) - fa * fa[2]; z -= x * (z @ x); z /= np.linalg.norm(z); m = pick(6, 4)
     def shell(rows, name, c): grid([[c + fa * (t - k * abs(q - 90) / 90) + (x * math.sin(math.radians(q)) + z * math.cos(math.radians(q))) * w for q in np.linspace(-8, 188, m + 1)] for t, w, k in rows], lambda u, v: cell(name, .97 - .94 * tri(u * 2), v), lambda p: c + fa * ((p - c) @ fa), smooth=False)
     shell(pick([(-.32, 1.0, -.35), (.5, .92, 0), (1.45, .86, 0)], [(-.32, 1.0, -.35), (1.45, .88, 0)]), 'vambrace', e)
-    bind(rig.only('Hand' + K)); shell([(-.18, .84, 0), (.62, .9, .1)], 'cuff', wr)
+    bind(rig.only('Hand' + K))
+    if plate: shell([(-.18, .84, 0), (.62, .9, .1)], 'cuff', wr)
     h = wr + fa * .62 + M(0, 0, .1)     # mitten hands in gloves without fingers
     if H.L == 0:
         tube([wr - fa * .1, wr + fa * .15, h, h + fa * .42], [.56, .6, .74, .74], 7, 'glove', .85, False, 1, 0, side); tube([h + fa * .4, h + fa * .75, h + fa * 1.05, h + fa * 1.2], [.68, .64, .48, .16], 7, 'skin', .85, True, 1, 0, side)
@@ -128,6 +130,12 @@ def cape():
 
 # ---------------------------------------------------------------- belt, brooch, pouches, dagger
 def raised(k, tip, name, away): n = len(k); put([(k[i], k[(i + 1) % n], tip) for i in range(n)], [(seen(name, k[i]), seen(name, k[(i + 1) % n]), seen(name, tip)) for i in range(n)], away, False)
+def pouch(p, size):
+    g = rig.skirt(p); bind(lambda _: g); d = p - V(0, p[1], 0); d[2] *= 1.6; b = axes(d); box(p, size, b, 'pouch', 'leather')
+    q = [p + b @ (V(x, y, -1) * size / 2) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]; put([(q[0], q[1], q[2]), (q[0], q[2], q[3])], [[cell('leather', *c) for c in k] for k in (((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1)))], p, False, .1)
+    if H.L == 0: grid([[p + b @ V(x * size[0] * .53, y + (size[1] - 1.05) / 2, z) for x in (-1, 1)] for y, z in ((.54, -.26), (.6, .1), (.46, .38), (.02, .4))], lambda u, v: cell('pouch', u, v * .5), p, smooth=False)
+
+
 def belt():
     H.part('Belt'); bind(rig.torso)
     if H.L == 2: return
@@ -140,9 +148,7 @@ def belt():
     # the brooch: a blue crystal
     c = V(1.6, 7.72, 2.02); k = [c + V(0, .44, 0), c + V(.38, .02, -.16), c + V(0, -.44, 0), c + V(-.38, .02, .04)]; t = [(.5, .03), (.97, .47), (.48, .97), (.03, .5)]; put([(k[i], k[(i + 1) % 4], c + V(0, 0, .16)) for i in range(4)], [(cell('gem', *t[i]), cell('gem', *t[(i + 1) % 4]), cell('gem', .5, .48)) for i in range(4)], c - V(0, 0, 1), False)
     for a, y, w, o in ((38, 4.62, .95, .42), (-84, 4.85, .85, .4)):
-        p = tunic(a, y, o); g = rig.skirt(p); bind(lambda _: g); d = p - V(0, p[1], 0); d[2] *= 1.6; b = axes(d); size = V(w, 1.05, .6); box(p, size, b, 'pouch', 'leather')
-        q = [p + b @ (V(x, y, -1) * size / 2) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]; put([(q[0], q[1], q[2]), (q[0], q[2], q[3])], [[cell('leather', *c) for c in k] for k in (((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1)))], p, False, .1)
-        if H.L == 0: grid([[p + b @ V(x * w * .53, y, z) for x in (-1, 1)] for y, z in ((.54, -.26), (.6, .1), (.46, .38), (.02, .4))], lambda u, v: cell('pouch', u, v * .5), p, smooth=False)
+        pouch(tunic(a, y, o), V(w, 1.05, .6))
 
 
 def dagger():

@@ -163,39 +163,46 @@ def long_(a, r):
     return el(s * (180 - d * w / 90), rx * f, rz * f, y - (.3 * math.cos(math.radians(d * 11)) if r == 4 and H.L == 0 else 0) + (.004 * d if r == 4 else 0), 2.7 if r > 1 else 2.0)
 
 
-def hair(braid_=True):
+def hair(braid_=True, front=None, ear=90):
+    """front: what hangs before the ears, if not her locks. ear: the angle where the long hair begins."""
     H.part('Hair'); bind(rig.only('Head')); mid = lambda m: V(0, min(m[1], 12) - .3, 0); A = pick([-180, -150, -120, -90, -66, -52, -39, -25, -14, -7, 0, 7, 14, 25, 39, 52, 66, 90, 120, 150, 180], [-180, -120, -66, -39, -14, 0, 14, 39, 66, 120, 180], [-180, -90, -39, 0, 39, 90, 180])
     round_(cap, pick((0, .25, .5, .75, 1), (0, .5, 1), (0, .55, 1)), 'hairF', 'hairB', A, mid)
-    bind(follow); B = list(np.linspace(90, 270, pick(15, 7, 5))); round_(long_, pick((0, 1, 2, 3, 4), (0, 2, 4), (0, 4)), None, 'hairB', B, lambda m: V(0, m[1] + .2, 0))
+    bind(follow); B = list(np.linspace(ear, 360 - ear, pick(15, 7, 5))); round_(long_, pick((0, 1, 2, 3, 4), (0, 2, 4), (0, 4)), None, 'hairB', B, lambda m: V(0, m[1] + .2, 0))
     if H.L == 2: return
     # its inside, seen below the ears and round the brow
     G = np.linspace(100, 260, pick(7, 4)); grid([[long_(a if a <= 180 else a - 360, q) * V(.85, 1, .84) for a in G] for q in pick((0, 2, 3), (0, 3))], lambda u, v: cell('strands', tri(u * 3), v), lambda m: V(0, m[1], 0) + V(m[0], 0, m[2]) * 3, dark=.25)
     if H.L == 0: bind(rig.only('Head')); E = [a for a in A if abs(a) <= 90]; grid([[cap(a, 1) for a in E], [cap(a, 1) * V(.86, 1, .86) + V(0, .12, 0) for a in E]], lambda u, v: cell('strands', tri(u * 5), .5), V(0, 14, 0), dark=.25)
     # the braid, round the back of the head, and its clasp: a small sun
     if braid_: plait()
-    locks()
+    (front or locks)()
+    ears()
 
 
-def plait():
+def plait(low=11.35, clasp=True):
     bind(rig.only('Head')); k = pick(19, 7); C = []
-    for a in np.linspace(70, 290, k): b = a if a <= 180 else a - 360; d = (180 - abs(b)) / 110; C.append((b, 11.35 + .85 * d ** 1.3 - (.0 if d < .8 else (d - .8) * 1.5)))
+    for a in np.linspace(70, 290, k): b = a if a <= 180 else a - 360; d = (180 - abs(b)) / 110; C.append((b, low + (12.2 - low) * d ** 1.3 - (.0 if d < .8 else (d - .8) * 1.5)))
     def braid(q): a = math.pi - abs(math.atan2(q[0], q[2])); a = min(a * .8, 1.4); return seen('hairB', V(math.copysign(2.5 * math.sin(a), q[0]), q[1], 0))
     rows = []
     for i, (a, y) in enumerate(C): w = ((.31 if i % 2 else .22) if H.L == 0 else .27) * (.3 if i in (0, k - 1) else 1); o = el(a, 1, .97, 0); c = el(a, 2.48, 2.4, y); rows.append([c + V(0, w, 0), c + o * w * .95 + V(0, w * .3, 0), c + o * w * .95 - V(0, w * .4, 0), c - V(0, w, 0)] if H.L == 0 else [c + V(0, w, 0), c + o * w, c - V(0, w, 0)])
     laid(rows, None, lambda m: V(m[0] * .9, m[1], m[2] * .9), False, 0, braid)
-    if H.L == 0: c = V(0, 11.2, -2.72); st = [c + V(math.sin(q) * r, math.cos(q) * r, .1) for q, r in ((math.pi * i / 8, (.66, .3, .44, .3)[i % 4]) for i in range(16))]; put([(st[i], st[(i + 1) % 16], c - V(0, 0, .16)) for i in range(16)], [(seen('hairB', st[i]), seen('hairB', st[(i + 1) % 16]), seen('hairB', c)) for i in range(16)], c + V(0, 0, 2), False)
+    if H.L == 0 and clasp: c = V(0, 11.2, -2.72); st = [c + V(math.sin(q) * r, math.cos(q) * r, .1) for q, r in ((math.pi * i / 8, (.66, .3, .44, .3)[i % 4]) for i in range(16))]; put([(st[i], st[(i + 1) % 16], c - V(0, 0, .16)) for i in range(16)], [(seen('hairB', st[i]), seen('hairB', st[(i + 1) % 16]), seen('hairB', c)) for i in range(16)], c + V(0, 0, 2), False)
+
+
+def curl(P, W, name='strands'):
+    rows = []
+    for i, (p, w) in enumerate(zip(P, W)): d = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; o = p - V(0, p[1], 0); o /= np.linalg.norm(o); t = np.cross(d, o); t /= np.linalg.norm(t); rows.append([p + t * w / 2, p + o * w * .3, p - t * w / 2, p - o * w * .12, p + t * w / 2] if H.L == 0 else [p + t * w / 2, p + o * w * .3, p - t * w / 2])
+    grid(rows, lambda u, v: cell(name, .05 + .75 * tri(u * 2), .02 + .96 * v), lambda m: sum(P) / len(P) * 0 + min(P, key=lambda q: np.linalg.norm(q - m)), smooth=False)
 
 
 def locks():
     # locks before the ears, over the armour, and curls beside the shoulders
     bind(follow)
-    def curl(P, W, name='strands'):
-        rows = []
-        for i, (p, w) in enumerate(zip(P, W)): d = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; o = p - V(0, p[1], 0); o /= np.linalg.norm(o); t = np.cross(d, o); t /= np.linalg.norm(t); rows.append([p + t * w / 2, p + o * w * .3, p - t * w / 2, p - o * w * .12, p + t * w / 2] if H.L == 0 else [p + t * w / 2, p + o * w * .3, p - t * w / 2])
-        grid(rows, lambda u, v: cell(name, .05 + .75 * tri(u * 2), .02 + .96 * v), lambda m: sum(P) / len(P) * 0 + min(P, key=lambda q: np.linalg.norm(q - m)), smooth=False)
     for s in (1, -1):
         M = lambda x, y, z: V(x * s, y, z); curl(pick([M(2.0, 11.3, 1.12), M(2.1, 10.3, 1.08), M(1.98, 9.5, 1.45), M(1.92, 8.8, 1.88), M(1.7, 8.1, 2.12), M(1.66, 7.5, 2.16), M(1.5, 7.05, 2.16), M(1.56, 6.75, 2.14)], [M(2.02, 11.3, 1.1), M(1.82, 9.0, 1.75), M(1.45, 7.0, 2.2)]), pick((.5, .62, .6, .56, .5, .4, .26, .03), (.75, .6, .05)))
-    if H.L == 0:     # ears
+
+
+def ears():
+    if H.L == 0:
         bind(rig.only('Head'))
         for s in (1, -1):
             c = V(1.98 * s, 10.42, .1); d = V(.7 * s, 0, -.3); e = [c + d * (.35 + .65 * math.cos(q)) + V(0, .54 * math.sin(q), 0) for q in np.linspace(-math.pi / 2 - .3, math.pi / 2 + .3, 8)]; m = c + d * .45 + V(.02 * s, 0, .1); f = lambda u, v: cell('face', u, v)
