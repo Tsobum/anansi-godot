@@ -644,6 +644,22 @@ func test_reliquaries() -> void:
 	assert_gte(play.relic_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_observatories() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("prism_array", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "prism_array %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 2450], [30.0, 880], [90.0, 270]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "prism_array %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "prism_array %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("prism_array"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.star_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_buildings_turn() -> void:
 	play.campaign.gold = 5000
 	var turn_key := InputEventKey.new()
@@ -723,7 +739,7 @@ func test_the_test_town_menu_leads_to_every_row() -> void:
 	play.hud.open("menu")
 	var names: Array = play.hud._content.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.begins_with("Go to"))
 	assert_eq(names.size(), Pages.ROWS.size() + 1)
-	assert_eq(names[0].text, "Go to the reliquaries", "the newest buildings come first")
+	assert_eq(names[0].text, "Go to the observatories", "the newest buildings come first")
 	for b: Button in names:
 		assert_false(b.disabled, b.text)
 	names[0].pressed.emit()
