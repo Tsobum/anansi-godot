@@ -645,6 +645,7 @@ func _sky_buttons(box: VBoxContainer) -> void:
 
 ## Rows of finished buildings in the test town, newest first: name, where `play` keeps their corner, the middle of the row from there.
 const ROWS := [
+	["the elemental nexus", "nexus_row", Vector2(4.0, 3.6)],
 	["the observatories", "star_row", Vector2(4.0, 3.6)],
 	["the reliquaries", "relic_row", Vector2(4.0, 3.6)],
 	["the gambling halls", "gamble_row", Vector2(4.0, 3.6)],

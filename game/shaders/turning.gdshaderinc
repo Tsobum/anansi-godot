@@ -3,12 +3,13 @@
 // starts again after an hour.
 const float TURNING = 19.5;
 vec3 turn_middle(float which) {
-	return which < 20.5 ? vec3(0.27716, 1.3125, 0.27716) : which < 21.5 ? vec3(-0.29139, 2.1125, 0.50861) : which < 22.5 ? vec3(0.0, 0.4375, 0.0) : vec3(0.0, 0.4875, -0.275);
+	return which < 20.5 ? vec3(0.27716, 1.3125, 0.27716) : which < 21.5 ? vec3(-0.29139, 2.1125, 0.50861) : which < 22.5 ? vec3(0.0, 0.4375, 0.0) : which < 23.5 ? vec3(0.0, 0.4875, -0.275) : vec3(0.0); // 24: rings and crystals that float round the middle of the plot
 }
 mat3 turn_by(float which, float time, vec2 place) {
 	bool wheel = which > 21.5;
-	vec3 k = wheel ? vec3(1.0, 0.0, 0.0) : vec3(0.70711, 0.0, 0.70711);
-	float a = TAU * (time * (wheel ? 260.0 : 240.0) / 3600.0 + fract(dot(place, vec2(0.37, 0.61))));
+	bool ring = which > 23.5;
+	vec3 k = ring ? vec3(0.0, 1.0, 0.0) : wheel ? vec3(1.0, 0.0, 0.0) : vec3(0.70711, 0.0, 0.70711);
+	float a = TAU * (time * (ring ? 90.0 : wheel ? 260.0 : 240.0) / 3600.0 + fract(dot(place, vec2(0.37, 0.61))));
 	float c = cos(a);
 	float s = sin(a);
 	vec3 q = k * (1.0 - c);

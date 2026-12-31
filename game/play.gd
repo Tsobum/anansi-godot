@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|nexuses|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -93,6 +93,7 @@ var armory_row := Vector2i(-1, -1) ## and the three armories
 var forester_row := Vector2i(-1, -1) ## and the three forester's camps
 var thief_row := Vector2i(-1, -1) ## and the thieves' three houses
 var guild_row := Vector2i(-1, -1) ## and the three thieves' guilds
+var nexus_row := Vector2i(-1, -1) ## and the rift, the pylon and the nexus
 var star_row := Vector2i(-1, -1) ## and the star station, the observatory and the prism array
 var relic_row := Vector2i(-1, -1) ## and the memorial hall, the sacred grounds and the reliquary
 var gamble_row := Vector2i(-1, -1) ## and the dice den, the gambling hall and the casino
@@ -161,6 +162,7 @@ func _show_row() -> void:
 	gamble_row = _line_up(Vector2i(9, 5), [["gambling_hall", 0, 1], ["gambling_hall", 3, 4], ["gambling_hall", 6, 7]])
 	relic_row = _line_up(Vector2i(9, 5), [["reliquary", 0, 1], ["reliquary", 3, 4], ["reliquary", 6, 7]])
 	star_row = _line_up(Vector2i(9, 5), [["prism_array", 0, 1], ["prism_array", 3, 4], ["prism_array", 6, 7]])
+	nexus_row = _line_up(Vector2i(9, 5), [["elemental_nexus", 0, 1], ["elemental_nexus", 3, 4], ["elemental_nexus", 6, 7]])
 	if first.x >= 0:
 		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
 		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
@@ -920,6 +922,9 @@ func _take_shot(args: Dictionary) -> void:
 		if args.models == "casinos":
 			rig.focus = Vector3(gamble_row.x + 4.0, 0.0, gamble_row.y + 3.6)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.8
+		if args.models == "nexuses":
+			rig.focus = Vector3(nexus_row.x + 4.0, 0.0, nexus_row.y + 3.6)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 1.0
 		if args.models == "observatories":
 			rig.focus = Vector3(star_row.x + 4.0, 0.0, star_row.y + 3.6)
 		if args.models == "reliquaries":

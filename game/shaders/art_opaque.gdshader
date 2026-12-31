@@ -4,6 +4,7 @@ render_mode diffuse_lambert, specular_disabled;
 #include "res://game/shaders/wash.gdshaderinc"
 #include "res://game/shaders/weather.gdshaderinc"
 #include "res://game/shaders/turning.gdshaderinc"
+#include "res://game/shaders/nexus.gdshaderinc"
 varying vec3 world;
 varying flat float who; // a number of its own for each copy
 varying flat float leaf; // kind of tree whose leaf this is; 0 = no leaf
@@ -141,12 +142,15 @@ void fragment() {
 	if (wet) { c = lay_wash(c, world, facing, 0.62); }
 	vec4 g = texture(wash, world.xz * 0.45 + world.y * 0.3);
 	bool shines = layer == 32.0 && (UV.y < 0.25 || (UV.x < 0.5 && UV.y > 0.5 && t.b - t.r > 0.20)); // crystals and marks; the blue lines of the stone circle
-	if (layer != 16.0 && !shines) { c = snow_on(soak(c), normalize(facing).y, g.r * 0.6 + g.g * 0.4); }
+	vec4 own = layer == 50.0 ? nexus_glow(UV, t.rgb) : vec4(0.0);
+	if (own.w > 0.5) { c = t.rgb; }
+	if (layer != 16.0 && !shines && own.w < 0.5) { c = snow_on(soak(c), normalize(facing).y, g.r * 0.6 + g.g * 0.4); }
 	// Shade in the corners: a blue glaze on wet paper, plain dark otherwise
 	vec3 shade = wet ? mix(vec3(0.66, 0.68, 0.80), vec3(1.0), sqrt(COLOR.a)) : vec3(sqrt(COLOR.a));
 	// The phone (Compatibility) renderer lights in sRGB, desktop renderers in linear
 	ALBEDO = OUTPUT_IS_SRGB ? c * shade : pow(c, vec3(2.2)) * COLOR.a;
 	if (world_night > 0.02) { EMISSION = lit(COLOR.rgb, layer, UV) * world_night; }
+	EMISSION += own.rgb * (0.28 + 0.62 * world_night);
 	if (shines) { EMISSION += t.rgb * magic(world.xz); }
 	ROUGHNESS = 1.0;
 }
