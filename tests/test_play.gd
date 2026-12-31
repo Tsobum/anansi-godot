@@ -580,6 +580,19 @@ func test_more_air_docks_make_the_one_airship_stronger() -> void:
 	assert_almost_eq(blows[2] / blows[0], 2.4, 0.001)
 	assert_almost_eq(harm[1] / rates[1] / (harm[0] / rates[0]), 1.3, 0.001)
 
+func test_every_boss_and_raider_has_its_own_picture() -> void:
+	for row: Dictionary in play.data.rows("Bosses"):
+		if row.id in ["frost_giant", "tarasque"]: # the elder boss borrows the Frost Giant's until its own is drawn
+			continue
+		var r := Raider.new()
+		r.boss = true
+		r.boss_id = row.id
+		assert_ne(Crowd.sprite_of(r), "boss_frost_giant", row.id)
+	for row: Dictionary in play.data.rows("Monsters"):
+		var r := Raider.new()
+		r.kind = row.id
+		assert_true(row.id == "goblin" or Crowd.sprite_of(r) != "r_goblin", row.id)
+
 func test_granaries() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("granary", tier, Vector2i(2, 2))
