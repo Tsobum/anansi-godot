@@ -133,8 +133,8 @@ def cape():
 
 # ---------------------------------------------------------------- belt, brooch, pouches, dagger
 def raised(k, tip, name, away): n = len(k); put([(k[i], k[(i + 1) % n], tip) for i in range(n)], [(seen(name, k[i]), seen(name, k[(i + 1) % n]), seen(name, tip)) for i in range(n)], away, False)
-def pouch(p, size):
-    g = rig.skirt(p); bind(lambda _: g); d = p - V(0, p[1], 0); d[2] *= 1.6; b = axes(d); box(p, size, b, 'pouch', 'leather')
+def pouch(p, size, follow=rig.skirt):
+    g = follow(p); bind(lambda _: g); d = p - V(0, p[1], 0); d[2] *= 1.6; b = axes(d); box(p, size, b, 'pouch', 'leather')
     q = [p + b @ (V(x, y, -1) * size / 2) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]; put([(q[0], q[1], q[2]), (q[0], q[2], q[3])], [[cell('leather', *c) for c in k] for k in (((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1)))], p, False, .1)
     if H.L == 0: grid([[p + b @ V(x * size[0] * .53, y + (size[1] - 1.05) / 2, z) for x in (-1, 1)] for y, z in ((.54, -.26), (.6, .1), (.46, .38), (.02, .4))], lambda u, v: cell('pouch', u, v * .5), p, smooth=False)
 
