@@ -580,7 +580,7 @@ func _field_events() -> void:
 				crowd.shoot(at + Vector3(0, 1.2, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(0.62, 0.80, 1.0), 1.6)
 			"tower":
 				crowd.shoot(at + Vector3(0, 1.6 + 0.4 * e.tier, 0), view.to_world(e.to_x, e.to_y) + Vector3(0, 0.6, 0), Color(1.0, 0.86, 0.5) if e.tier == 1 else Color(0.55, 0.88, 1.0), 1.8)
-			"bomb" when e.has("by") and airships.bomb(e.by, at):
+			"bomb" when e.has("by") and airships.bomb(at):
 				pass # it falls from the ship
 			"bomb", "boulder":
 				crowd.shoot(at + Vector3(0, 7, 0), at, Color(1.0, 0.6, 0.3), 3.0)
@@ -873,7 +873,7 @@ func _take_shot(args: Dictionary) -> void:
 		_sample_town(scene)
 	if scene == "airraid":
 		paused = true # keep that moment
-		var ship_at: Vector3 = airships.ships.values()[0].node.position
+		var ship_at: Vector3 = airships.ship.node.position
 		rig.focus = ship_at.lerp(airships.bombs[-1].to, 0.6) if not airships.bombs.is_empty() else ship_at
 	if args.has("models"):
 		test_town()
@@ -957,8 +957,8 @@ func _take_shot(args: Dictionary) -> void:
 			rig.focus = Vector3(dock_row.x + 4.0, 0.0, dock_row.y + 3.0)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		airships.fly(0.0)
-		if args.models == "airship" and not airships.ships.is_empty():
-			var ship: Node3D = airships.ships.values()[0].node
+		if args.models == "airship" and not airships.ship.is_empty():
+			var ship: Node3D = airships.ship.node
 			rig.focus = ship.position + Vector3(0, 0.3, 0)
 		if args.models == "farms":
 			rig.focus = Vector3(farm_hill.x, view.ground(farm_hill), farm_hill.y)

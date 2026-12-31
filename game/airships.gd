@@ -1,7 +1,8 @@
 class_name Airships
 extends Node3D
-## The pirates' airships: one for every finished tier 3 air docks. In peace each circles above its docks; in a raid it flies to the
-## raiders nearest to them and drops the bombs that sim/raid.gd throws. Only for the eye: nothing here changes what a bomb does.
+## The pirates' airship: one for the whole town, as soon as it has finished tier 3 air docks. More docks make it stronger, not more ships
+## (sim/raid.gd). In peace it circles the first docks; in a raid it flies to the raiders nearest to them and drops the bombs that the
+## raid throws. Only for the eye: nothing here changes what a bomb does.
 
 const HEIGHT := 3.5 ## of the main deck above the highest land around it
 const HOME := 2.7 ## how wide it circles, in tiles
@@ -13,7 +14,7 @@ const BLAST := 0.30 ## and seconds its flash lasts
 
 var campaign: Campaign
 var view: TownView
-var ships := {} ## idx of the docks -> {node, at, dir, speed, height, bank, number}
+var ship := {} ## {node, at, dir, speed, height, air, bank}; empty while there is none
 var bombs: Array[Dictionary] = [] ## from, to, t
 var _balls := MultiMeshInstance3D.new()
 var _flash := MultiMeshInstance3D.new()
@@ -62,39 +63,40 @@ func setup(c: Campaign, v: TownView) -> void:
 		node.custom_aabb = AABB(Vector3(-20, -20, -20), Vector3(160, 60, 160))
 		add_child(node)
 
-## Docks whose ship is in the air: the same that bomb in sim/raid.gd, and those being improved further, whose ship stays at home.
-static func has_ship(b: Town.Building) -> bool:
-	return b.id == "air_docks" and b.works() and b.tier() >= 3
+## The docks it belongs to: the first that fight, else the first there are (their ship stays at home while they are being improved).
+func home() -> Town.Building:
+	var fighting := campaign.town.airship_docks()
+	if not fighting.is_empty():
+		return fighting[0]
+	for b in campaign.town.living():
+		if b.id == "air_docks" and b.works() and b.tier() >= 3:
+			return b
+	return null
 
 ## delta: game seconds, 0 while the game stands still.
 func fly(delta: float) -> void:
-	var seen := {}
-	for b in campaign.town.living():
-		if has_ship(b):
-			seen[b.idx] = true
-			if not ships.has(b.idx):
-				_launch(b)
-	for idx: int in ships.keys():
-		if not seen.has(idx):
-			(ships[idx].node as Node).queue_free()
-			ships.erase(idx)
-	var foes: Array[Vector2] = []
-	if campaign.in_raid() and not ships.is_empty():
-		for r: Raider in campaign.field.hostiles():
-			var p := view.to_world(r.x, r.y)
-			foes.append(Vector2(p.x, p.z))
-	for idx: int in ships:
+	var b := home()
+	if b == null:
+		if not ship.is_empty():
+			(ship.node as Node).queue_free()
+			ship = {}
+	else:
+		if ship.is_empty():
+			_launch(b)
+		var foes: Array[Vector2] = []
+		if campaign.in_raid():
+			for r: Raider in campaign.field.hostiles():
+				var p := view.to_world(r.x, r.y)
+				foes.append(Vector2(p.x, p.z))
 		if delta > 0.0:
-			ships[idx].air = _air(ships[idx].at + ships[idx].dir * 0.8)
-	var left := minf(delta, 1.0)
-	while left > 0.0: # small steps, so that it circles at every game speed
-		var dt := minf(left, 0.05)
-		left -= dt
-		_time += dt
-		for idx: int in ships:
-			_steer(ships[idx], campaign.town.buildings[idx], foes, dt)
-	for idx: int in ships:
-		_show_ship(ships[idx])
+			ship.air = _air(ship.at + ship.dir * 0.8)
+		var left := minf(delta, 1.0)
+		while left > 0.0: # small steps, so that it circles at every game speed
+			var dt := minf(left, 0.05)
+			left -= dt
+			_time += dt
+			_steer(ship, b, foes, dt)
+		_show_ship(ship)
 	_show_bombs(delta)
 
 func _launch(b: Town.Building) -> void:
@@ -102,10 +104,8 @@ func _launch(b: Town.Building) -> void:
 	node.mesh = BuildingArt.mesh("airship", 1)
 	node.extra_cull_margin = 0.6 # its wings beat in the shader
 	add_child(node)
-	var number := ships.size()
-	var a := 2.4 * number + 0.6
-	var at := b.centre() + Vector2.from_angle(a) * HOME
-	ships[b.idx] = {"node": node, "at": at, "dir": Vector2.from_angle(a + PI * 0.5), "speed": CRUISE, "height": _air(at) + HEIGHT, "air": 0.0, "bank": 0.0, "number": number % 4}
+	var at := b.centre() + Vector2.from_angle(0.6) * HOME
+	ship = {"node": node, "at": at, "dir": Vector2.from_angle(0.6 + PI * 0.5), "speed": CRUISE, "height": _air(at) + HEIGHT, "air": 0.0, "bank": 0.0}
 
 ## Highest thing it has to clear around a place: land, and roofs of tall buildings.
 func _air(p: Vector2) -> float:
@@ -130,12 +130,12 @@ func _top(b: Town.Building) -> float:
 
 ## Where it wants to be: over the raiders nearest to its docks, or home.
 func goal(b: Town.Building, foes: Array[Vector2]) -> Vector2:
-	var home := b.centre()
+	var middle := b.centre()
 	if foes.is_empty() or not b.fights():
-		return home
+		return middle
 	var first := foes[0]
 	for p in foes:
-		if p.distance_squared_to(home) < first.distance_squared_to(home):
+		if p.distance_squared_to(middle) < first.distance_squared_to(middle):
 			first = p
 	var sum := Vector2.ZERO
 	var n := 0
@@ -148,7 +148,7 @@ func goal(b: Town.Building, foes: Array[Vector2]) -> Vector2:
 func _steer(s: Dictionary, b: Town.Building, foes: Array[Vector2], dt: float) -> void:
 	var fights := not foes.is_empty() and b.fights()
 	var mid := goal(b, foes)
-	var ring: float = (FIGHT if fights else HOME) + (1.9 * s.number if fights else 0.0) # several ships over the same raiders keep apart
+	var ring := FIGHT if fights else HOME
 	var out: Vector2 = s.at - mid
 	var far := out.length()
 	out = out / far if far > 0.01 else Vector2.RIGHT
@@ -159,7 +159,7 @@ func _steer(s: Dictionary, b: Town.Building, foes: Array[Vector2], dt: float) ->
 	s.dir = (s.dir as Vector2).rotated(turn * dt)
 	s.at += s.dir * s.speed * dt
 	s.bank = lerpf(s.bank, clampf(turn * 0.28, -0.3, 0.3), 1.0 - exp(-2.0 * dt))
-	s.height = lerpf(s.height, s.air + HEIGHT + 0.8 * s.number, 1.0 - exp(-1.2 * dt))
+	s.height = lerpf(s.height, s.air + HEIGHT, 1.0 - exp(-1.2 * dt))
 
 func _show_ship(s: Dictionary) -> void:
 	var node: MeshInstance3D = s.node
@@ -167,16 +167,16 @@ func _show_ship(s: Dictionary) -> void:
 	var cam := get_viewport().get_camera_3d() as CameraRig
 	node.mesh = BuildingArt.version(near, cam.distance) if cam != null else near
 	var yaw := -(s.dir as Vector2).angle() # its bow points along +X
-	var sway := sin(_time * 1.1 + s.number * 2.0)
+	var sway := sin(_time * 1.1)
 	node.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, s.bank + sway * 0.03) * Basis(Vector3.BACK, sway * 0.025), Vector3(s.at.x, s.height + sway * 0.08, s.at.y))
 
 
-## A bomb from the ship of these docks; false if it has none in the air.
-func bomb(idx: int, to: Vector3) -> bool:
-	if not ships.has(idx):
+## A bomb from the ship; false if there is none in the air.
+func bomb(to: Vector3) -> bool:
+	if ship.is_empty():
 		return false
 	if bombs.size() < 24:
-		var node: MeshInstance3D = ships[idx].node
+		var node: MeshInstance3D = ship.node
 		bombs.append({"from": node.position + Vector3(0, -0.4, 0), "to": to + Vector3(0, 0.1, 0), "t": 0.0})
 	return true
 
