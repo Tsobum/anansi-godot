@@ -472,6 +472,62 @@ func test_air_docks() -> void:
 	assert_gte(play.dock_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_airships_circle_the_docks_and_bomb_raiders() -> void:
+	var near := BuildingArt.mesh("airship", 1)
+	assert_true(BuildingArt.is_art(near))
+	for d: Array in [[10.0, 1400], [30.0, 640], [90.0, 260]]:
+		var m := BuildingArt.version(near, d[0])
+		assert_lte(m.get_faces().size() / 3, d[1], "airship at distance %d" % d[0])
+		assert_true(AABB(Vector3(-1.5, -1.0, -1.5), Vector3(3.0, 3.0, 3.0)).encloses(m.get_aabb()), "the airship keeps its size")
+	play._sample_town("town")
+	var c: Campaign = play.campaign
+	var air: Airships = play.airships
+	var docks := c.town.living().filter(func(b: Town.Building) -> bool: return b.id == "air_docks")
+	assert_gt(docks.size(), 0)
+	var b: Town.Building = docks[0]
+	for level: int in [1, 4]:
+		b.level = level
+		air.fly(0.1)
+		assert_eq(air.ships.size(), 0, "only the third tier has a ship")
+	b.level = 7
+	air.fly(0.1)
+	assert_eq(air.ships.size(), 1)
+	var ship: Dictionary = air.ships[b.idx]
+	var turned := 0.0
+	for i in 400:
+		var was: Vector2 = ship.at - b.centre()
+		air.fly(0.1)
+		var now: Vector2 = ship.at - b.centre()
+		turned += absf(was.angle_to(now))
+		assert_between(now.length(), 1.8, 3.8, "in peace it stays near its docks")
+	assert_gt(turned, TAU, "and flies round them")
+	var still: Vector2 = ship.at
+	air.fly(0.0)
+	assert_eq(ship.at, still, "it stands still with the game")
+	c.wave = 7
+	c.bosses_beaten = 3
+	c.start_raid()
+	var close := 0
+	var bombs := 0
+	for i in 1000:
+		c.frame(play.STEP)
+		if not c.in_raid():
+			break
+		for e: Dictionary in c.field.events:
+			if e.what == "bomb":
+				assert_eq(e.by, b.idx, "the bomb says whose it is")
+				bombs += 1
+				var p: Vector3 = play.view.to_world(e.x, e.y)
+				close += int((ship.at as Vector2).distance_to(Vector2(p.x, p.z)) < 6.0)
+		play._field_events()
+		air.fly(play.STEP)
+	assert_gt(bombs, 5)
+	assert_gt(close * 2, bombs, "most bombs fall from near above")
+	b.alive = false
+	air.fly(0.1)
+	assert_eq(air.ships.size(), 0, "no docks, no ship")
+	assert_false(air.bomb(b.idx, Vector3.ZERO))
+
 func test_granaries() -> void:
 	for tier in [1, 2, 3]:
 		var near := BuildingModels.mesh("granary", tier, Vector2i(2, 2))

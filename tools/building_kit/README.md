@@ -46,3 +46,7 @@ This bakes `out/<name>_near|mid|far.res`, takes pictures of them (`out/*.png`) a
 - Farms: override `half`, `front` and `bends` for the outline of the fields. Old trees with painted foliage (blossom, maple, pine): `kit/old_tree_parts.gd`, cells from `tools/make_tree_cells.py`. Other trees: `kit/tree_parts.gd`, green towards +Z and amber and teal towards -Z.
 - `tools/around.gd` shows models from four corners: `tools/godot.sh phone around.gd OUT NAME:SIZE[:mid|far] ...`. Look at it before a model is called done.
 - `source/` holds models of the older kit; `take_over` and `cut_floors` reshape them.
+
+## The airship (it flies)
+
+`buildings/airship_1.gd`, layer 52 (`source/airship.png`, put in by `tools/make_airship_layer.py`), baked on 3 x 3 tiles: `tools/build.sh airship_1 3`. Every part carries a `turning` number from 25 up (`game/shaders/turning.gdshaderinc`): screws, wings, and 30 for the ship itself. That keeps the underside, which the baker drops from things that stand on the ground, and makes the watercolour wash stay with the ship instead of the land. `game/airships.gd` flies it: one ship for each tier 3 air docks; the bombs come from `sim/raid.gd`. Pictures: `tools/shots.sh out airship airship-back airship-night airship-mid airship-far airship-raid`.
