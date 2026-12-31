@@ -72,6 +72,23 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		float top = max(f.r, max(f.g, f.b));
 		return (f * 1.5 + vec3(0.12, 0.07, 0.01)) * smoothstep(0.10, 0.24, top - min(f.r, min(f.g, f.b))) * smoothstep(0.20, 0.36, top);
 	}
+	if (layer == 49.0) { // the astrologers: star glass and gold lattice in the domes, coloured windows, a glasshouse
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		float top = max(f.r, max(f.g, f.b));
+		if (uv.x < 0.125 && uv.y < 0.25) {
+			if (uv.y < 0.092) {
+				return vec3(1.0, 0.70, 0.30) * smoothstep(0.50, 0.82, f.r) * smoothstep(0.16, 0.34, f.r - f.b);
+			}
+			return (f * 0.7 + vec3(0.02, 0.06, 0.16)) * smoothstep(0.0, 0.08, f.b - f.r) + vec3(0.9, 0.95, 1.0) * smoothstep(0.56, 0.74, f.b) * smoothstep(0.16, 0.04, abs(f.r - f.b));
+		}
+		bool gold = (uv.x > 0.25 && uv.x < 0.375 && uv.y < 0.25) || (uv.x > 0.222 && uv.x < 0.328 && uv.y > 0.512 && uv.y < 0.6875);
+		if (gold) {
+			return vec3(1.0, 0.68, 0.30) * smoothstep(0.58, 0.84, f.r) * smoothstep(0.14, 0.30, f.r - f.b);
+		}
+		bool glass = uv.y > 0.05 && uv.y < 0.232 && ((uv.x > 0.532 && uv.x < 0.565) || (uv.x > 0.618 && uv.x < 0.71) || (uv.x > 0.752 && uv.x < 0.806));
+		glass = glass || (uv.x > 0.946 && uv.x < 0.992 && uv.y > 0.008 && uv.y < 0.054) || (uv.x > 0.957 && uv.x < 0.983 && uv.y > 0.155 && uv.y < 0.232);
+		return glass ? (f * 1.5 + vec3(0.06, 0.05, 0.04)) * smoothstep(0.10, 0.24, top - min(f.r, min(f.g, f.b))) * smoothstep(0.20, 0.36, top) : vec3(0.0);
+	}
 	if (layer == 48.0) { // the cathedral: a lit gallery, blue glass
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		if (uv.x < 0.125 && uv.y > 0.48 && uv.y < 0.5625) {
