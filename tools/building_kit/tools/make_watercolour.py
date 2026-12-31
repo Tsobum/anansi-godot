@@ -63,7 +63,7 @@ def layer(i):
     if i == 39: p = Image.blend(p, l, .62)     # weapons, leaded glass
     if i == 40: p = Image.blend(p, l, .6)     # sails, leaded glass, small tiles
     if i == 41: p = Image.blend(p, l, .6)     # bubbles, thin columns, gold lines
-    if i == 45: p = Image.blend(p, l, .6)     # leaded glass, boards, small shingles
+    if i in (45, 46): p = Image.blend(p, l, .6)     # leaded glass, boards, small shingles
     if i == 28:
         fine = Image.blend(paint(l, 7 + i * 3, True), l, .55)     # crowns, flowers and coloured glass
         for box in ((0, 304, 160, 512), (384, 144, 512, 296), (288, 304, 448, 400)): p.paste(fine.crop(box), box[:2])

@@ -140,6 +140,11 @@ for n in ${@:-$all}; do
     guilds-night) shot $n 1280x720 "" --models=guilds --zoom=9 --clock=0.0 ;;
     guilds-autumn) shot $n 1280x720 "" --models=guilds --zoom=9 --season=2 --clock=0.42 ;;
     guilds-winter) shot $n 1280x720 "" --models=guilds --zoom=9 --season=3 --clock=0.42 ;;
+    casinos) shot $n 1280x720 "" --models=casinos --zoom=9 --clock=0.42 ;;
+    casinos-back) shot $n 1280x720 "" --models=casinos --zoom=9 --turn=180 --clock=0.42 ;;
+    casinos-night) shot $n 1280x720 "" --models=casinos --zoom=9 --clock=0.0 ;;
+    casinos-autumn) shot $n 1280x720 "" --models=casinos --zoom=9 --season=2 --clock=0.42 ;;
+    casinos-winter) shot $n 1280x720 "" --models=casinos --zoom=9 --season=3 --clock=0.42 ;;
     armories) shot $n 1280x720 "" --models=armories --zoom=9 --clock=0.42 ;;
     armories-back) shot $n 1280x720 "" --models=armories --zoom=9 --turn=180 --clock=0.42 ;;
     armories-night) shot $n 1280x720 "" --models=armories --zoom=9 --clock=0.0 ;;

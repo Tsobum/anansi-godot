@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|trees]] [--turn=degrees]
 
 const STEP := 0.05
 const SIZE := 80
@@ -92,6 +92,7 @@ var armory_row := Vector2i(-1, -1) ## and the three armories
 var forester_row := Vector2i(-1, -1) ## and the three forester's camps
 var thief_row := Vector2i(-1, -1) ## and the thieves' three houses
 var guild_row := Vector2i(-1, -1) ## and the three thieves' guilds
+var gamble_row := Vector2i(-1, -1) ## and the dice den, the gambling hall and the casino
 var jewel_row := Vector2i(-1, -1) ## and the three jewellers
 var forge_row := Vector2i(-1, -1) ## and the three forges
 var mine_row := Vector2i(-1, -1) ## and the three mines
@@ -154,6 +155,7 @@ func _show_row() -> void:
 	jewel_row = _line_up(Vector2i(6, 5), [["jeweler", 0, 1], ["jeweler", 2, 4], ["jeweler", 4, 7]])
 	guild_row = _line_up(Vector2i(9, 7), [["thieves_guild", 0, 1], ["thieves_guild", 3, 4], ["thieves_guild", 6, 7]])
 	thief_row = _line_up(Vector2i(6, 5), [["thief_house", 0, 1], ["thief_house", 2, 4], ["thief_house", 4, 7]])
+	gamble_row = _line_up(Vector2i(9, 7), [["gambling_hall", 0, 1], ["gambling_hall", 3, 4], ["gambling_hall", 6, 7]])
 	if first.x >= 0:
 		rig.focus = Vector3(first.x + 5.0, 0.0, first.y + 3.2)
 		rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z))
@@ -892,6 +894,9 @@ func _take_shot(args: Dictionary) -> void:
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.6
 		if args.models == "guilds":
 			rig.focus = Vector3(guild_row.x + 4.0, 0.0, guild_row.y + 3.6)
+			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.8
+		if args.models == "casinos":
+			rig.focus = Vector3(gamble_row.x + 4.0, 0.0, gamble_row.y + 3.6)
 			rig.focus.y = view.ground(Vector2(rig.focus.x, rig.focus.z)) + 0.8
 		if args.models == "keeps":
 			rig.focus = Vector3(keep_row.x + 5.5, 0.0, keep_row.y + 3.0)

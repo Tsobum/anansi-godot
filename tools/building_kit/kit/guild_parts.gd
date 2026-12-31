@@ -40,6 +40,8 @@ const WARM_F := Color("cdc2a4")
 const CONE_F := Color("b0603e")
 const FRAME_F := Color("b8a284")      # plaster and beams from far away
 
+var sheet_ := "guild"      # where storeys, gables, dormers and roofs take their pictures from
+
 
 ## Four corners of rubble whose stones keep their size.
 func small_stones(p: Array, out: Vector3) -> void:
@@ -92,7 +94,7 @@ func storeys(f: Array[Dictionary], y0: float, y1: float, cell: Rect2, on: Array 
 		var u := 0.0
 		while u < n - 0.01:
 			var e := minf(1.0, n - u)
-			u_(part_of(cell, 0.0, e), [P(w, w.len * u / n, y0, 0), P(w, w.len * (u + e) / n, y0, 0), P(w, w.len * (u + e) / n, y1, 0), P(w, w.len * u / n, y1, 0)], w.n, true)
+			pic(part_of(cell, 0.0, e), [P(w, w.len * u / n, y0, 0), P(w, w.len * (u + e) / n, y0, 0), P(w, w.len * (u + e) / n, y1, 0), P(w, w.len * u / n, y1, 0)], w.n, false, sheet_ + "solid")
 			u += 1.0
 		if lod == 0 and SILL.has(cell):      # sills throw a small shadow under every window
 			var y := lerpf(y1, y0, SILL[cell])
@@ -117,11 +119,18 @@ func prow(line: Array, mid: float, a0: float, a1: float, reach: float, cell: Rec
 			var hi: Vector2 = line[k + 1]
 			var out := Vector3((hi.y - lo.y) * s, lo.x - hi.x, 0).normalized()
 			var p := [at.call(lo, s, 1.0), at.call(lo, s, -1.0), at.call(hi, s, -1.0), at.call(hi, s, 1.0)]
-			laid(cell, "guildsolid", p if s > 0.0 else [p[1], p[0], p[3], p[2]], out, unit, Color.WHITE, far)
+			laid(cell, sheet_ + "solid", p if s > 0.0 else [p[1], p[0], p[3], p[2]], out, unit, Color.WHITE, far)
 			if lod == 2:
 				continue
 			var d := Vector3(0, -0.22, 0)
-			poly("", "plain", p.map(func(v: Vector3) -> Vector3: return v + d), -out, BEAM_C.darkened(0.4))
+			var l: float = absf(p[0].z - p[1].z)
+			var cuts := [0.0, 1.0]
+			if lod == 0 and l > 4.0:      # the strip under each overhang by itself: the bake looks for what shows, and may miss it in a long face
+				cuts = [0.0, 1.6 / l, 1.0 - 1.6 / l, 1.0]
+			for j in cuts.size() - 1:
+				var g: float = cuts[j]
+				var h_: float = cuts[j + 1]
+				poly("", "plain", [p[0].lerp(p[1], g) + d, p[0].lerp(p[1], h_) + d, p[3].lerp(p[2], h_) + d, p[3].lerp(p[2], g) + d], -out, BEAM_C.darkened(0.4))
 			if lod > 0:
 				continue
 			if k == 0:
@@ -164,9 +173,9 @@ func hip_tiles(x0: float, x1: float, z0: float, z1: float, y: float, top: float,
 			var s: Vector3 = v[0].lerp(v[3], float(i + 1) / n)
 			if r.distance_to(s) < 0.05:
 				var g := Rect2((cell.position + Vector2.ONE) / 512.0, (cell.size - Vector2(2, 2)) / 512.0)
-				poly("", "guildsolid", [p, q, r], v[4], Color.WHITE, [Vector2(g.position.x, g.end.y), g.end, Vector2(g.get_center().x, g.position.y)])
+				poly("", sheet_ + "solid", [p, q, r], v[4], Color.WHITE, [Vector2(g.position.x, g.end.y), g.end, Vector2(g.get_center().x, g.position.y)])
 			else:
-				laid(cell, "guildsolid", [p, q, r, s], v[4], 5.0, Color.WHITE, far)
+				laid(cell, sheet_ + "solid", [p, q, r, s], v[4], 5.0, Color.WHITE, far)
 	if lod == 0:
 		for i in 4:
 			var d := Vector3(0, -0.25, 0)
@@ -205,7 +214,7 @@ func round_wall(c: Vector2, r: float, y0: float, y1: float, n: int) -> void:
 
 
 ## Pointed roof of small tiles that flares at its foot, with a leaden tip.
-func tiled_cone(c: Vector2, r: float, y: float, h: float, n: int) -> void:
+func tiled_cone(c: Vector2, r: float, y: float, h: float, n: int, tiles := RED_TILES, tint := Color(1.12, 0.98, 0.88), far := CONE_F) -> void:
 	n = sides(n, 6, 5)
 	var rows := [[r, y], [r * 0.70, y + h * 0.24], [r * 0.38, y + h * 0.56], [r * 0.14, y + h * 0.82]] if lod == 0 else [[r, y], [r * 0.08, y + h * 0.9]]
 	for j in rows.size() - 1:
@@ -217,14 +226,14 @@ func tiled_cone(c: Vector2, r: float, y: float, h: float, n: int) -> void:
 			var p := [polar(c, lo[0], z, lo[1]), polar(c, lo[0], a, lo[1]), polar(c, hi[0], a, hi[1]), polar(c, hi[0], z, hi[1])]
 			var out := polar(O_C, 1.0, (a + z) / 2, 0.4)
 			if lod == 2:
-				poly("", "plain", p, out, CONE_F)
+				poly("", "plain", p, out, far)
 				continue
 			var k := Vector2(clampf(p[0].distance_to(p[1]) / 5.0, 0.1, 1.0), clampf(p[0].distance_to(p[3]) / 4.0, 0.2, 1.0))
-			var g := Rect2(RED_TILES.position + Vector2((i * 37) % 60 if k.x < 0.6 else 0, 0), RED_TILES.size * k)
+			var g := Rect2(tiles.position + Vector2((i * 37) % 60 if k.x < 0.6 else 0, 0), tiles.size * k)
 			var s := 0.5 - 0.5 * float(hi[0]) / float(lo[0])      # narrower above, but tiles stay upright
 			var e := g.end / 512.0
 			var b_ := g.position / 512.0
-			poly("", "guildsolid", p, out, Color(1.12, 0.98, 0.88), [Vector2(b_.x, e.y), e, Vector2(lerpf(e.x, b_.x, s), b_.y), Vector2(lerpf(b_.x, e.x, s), b_.y)])
+			poly("", sheet_ + "solid", p, out, tint, [Vector2(b_.x, e.y), e, Vector2(lerpf(e.x, b_.x, s), b_.y), Vector2(lerpf(b_.x, e.x, s), b_.y)])
 	if lod == 0:
 		poly("", "plain", range(n).map(func(i: int) -> Vector3: return polar(c, r, 360.0 * i / n + 22.5, y)), Vector3.DOWN, BEAM_C.darkened(0.4))
 		pole(Vector3(c.x, y + h * 0.79, c.y), Vector3(c.x, y + h, c.y), r * 0.18, r * 0.05, 6, Color("80848a"))
@@ -311,7 +320,7 @@ func hood(f: Dictionary, u0: float, u1: float, y: float, out: float, drop: float
 	var p := [P(f, u0, y - drop, out), P(f, u1, y - drop, out), P(f, u1 - 0.1, y, 0.0), P(f, u0 + 0.1, y, 0.0)]
 	var up: Vector3 = f.n * drop + Vector3.UP * out
 	var k := clampf((u1 - u0) / 5.0, 0.2, 1.0)
-	u_(Rect2(cell.position, cell.size * Vector2(k, clampf(Vector2(drop, out).length() / 4.0, 0.15, 1.0))), p, up, true)
+	pic(Rect2(cell.position, cell.size * Vector2(k, clampf(Vector2(drop, out).length() / 4.0, 0.15, 1.0))), p, up, false, sheet_ + "solid")
 	if lod > 0:
 		return
 	var d := Vector3(0, -0.16, 0)
@@ -335,10 +344,10 @@ func brackets(f: Array[Dictionary], y: float, on: Array = [0, 1, 2, 3], out := 0
 
 
 ## Shed roof on posts against a wall.
-func lean_shed(f: Dictionary, u0: float, u1: float, y: float, out: float, drop: float) -> void:
-	hood(f, u0, u1, y, out, drop, RED_TILES, RED_G)
+func lean_shed(f: Dictionary, u0: float, u1: float, y: float, out: float, drop: float, tiles := RED_TILES, far := RED_G) -> void:
+	hood(f, u0, u1, y, out, drop, tiles, far)
 	if lod == 2:
-		poly("", "plain", [P(f, u0, y - drop, out), P(f, u1, y - drop, out), P(f, u1, y, 0.0), P(f, u0, y, 0.0)], f.n + Vector3.UP, RED_G)
+		poly("", "plain", [P(f, u0, y - drop, out), P(f, u1, y - drop, out), P(f, u1, y, 0.0), P(f, u0, y, 0.0)], f.n + Vector3.UP, far)
 		return
 	for u: float in [u0 + 0.2, (u0 + u1) / 2, u1 - 0.2]:
 		timber(P(f, u, -3.0, out - 0.25), P(f, u, y - drop, out - 0.25), 0.26)
@@ -353,7 +362,7 @@ func skirt(x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, out
 	var o := [Vector3(0, 1, 1), Vector3(1, 1, 0), Vector3(0, 1, -1), Vector3(-1, 1, 0)]
 	for i in 4:
 		var j := (i + 1) % 4
-		laid(Rect2(cell.position + Vector2(0, cell.size.y * 0.6), cell.size * Vector2(1, 0.4)), "guildsolid", [a[i], a[j], b_[j], b_[i]], o[i], 5.0, Color.WHITE, far)
+		laid(Rect2(cell.position + Vector2(0, cell.size.y * 0.6), cell.size * Vector2(1, 0.4)), sheet_ + "solid", [a[i], a[j], b_[j], b_[i]], o[i], 5.0, Color.WHITE, far)
 		if lod == 0:
 			poly("", "plain", [a[i], a[j], b_[j] - Vector3(0, y1 - y0, 0), b_[i] - Vector3(0, y1 - y0, 0)], Vector3.DOWN, BEAM_C.darkened(0.4))
 
@@ -386,7 +395,7 @@ func guild_dormer(w: float, y0: float, y1: float, top: float, back: float, cell:
 		return
 	var r := room(-w / 2, w / 2, -back, 0.0)
 	poly("", "plain", [P(r[0], 0, y0, 0), P(r[0], w, y0, 0), P(r[0], w, y1, 0), P(r[0], w / 2, top, 0), P(r[0], 0, y1, 0)], r[0].n, Color("d6c5a0"))
-	on_u(cell, r[0], w / 2, y0 + 0.05, w * 0.86, 0.05, y1 - y0)
+	on_wall(cell, r[0], w * 0.07, w * 0.93, y0 + 0.05, y1 + 0.05, 0.05, sheet_)
 	for i: int in [1, 3]:
 		poly("", "plain", [P(r[i], 0, y0, 0), P(r[i], back, y0, 0), P(r[i], back, y1, 0), P(r[i], 0, y1, 0)], r[i].n, Color("c9b794"))
 	prow([Vector2(w / 2 + 0.35, y1 - 0.35), Vector2(0, top + 0.1)], 0.0, -back - 0.8, 0.35, 0.0, tiles, far, [1.0], 0.24)
@@ -397,7 +406,7 @@ func guild_dormer(w: float, y0: float, y1: float, top: float, back: float, cell:
 ## Gable with everything that belongs to it: picture under the roof, the roof itself, a beam at its foot. The wall f looks to local +z at z1.
 func cross_gable(half_: float, z0: float, z1: float, y: float, line: Array, cell: Rect2, tiles: Rect2, far: Color, reach := 0.4, w := 0.36, over := 0.55) -> void:
 	var r := room(-half_, half_, z0, z1)
-	under_bow(cell, "guildsolid", r[0], line, y, 0.25, Color.WHITE, FRAME_F)
+	under_bow(cell, sheet_ + "solid", r[0], line, y, 0.25, Color.WHITE, FRAME_F)
 	prow(line, 0.0, z0, z1 + over, reach, tiles, far, [1.0], w)
 	if lod == 0:
 		timber(P(r[0], -0.1, y, 0.08), P(r[0], r[0].len + 0.1, y, 0.08), 0.32)

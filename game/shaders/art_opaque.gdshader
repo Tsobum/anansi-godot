@@ -37,6 +37,14 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		bool fire = tint.r > 0.90 && tint.g > 0.50 && tint.b < 0.50 && tint.r - tint.b > 0.45;
 		return fire ? tint * 1.1 : vec3(0.0);
 	}
+	if (layer == 46.0) { // the casino: lamplight in its windows, and a room of coloured glass
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		if (uv.x > 0.625 && uv.y < 0.125) {
+			float top = max(f.r, max(f.g, f.b));
+			return f * smoothstep(0.24, 0.40, top - min(f.r, min(f.g, f.b))) * smoothstep(0.46, 0.62, top) * 1.15;
+		}
+		return vec3(1.0, 0.68, 0.30) * smoothstep(0.62, 0.80, f.r) * smoothstep(0.24, 0.40, f.r - f.b);
+	}
 	uv = fract(uv);
 	bool pane = (layer == 12.0 && uv.x > 0.56 && uv.x < 0.94 && uv.y > 0.05 && uv.y < 0.44)
 		|| (layer == 19.0 && ((uv.x > 0.76 && uv.x < 0.87 && uv.y > 0.05 && uv.y < 0.46) || (uv.x > 0.63 && uv.x < 0.72 && uv.y > 0.75 && uv.y < 0.84)))
