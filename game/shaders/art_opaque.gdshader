@@ -44,6 +44,10 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		float top = max(f.r, max(f.g, f.b));
 		return (f * 1.5 + vec3(0.12, 0.07, 0.01)) * smoothstep(0.10, 0.24, top - min(f.r, min(f.g, f.b))) * smoothstep(0.20, 0.36, top);
 	}
+	if (layer == 51.0 && ((uv.x > 0.723 && uv.x < 0.871 && uv.y > 0.05 && uv.y < 0.165) || (uv.x > 0.6875 && uv.x < 0.875 && uv.y > 0.52 && uv.y < 0.70) || (uv.x > 0.22 && uv.x < 0.406 && uv.y > 0.82))) { // the assassins: warm windows
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		return vec3(1.0, 0.68, 0.30) * smoothstep(0.55, 0.80, f.r) * smoothstep(0.16, 0.34, f.r - f.b);
+	}
 	if (layer == 49.0) { // the astrologers: star glass and gold lattice in the domes, coloured windows, a glasshouse
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		float top = max(f.r, max(f.g, f.b));

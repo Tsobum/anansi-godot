@@ -145,6 +145,12 @@ for n in ${@:-$all}; do
     casinos-night) shot $n 1280x720 "" --models=casinos --zoom=9 --clock=0.0 ;;
     casinos-autumn) shot $n 1280x720 "" --models=casinos --zoom=9 --season=2 --clock=0.42 ;;
     casinos-winter) shot $n 1280x720 "" --models=casinos --zoom=9 --season=3 --clock=0.42 ;;
+    contracts) shot $n 1280x720 "" --models=contracts --zoom=11 --clock=0.42 ;;
+    contracts-back) shot $n 1280x720 "" --models=contracts --zoom=11 --turn=180 --clock=0.42 ;;
+    contracts-night) shot $n 1280x720 "" --models=contracts --zoom=11 --clock=0.0 ;;
+    contracts-back-night) shot $n 1280x720 "" --models=contracts --zoom=11 --turn=180 --clock=0.0 ;;
+    contracts-autumn) shot $n 1280x720 "" --models=contracts --zoom=11 --season=2 --clock=0.42 ;;
+    contracts-winter) shot $n 1280x720 "" --models=contracts --zoom=11 --season=3 --clock=0.42 ;;
     nexuses) shot $n 1280x720 "" --models=nexuses --zoom=11 --clock=0.42 ;;
     nexuses-back) shot $n 1280x720 "" --models=nexuses --zoom=11 --turn=180 --clock=0.42 ;;
     nexuses-night) shot $n 1280x720 "" --models=nexuses --zoom=11 --clock=0.0 ;;
