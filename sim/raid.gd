@@ -46,6 +46,7 @@ var boss_slot := 0 ## 0-6: which of the cycle's bosses comes after the wave
 var boss: Raider
 var boss_came := false
 var spare := false ## owner: nobody breaks a building while a road is open. False = as in the HTML game (comparison tests)
+var ship_gear := true ## the airship's bombs grow with the cycle's gear (#359); false = as in the HTML game (comparison tests)
 var tally: Variant = null ## hero -> damage done; only counted when a dictionary is put here
 var roster: Array[Dictionary] = [] ## the wave as it arrived (Dark Lich Resurrected calls it again)
 var used := {} ## once-per-raid moves already spent
@@ -1049,18 +1050,18 @@ func _find_links() -> void:
 	for b in members:
 		_link[b.idx] = 1.0 + float(p.damage_per_member) * (float(p.engineer_mult) if engineer else 1.0) * members.size()
 
-## The town has one airship, however many tier 3 air docks. Each further one makes it bomb faster and harder: with both exponents at 0.5
-## it does as much in all as one ship for each would.
+## The town has one airship, however many tier 3 air docks. Each further one makes it bomb a little faster and harder;
+## they shoot for themselves as well. Its damage grows with the cycle's gear like that of the towers.
 func _airship(b: Town.Building, docks: int, foes: Array[Raider], dt: float) -> void:
 	var ab: Dictionary = abil.ab_bld_airship_bomb
 	b.bomb_cd -= dt
 	if b.bomb_cd > 0.0:
 		return
 	var p := params(ab)
-	var wait := float(ab.cooldown_sec) / pow(docks, float(p.get("docks_speed_exp", 0.5)))
+	var wait := float(ab.cooldown_sec) / (1.0 + float(p.speed_per_extra_dock) * (docks - 1))
 	b.bomb_cd = wait + (b.bomb_cd if docks > 1 else 0.0) # short waits don't lose the part of a step
 	var mark := foes[rng.range_i(0, foes.size() - 1)]
-	var damage := float(p.wave_atk_mult) * pow(docks, float(p.get("docks_damage_exp", 0.5))) * wave_average()[1]
+	var damage := float(p.wave_atk_mult) * wave_average()[1] * (gear_tier if ship_gear else 1.0) * (1.0 + float(p.damage_per_extra_dock) * (docks - 1))
 	event("bomb", mark.x, mark.y, {"by": b.idx})
 	for r in foes:
 		if gap(r.x, r.y, mark.x, mark.y) <= float(ab.radius_px):

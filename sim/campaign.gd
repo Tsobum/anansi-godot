@@ -716,6 +716,7 @@ func start_raid() -> void:
 	field.rank = rank
 	field.bosses_beaten = bosses_beaten
 	field.spare = sheet_rules
+	field.ship_gear = sheet_rules
 	field.boss_slot = mini(BossBook.SLOTS - 1, bosses_beaten if cycle == 1 else cycle_bosses) # the last one keeps coming until the cycle is won
 	field.rescue = not weather_used and rank < 5
 	field.food = food > 0 and not famine
