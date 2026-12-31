@@ -58,6 +58,10 @@ def painted(path, who):
         c = im(a).crop(b)
         if k == 'torso': c = c.point(lambda v: int(v * .95))
         cut[k] = c.resize(wh, Image.LANCZOS)
+    if who == 'knight':     # her tiara is a model of its own (headgear.py): the hair below it is the paladin's, in her colours
+        old = Image.open(OUT + '.png').convert('RGB'); x, y, w, h = flat.CELL['hairB']; box = (90, 15, 210, 90); lum = lambda q: np.array(q.convert('L')).astype(float); mine = np.array(cut['hairB'].crop(box)).reshape(-1, 3); mine = mine[np.argsort(mine.sum(1))]; his = np.sort(lum(old.crop((x + box[0], y + box[1], x + box[2], y + box[3]))).ravel())
+        x, y, w, h = flat.CELL['hairF']; l = lum(old.crop((x, y, x + w, y + h))); t = np.interp(l, his[::40], np.linspace(0, len(mine) - 1, len(his[::40]))); lut = np.array([mine[max(0, i - 60):i + 60].mean(0) for i in range(0, len(mine), 40)]); new = np.stack([np.interp(t, np.arange(len(lut)) * 40, lut[:, i]) for i in range(3)], 2)
+        X = np.abs(np.arange(w) / w * 540 + 375 - 645); edge = (np.interp(X, (0, 60, 95, 125, 150, 178, 270), (326, 310, 312, 326, 340, 366, 372)) - 208) * h / 492; m = np.clip((edge[None] - np.arange(h)[:, None]) / 7 + .5, 0, 1)[:, :, None]; cut['hairF'] = im((np.array(cut['hairF']) * (1 - m) + new * m).astype('uint8'))
     m = cut['mail'].crop((4, 4, 60, 92)).resize((22, 32), Image.LANCZOS); cut['mail'] = Image.new('RGB', (64, 96)); [cut['mail'].paste(m, (x, y)) for x in range(0, 64, 22) for y in range(0, 96, 32)]
     a = np.array(cut['strands']).astype(float); c = a.mean((0, 1)); cut['strands'] = im(np.clip(np.array(lk['hair']) + (a - c) * 1.15, 0, 255).astype('uint8'))
     a = np.array(paint.face(*MADE['face'], rs, **paint.WOMAN)); n = 95; a[:n] = a[n:n + 12].mean(0)[None] * np.linspace(.96, 1, n)[:, None, None]; cut['face'] = im(a); q = np.array(im((rs.rand(48, 80) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5))); cut['plain'] = im(np.clip(np.linspace(1, .9, 48)[:, None, None] * np.array(lk['plain']) + (q - q.mean())[:, :, None] * 1.5, 0, 255).astype('uint8'))     # her brow is open: no shadow of a fringe

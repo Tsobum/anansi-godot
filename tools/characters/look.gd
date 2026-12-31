@@ -10,6 +10,8 @@ var out := ""
 var body: Node
 var moves: AnimationLibrary
 var paint: ImageTexture
+var gear: Node     # headgear: a model of its own, worn on the same skeleton
+var gear_paint: ImageTexture
 
 func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
@@ -41,9 +43,10 @@ func _initialize() -> void:
 	body = _read({"cleric_mail": "cleric", "knight": "paladin"}.get(who, who) + ".glb")     # the same model, another sheet
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
-	var img := Image.load_from_file("res://assets/characters/" + who + ".png")
-	img.generate_mipmaps()
-	paint = ImageTexture.create_from_image(img)
+	paint = _sheet(who)
+	if who == "knight":
+		gear = _read("tiara.glb")
+		gear_paint = _sheet("headgear")
 	await process_frame
 	var what := args[1] if args.size() > 1 else ""
 	if what == "turn":
@@ -84,6 +87,11 @@ func _initialize() -> void:
 		await _shot("levels", three, 2.4, 18.0)
 	quit()
 
+func _sheet(file: String) -> ImageTexture:
+	var img := Image.load_from_file("res://assets/characters/" + file + ".png")
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
 func _read(file: String) -> Node:
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
@@ -94,21 +102,33 @@ const FPS := 30.0
 
 ## what: level, side in degrees, place across, movement, second, height
 func _hero(w: Array) -> Node3D:
-	var h := body.duplicate() as Node3D
+	var h := _part(body, paint, w)
+	h.position = Vector3(w[2], w[5] if w.size() > 5 else 0.0, 0)
+	h.rotation_degrees.y = float(w[1])
+	vp.add_child(h)
+	_move(h, w)
+	if gear:
+		var g := _part(gear, gear_paint, w)
+		h.add_child(g)
+		_move(g, w)
+	return h
+
+func _part(model: Node, sheet: ImageTexture, w: Array) -> Node3D:
+	var h := model.duplicate() as Node3D
 	var drawn := w.size() > 3 and not str(w[3]) in ["idle", "walk"]
 	for mi: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
 		var part := str(mi.name).get_slice("_", 0)
 		mi.visible = str(mi.name).ends_with(w[0]) and part != ("Sword" if drawn else "Drawn")
 		var m := ShaderMaterial.new()
 		m.shader = load("res://game/shaders/hero.gdshader")
-		m.set_shader_parameter("paint", paint)
+		m.set_shader_parameter("paint", sheet)
 		if w[0] == "near":
 			m.next_pass = ShaderMaterial.new()
 			(m.next_pass as ShaderMaterial).shader = load("res://game/shaders/hero_ink.gdshader")
 		mi.material_override = m
-	h.position = Vector3(w[2], w[5] if w.size() > 5 else 0.0, 0)
-	h.rotation_degrees.y = float(w[1])
-	vp.add_child(h)
+	return h
+
+func _move(h: Node3D, w: Array) -> void:
 	if w.size() > 3:
 		var ap := AnimationPlayer.new()
 		h.add_child(ap)
@@ -116,7 +136,6 @@ func _hero(w: Array) -> Node3D:
 		ap.play(w[3])
 		ap.seek(w[4], true)
 		ap.pause()
-	return h
 
 func _shot(name_: String, what: Array, tall: float, down: float) -> void:
 	var made: Array[Node3D] = []
