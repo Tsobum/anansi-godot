@@ -54,6 +54,30 @@ def bleed(im, mask, steps=24):
     return Image.fromarray(a.astype('uint8'))
 
 
+# one face for all human men, one for all human women: brows from the middle outward, their thickness, the mouth (lowest point, half its width)
+MAN = dict()
+WOMAN = dict(skin=((254, 234, 214), (251, 226, 204)), hair=(74, 54, 46), brow=((.66, 11.2), (.84, 11.29), (1.05, 11.33), (1.27, 11.31), (1.46, 11.23)), thick=.075, mouth=(9.62, .42))
+
+
+def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), brow=((.55, 11.08), (.95, 11.27), (1.42, 11.32)), thick=.1, mouth=(9.98, .52)):
+    """The shared face: two eyes, a smile, no nose. brow: points outward from the middle; mouth: its lowest point and half its width."""
+    Q = 3; f = Image.new('RGB', (w * Q, h * Q), skin[0])
+    blot = Image.fromarray((rs.rand(9, 11) * 255).astype('uint8')).resize(f.size, Image.BICUBIC); f = Image.composite(f, Image.new('RGB', f.size, skin[1]), blot)
+    P = lambda u, v: ((u + 2.1) / 4.2 * w * Q, (12.54 - v) / 3.64 * h * Q); U = w * Q / 4.2
+    blush = Image.new('L', f.size); bd = ImageDraw.Draw(blush)
+    for s in (-1, 1): a, b = P(s * 1.45, 9.86); bd.ellipse([a - .38 * U, b - .24 * U, a + .38 * U, b + .24 * U], fill=150)
+    f.paste((238, 150, 128), (0, 0), blush.filter(ImageFilter.GaussianBlur(.11 * U)))
+    # shadow under the hair and round the edge
+    e = Image.new('L', f.size); ed = ImageDraw.Draw(e); ed.rectangle([0, 0, f.width, P(0, 11.72)[1]], fill=120); f.paste((226, 168, 138), (0, 0), e.filter(ImageFilter.GaussianBlur(.14 * U)))
+    d = ImageDraw.Draw(f); INK = (58, 34, 28)
+    for s in (-1, 1):
+        a, b = P(s * 1.0, 10.5); d.ellipse([a - .2 * U, b - .36 * U, a + .2 * U, b + .36 * U], fill=(38, 26, 24)); d.ellipse([a - .13 * U, b + .02 * U, a + .13 * U, b + .3 * U], fill=(92, 58, 44)); d.ellipse([a - .10 * U, b - .2 * U, a + .10 * U, b + .1 * U], fill=(30, 20, 20)); d.ellipse([a - .09 * U, b - .28 * U, a + .03 * U, b - .1 * U], fill=(255, 252, 246))
+        d.line([P(s * a, b) for a, b in brow], fill=hair, width=int(thick * U), joint='curve')
+        for k in range(5): a, b = P(s * 1.45 + (k - 2) * .13, 9.86); d.line([(a - .04 * U, b + .09 * U), (a + .05 * U, b - .09 * U)], fill=(226, 128, 108), width=int(.02 * U))
+    a, b = P(0, mouth[0]); d.arc([a - mouth[1] * U, b - mouth[1] * .55 / .52 * U, a + mouth[1] * U, b + .02 * U], 22, 158, fill=INK, width=int(.055 * U))
+    return f.resize((w, h), Image.LANCZOS)
+
+
 def main():
     pic = {'f': Image.open(sys.argv[1]).convert('RGB'), 'b': Image.open(sys.argv[2]).convert('RGB')}
     sheet = Image.new('RGB', (N, N), (120, 110, 100)); random.seed(4); rs = np.random.RandomState(4)
@@ -70,21 +94,7 @@ def main():
     # the drawn blade: the metal of the helmet, a light and a dark side
     x, y, w, h = BLADE; a = np.array(sheet.crop((20, 30, 180, 150)).resize((w, h), Image.BICUBIC)).astype(float); a = a.mean(2, keepdims=True) * .35 + np.array([120, 127, 138]); v = np.abs(np.linspace(-1, 1, h))[:, None, None]; a[:h // 2] += 30; a[h // 2:] -= 14; a = np.where(v < .07, a * .55, np.where(v > .8, a + 28, a)); sheet.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (x, y))
     # the face
-    x, y, w, h = FACE; Q = 3; f = Image.new('RGB', (w * Q, h * Q), (250, 222, 194))
-    blot = Image.fromarray((rs.rand(9, 11) * 255).astype('uint8')).resize(f.size, Image.BICUBIC); f = Image.composite(f, Image.new('RGB', f.size, (246, 212, 182)), blot)
-    P = lambda u, v: ((u + 2.1) / 4.2 * w * Q, (12.54 - v) / 3.64 * h * Q); U = w * Q / 4.2
-    blush = Image.new('L', f.size); bd = ImageDraw.Draw(blush)
-    for s in (-1, 1): a, b = P(s * 1.45, 9.86); bd.ellipse([a - .38 * U, b - .24 * U, a + .38 * U, b + .24 * U], fill=150)
-    f.paste((238, 150, 128), (0, 0), blush.filter(ImageFilter.GaussianBlur(.11 * U)))
-    # shadow under the hair and round the edge
-    e = Image.new('L', f.size); ed = ImageDraw.Draw(e); ed.rectangle([0, 0, f.width, P(0, 11.72)[1]], fill=120); f.paste((226, 168, 138), (0, 0), e.filter(ImageFilter.GaussianBlur(.14 * U)))
-    d = ImageDraw.Draw(f); INK = (58, 34, 28)
-    for s in (-1, 1):
-        a, b = P(s * 1.0, 10.5); d.ellipse([a - .2 * U, b - .36 * U, a + .2 * U, b + .36 * U], fill=(38, 26, 24)); d.ellipse([a - .13 * U, b + .02 * U, a + .13 * U, b + .3 * U], fill=(92, 58, 44)); d.ellipse([a - .10 * U, b - .2 * U, a + .10 * U, b + .1 * U], fill=(30, 20, 20)); d.ellipse([a - .09 * U, b - .28 * U, a + .03 * U, b - .1 * U], fill=(255, 252, 246))
-        d.line([P(s * .55, 11.08), P(s * .95, 11.27), P(s * 1.42, 11.32)], fill=(126, 58, 30), width=int(.1 * U), joint='curve')
-        for k in range(5): a, b = P(s * 1.45 + (k - 2) * .13, 9.86); d.line([(a - .04 * U, b + .09 * U), (a + .05 * U, b - .09 * U)], fill=(226, 128, 108), width=int(.02 * U))
-    a, b = P(0, 9.98); d.arc([a - .52 * U, b - .55 * U, a + .52 * U, b + .02 * U], 22, 158, fill=INK, width=int(.055 * U))
-    sheet.paste(f.resize((w, h), Image.LANCZOS), (x, y))
+    x, y, w, h = FACE; sheet.paste(face(w, h, rs, **MAN), (x, y))
     # the breast and back plate over a blue coat
     x, y, w, h = TORSO; g = lambda n: sheet.crop((CUT[n][0], CUT[n][1], CUT[n][0] + CUT[n][2], CUT[n][1] + CUT[n][3]))
     tx, ty, tw, th = SHAPE['tail'][:4]; blue = sheet.crop((tx + 170, ty + 90, tx + 260, ty + 170)).resize((w, h), Image.BICUBIC); d = ImageDraw.Draw(blue); I2 = (52, 46, 52)
