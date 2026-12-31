@@ -1,5 +1,6 @@
 # The paladin: white and gold plate, long fair hair with a braid, narrow cape with a sun, on the skeleton of rig.py. Parts: Body, Shoulders, Cape, Belt, Head, Hair; levels near, raid, far.
 #   python3 tools/characters/paladin.py PICTURE     PICTURE: front and back drawn on template/hero_template.png; writes assets/characters/paladin.png and paladin.glb
+#   python3 tools/characters/paladin.py PICTURE knight     the female knight: the same model with a sheet of her own, knight.png (after the paladin's, whose shoulder suns she wears)
 #   python3 tools/characters/paladin.py             only the model
 # Units as in plate_hero.py, whose legs and arms she wears in her own paint.
 import os, sys, math
@@ -20,36 +21,47 @@ CUT = {
     'tasset': Q('f', (312, 1008), (402, 1022), (384, 1056), (274, 1100), (112, 72)), 'belt': Q('b', (640, 872), (703, 868), (703, 905), (640, 912), (96, 40)), 'buckle': Q('f', (503, 888), (586, 888), (586, 946), (503, 946), (72, 48)), 'pouch': Q('f', (714, 912), (806, 890), (822, 1016), (728, 1030), (88, 104)), 'leather': Q('b', (242, 986), (300, 992), (296, 1020), (234, 1014), (64, 32)),
     'shin': Q('f', (345, 1238), (456, 1238), (460, 1336), (344, 1326), (112, 96)), 'knee': Q('f', (332, 1126), (450, 1126), (450, 1236), (332, 1236), (104, 96)), 'toe': Q('f', (345, 1374), (425, 1374), (418, 1402), (334, 1402), (96, 48)),
     'vambrace': Q('f', (120, 818), (188, 850), (156, 972), (94, 958), (88, 120)), 'cuff': Q('f', (94, 966), (156, 980), (138, 1026), (78, 1016), (80, 48)), 'glove': Q('f', (92, 1042), (140, 1036), (138, 1082), (100, 1086), (48, 48)), 'disc': Q('f', (319, 622), (386, 622), (386, 688), (319, 688), (56, 56)),
+    'sun': ('f', ((555, 808), (735, 808), (735, 988), (555, 988)), (64, 64)),
     'strands': Q('b', (330, 430), (450, 430), (450, 560), (330, 560), (120, 112)), 'side': Q('b', (252, 1098), (294, 1082), (250, 1288), (208, 1246), (64, 160)),
 }
 MADE = {'face': (400, 347), 'gold': (32, 16), 'plain': (80, 48)}
 flat.setup(FLAT, CUT, MADE, {'hairB': (V(0, 11.0, 0), V(.93, .97, 1)), 'hairF': (V(0, 11.8, 0), V(.92, .95, 1))}, (), {'pants': 'mail', 'steel': 'plain', 'hair': 'strands', 'dome2': 'plain', 'pauldron': 'plain'})
 
 
-def painted(path):
+# what differs in each picture: places of the patches; colours of the hair, its sides, the dark and the light metal, the shoulder, the bare plate, the trim; where the hair ends on the cape, and which rows of cloth go on above it
+LOOKS = {
+    'paladin': dict(flat={}, cut={}, hair=(228, 206, 166), sides=(226, 204, 164), metal=((220, 212, 206), (240, 234, 224)), pad=(243, 237, 226), plain=(232, 225, 215), trim=(206, 176, 112), cape=(936, 968)),
+    'knight': dict(flat={'capeB': (422, 750, 788, 1427), 'tabard': (541, 1130, 749, 1438)}, cut={'side': ('f', ((318, 1180), (356, 1180), (342, 1460), (284, 1415)), (64, 160)), 'lame': ('f', ((284, 848), (384, 885), (377, 902), (281, 867)), (112, 32))}, hair=(178, 124, 82), sides=(176, 122, 80), metal=((200, 197, 195), (230, 227, 222)), pad=(226, 222, 216), plain=(208, 204, 199), trim=(200, 154, 84), cape=(960, 1000)),
+}
+
+
+def painted(path, who):
     from PIL import Image, ImageFilter
-    pic = flat.pictures(path); im = Image.fromarray; rs = np.random.RandomState(4); cut = flat.straight(pic, CUT)
+    pic = flat.pictures(path); im = Image.fromarray; rs = np.random.RandomState(4); lk = LOOKS[who]; cut = flat.straight(pic, {**CUT, **lk['cut']})
+    if who != 'paladin': x, y, w, h = flat.CELL['sun']; cut['sun'] = Image.open(OUT + '.png').convert('RGB').crop((x, y, x + w, y + h))
     for k, (p, b, wh) in FLAT.items():
+        b = lk['flat'].get(k, b)
         a = pic[p][1].copy()
         if k == 'torso':     # the locks and discs that lie over the breastplate are parts of their own: the metal below them is drawn upwards
             for x0, x1, sg in ((400, 540, 1), (750, 890, -1)):
-                t = np.linspace(0, 1, x1 - x0)[::sg][None, :, None]; m = np.array([220, 212, 206]) * (1 - t) + np.array([240, 234, 224]) * t + np.array(im((rs.rand(168, x1 - x0) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(9)))[:, :, None] * 1.2 - 150; k_ = np.clip(np.minimum(np.arange(168), np.arange(168)[::-1]) / 14, 0, 1)[:, None, None] * np.clip((1 - t) * 8, 0, 1); a[790:958, x0:x1] = np.clip(a[790:958, x0:x1] * (1 - k_) + m * k_, 0, 255)
+                t = np.linspace(0, 1, x1 - x0)[::sg][None, :, None]; m = np.array(lk['metal'][0]) * (1 - t) + np.array(lk['metal'][1]) * t + np.array(im((rs.rand(168, x1 - x0) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(9)))[:, :, None] * 1.2 - 150; k_ = np.clip(np.minimum(np.arange(168), np.arange(168)[::-1]) / 14, 0, 1)[:, None, None] * np.clip((1 - t) * 8, 0, 1); a[790:958, x0:x1] = np.clip(a[790:958, x0:x1] * (1 - k_) + m * k_, 0, 255)
         if k == 'capeB':     # above, the hair hangs over it: the cloth beside the sun goes on up to the shoulders
-            b_ = a[968:1000].copy(); b_[:, 530:676] = b_[:, [529]] + (b_[:, [676]].astype(float) - b_[:, [529]]) * np.linspace(0, 1, 146)[None, :, None]; a[750:936] = np.array(im(b_[np.linspace(0, 31, 186).astype(int)]).filter(ImageFilter.GaussianBlur(2)))
+            e, y0 = lk['cape']; b_ = a[y0:y0 + 32].copy(); b_[:, 530:676] = b_[:, [529]] + (b_[:, [676]].astype(float) - b_[:, [529]]) * np.linspace(0, 1, 146)[None, :, None]; a[750:e] = np.array(im(b_[np.linspace(0, 31, e - 750).astype(int)]).filter(ImageFilter.GaussianBlur(2)))
+            if who != 'paladin': n = 60; t = np.linspace(0, 1, n)[:, None, None]; q = a[e:e + n, 494:716].astype(float); up = a[e - 1, 494:716].astype(float)[None] * .9; a[e:e + n, 494:716] = up * (1 - t) + q * t; g = np.linspace(1, .9, 60)[:, None, None]; a[e - 60:e, 494:716] = a[e - 60:e, 494:716] * g     # it runs softly into the folds
         if k in ('padF', 'padB'):     # the sun on the shoulder is a part of its own
-            y1 = 812; m = np.linspace(1, .93, y1 - b[1])[:, None, None] * np.array([243, 237, 226]) + np.array(im((rs.rand(y1 - b[1], b[2] - b[0]) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(9)))[:, :, None] - 128; w_ = np.clip((y1 - np.arange(b[1], y1)) / 16, 0, 1)[:, None, None]; a[b[1]:y1, b[0]:b[2]] = np.clip(a[b[1]:y1, b[0]:b[2]] * (1 - w_) + m * w_, 0, 255)
+            y1 = 812; m = np.linspace(1, .93, y1 - b[1])[:, None, None] * np.array(lk['pad']) + np.array(im((rs.rand(y1 - b[1], b[2] - b[0]) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(9)))[:, :, None] - 128; w_ = np.clip((y1 - np.arange(b[1], y1)) / 16, 0, 1)[:, None, None]; a[b[1]:y1, b[0]:b[2]] = np.clip(a[b[1]:y1, b[0]:b[2]] * (1 - w_) + m * w_, 0, 255)
         if k in ('hairF', 'hairB'):     # equal light on both sides, so that front and back meet
-            q = a[b[1]:b[3], b[0]:b[2]].astype(float); c = np.array(im(np.clip(q, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(38))).astype(float); n = q.shape[1]; w_ = np.clip((np.abs(np.linspace(-1, 1, n)) - .45) / .4, 0, 1)[None, :, None]; w_ = w_ * (np.arange(q.shape[0]) < (260 if k == 'hairF' else 560))[:, None, None]; a[b[1]:b[3], b[0]:b[2]] = np.clip(q + (np.array([226, 204, 164]) - c) * w_, 0, 255)
+            q = a[b[1]:b[3], b[0]:b[2]].astype(float); c = np.array(im(np.clip(q, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(38))).astype(float); n = q.shape[1]; w_ = np.clip((np.abs(np.linspace(-1, 1, n)) - .45) / .4, 0, 1)[None, :, None]; w_ = w_ * (np.arange(q.shape[0]) < (260 if k == 'hairF' else 560))[:, None, None]; a[b[1]:b[3], b[0]:b[2]] = np.clip(q + (np.array(lk['sides']) - c) * w_, 0, 255)
         if k == 'capeB':     # the trim goes on up to the shoulders
-            for y in range(750, 936):
-                for x0, sg in ((474, 1), (734, -1)): a[y, min(x0, x0 + sg * 16):max(x0, x0 + sg * 16)] = (206, 176, 112)
+            for y in range(750, lk['cape'][0]):
+                for x0, sg in ((474, 1), (734, -1)): a[y, min(x0, x0 + sg * 16):max(x0, x0 + sg * 16)] = lk['trim']
         c = im(a).crop(b)
         if k == 'torso': c = c.point(lambda v: int(v * .95))
         cut[k] = c.resize(wh, Image.LANCZOS)
     m = cut['mail'].crop((4, 4, 60, 92)).resize((22, 32), Image.LANCZOS); cut['mail'] = Image.new('RGB', (64, 96)); [cut['mail'].paste(m, (x, y)) for x in range(0, 64, 22) for y in range(0, 96, 32)]
-    a = np.array(cut['strands']).astype(float); c = a.mean((0, 1)); cut['strands'] = im(np.clip(np.array([228, 206, 166]) + (a - c) * 1.15, 0, 255).astype('uint8'))
-    a = np.array(paint.face(*MADE['face'], rs, **paint.WOMAN)); n = 95; a[:n] = a[n:n + 12].mean(0)[None] * np.linspace(.96, 1, n)[:, None, None]; cut['face'] = im(a); q = np.array(im((rs.rand(48, 80) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5))); cut['plain'] = im(np.clip(np.linspace(1, .9, 48)[:, None, None] * np.array([232, 225, 215]) + (q - q.mean())[:, :, None] * 1.5, 0, 255).astype('uint8'))     # her brow is open: no shadow of a fringe
-    v = np.linspace(-1, 1, 16)[:, None, None]; cut['gold'] = im(np.clip(np.array([222, 188, 118]) - 60 * np.abs(v) + 12 * rs.rand(1, 4, 1).repeat(8, 1), 0, 255).astype('uint8')); flat.sheet(cut, OUT + '.png')
+    a = np.array(cut['strands']).astype(float); c = a.mean((0, 1)); cut['strands'] = im(np.clip(np.array(lk['hair']) + (a - c) * 1.15, 0, 255).astype('uint8'))
+    a = np.array(paint.face(*MADE['face'], rs, **paint.WOMAN)); n = 95; a[:n] = a[n:n + 12].mean(0)[None] * np.linspace(.96, 1, n)[:, None, None]; cut['face'] = im(a); q = np.array(im((rs.rand(48, 80) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5))); cut['plain'] = im(np.clip(np.linspace(1, .9, 48)[:, None, None] * np.array(lk['plain']) + (q - q.mean())[:, :, None] * 1.5, 0, 255).astype('uint8'))     # her brow is open: no shadow of a fringe
+    v = np.linspace(-1, 1, 16)[:, None, None]; cut['gold'] = im(np.clip(np.array([222, 188, 118]) - 60 * np.abs(v) + 12 * rs.rand(1, 4, 1).repeat(8, 1), 0, 255).astype('uint8')); flat.sheet(cut, os.path.dirname(OUT) + '/' + who + '.png')
 
 
 # ---------------------------------------------------------------- body: breastplate, mail, tassets, tabard; legs and arms
@@ -96,8 +108,8 @@ def shoulders():
         E = pick((-6, 22, 50, 74, 90), (-6, 42, 90), (0, 90)); rows = [[c + up * 1.4 * math.sin(math.radians(e)) + b @ V(math.sin(q) * 1.5 * math.cos(math.radians(e)) * (1.06 if e < 0 else 1), 0, math.cos(q) * 1.66 * math.cos(math.radians(e)) * (1.06 if e < 0 else 1)) for q in np.linspace(0, 2 * math.pi, n + 1)] for e in E]
         laid(rows, None, c - up * .4, uv=uv)
         if H.L == 2: continue
-        o = b @ V(math.cos(.98), math.sin(.98), 0); q0 = c + b @ V(1.5 * math.cos(.98), 1.4 * math.sin(.98), 0); g = axes(o); m_ = pick(16, 8); sun = [(math.sin(2 * math.pi * i / m_) * k_, math.cos(2 * math.pi * i / m_) * k_) for i in range(m_) for k_ in [(.74, .32, .5, .32)[i % 4] if m_ == 16 else (.68, .3)[i % 2]]]; st = [q0 + o * (.06 - .22 * (x_ * x_ + y_ * y_)) + g @ V(x_, y_, 0) for x_, y_ in sun]; t_ = [seen('torso', V(x_ * 1.22, 7.24 + y_ * 1.22, 0)) for x_, y_ in sun]     # the sun on the shoulder
-        put([(st[i], st[(i + 1) % m_], q0 + o * .2) for i in range(m_)], [(t_[i], t_[(i + 1) % m_], seen('torso', V(0, 7.24, 0))) for i in range(m_)], q0 - o * 2, False)
+        o = b @ V(math.cos(.98), math.sin(.98), 0); q0 = c + b @ V(1.5 * math.cos(.98), 1.4 * math.sin(.98), 0); g = axes(o); m_ = pick(16, 8); sun = [(math.sin(2 * math.pi * i / m_) * k_, math.cos(2 * math.pi * i / m_) * k_) for i in range(m_) for k_ in [(.74, .32, .5, .32)[i % 4] if m_ == 16 else (.68, .3)[i % 2]]]; st = [q0 + o * (.06 - .22 * (x_ * x_ + y_ * y_)) + g @ V(x_, y_, 0) for x_, y_ in sun]; t_ = [cell('sun', .5 + x_ * .62, .5 - y_ * .62) for x_, y_ in sun]     # the sun on the shoulder
+        put([(st[i], st[(i + 1) % m_], q0 + o * .2) for i in range(m_)], [(t_[i], t_[(i + 1) % m_], cell('sun', .5, .5)) for i in range(m_)], q0 - o * 2, False)
         bind(rig.shoulder(K, .75))     # the plates below it
         for i in range(pick(2, 1)): q = c - up * (.05 + .5 * i) + x * (.12 + .06 * i); r = 1.42 - .1 * i; grid([ring(q, r, r * 1.08, 0, 180, pick(6, 3), 2.2, b), ring(q - up * .62 + x * .1, r * .98, r * 1.05, 0, 180, pick(6, 3), 2.2, b)], lambda u, v: cell('lame', tri(u * 2), v), q - x)
         bind(rig.shoulder(K, .3)); k = pick(7, 4); T = np.linspace(-.1, math.pi - .5, k); lo = [M(1.98 + .2 * math.sin(t), 7.95 + 1.0 * math.sin(t), 1.5 * math.cos(t)) for t in T]; hi = [p + M(-.12, .42 * math.sin(max(t, 0)) ** .6 + .02, .05 * math.cos(t)) for p, t in zip(lo, T)]
@@ -179,5 +191,5 @@ def hair():
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1: painted(sys.argv[1])
+    if len(sys.argv) > 1: painted(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'paladin')
     H.OUT = OUT; H.save(flat.build((body, shoulders, cape, belt, head, hair)))
