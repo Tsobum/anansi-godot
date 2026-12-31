@@ -363,7 +363,9 @@ func _make_wild(seed_value: int) -> void:
 		var forest := land._ridge.get_noise_2d(p.x * 1.9 + 90.0, p.y * 1.9) * 1.3 + 0.50 # woods and clearings
 		if wet < 0.55:
 			continue
-		if wet < 1.7:
+		if wet > 1.0 and wet < 4.5 and y < 3.2 and steep < 0.6 and dice > 0.80: # by the water
+			plant.call("willow" if kind < 0.5 else "palm" if kind < 0.8 else "birch", p, rng.range_f(0.95, 1.4))
+		elif wet < 1.7:
 			if dice < 0.5:
 				put.call("reed", p, rng.range_f(0.8, 1.3))
 			elif dice < 0.72:
@@ -376,10 +378,10 @@ func _make_wild(seed_value: int) -> void:
 				plant.call("pine", p, rng.range_f(0.9, 1.4))
 		elif dice < forest * 0.62:
 			var leafy := land._roll.get_noise_2d(p.x * 0.8 - 200.0, p.y * 0.8) > 0.0
-			if leafy: # leafy woods with a maple or a blossom tree in between; pine woods elsewhere
-				plant.call("leafy" if kind < 0.34 else "leafy2" if kind < 0.62 else "leafy3" if kind < 0.86 else "maple" if kind < 0.95 else "blossom", p, rng.range_f(0.95, 1.5))
+			if leafy: # leafy woods with birches, a maple or a blossom tree in between; pine woods elsewhere
+				plant.call("leafy" if kind < 0.34 else "leafy2" if kind < 0.62 else "leafy3" if kind < 0.76 else "birch" if kind < 0.88 else "maple" if kind < 0.95 else "blossom", p, rng.range_f(0.95, 1.5))
 			else:
-				plant.call("pine" if kind < 0.86 else "leafy2", p, rng.range_f(0.95, 1.5))
+				plant.call("pine" if kind < 0.80 else "birch" if kind < 0.90 else "leafy2", p, rng.range_f(0.95, 1.5))
 		elif dice > 0.93:
 			put.call("rock" if kind < 0.6 else "log" if kind < 0.8 else "bush", p, rng.range_f(0.6, 1.2), 0.04)
 	for id: String in lots:

@@ -435,8 +435,8 @@ func test_season_hour_and_weather() -> void:
 	assert_eq(Weather.kind_of(9, 3.0, 0), "clear", "a new town starts under a clear sky")
 
 func test_every_tree_has_leaves_that_follow_the_seasons() -> void:
-	for id: String in ["tree_1", "tree_2", "tree_3", "wild_tree_1", "wild_tree_2", "wild_tree_3", "wild_pine_1", "wild_maple_1", "wild_blossom_1"]:
-		var kind := -2.0 if id == "wild_pine_1" else -3.0 if id == "wild_maple_1" else -4.0 if id == "wild_blossom_1" else -1.0
+	for id: String in ["tree_1", "tree_2", "tree_3", "wild_tree_1", "wild_tree_2", "wild_tree_3", "wild_pine_1", "wild_maple_1", "wild_blossom_1", "wild_willow_1", "wild_palm_1", "wild_birch_1"]:
+		var kind := -2.0 if id in ["wild_pine_1", "wild_palm_1"] else -3.0 if id == "wild_maple_1" else -4.0 if id == "wild_blossom_1" else -1.0
 		for version: String in ["near", "mid", "far"]:
 			var m: ArrayMesh = load("res://assets/buildings/%s_%s.res" % [id, version])
 			var leaves := 0
@@ -478,7 +478,7 @@ func test_weather_only_changes_the_look() -> void:
 func test_trees() -> void:
 	for kind: String in BuildingArt.TREES:
 		var near := BuildingArt.tree(kind)
-		var old: bool = kind in ["pine", "maple", "blossom"]
+		var old: bool = kind in ["pine", "maple", "blossom", "willow", "palm", "birch"]
 		assert_true(BuildingArt.is_art(near), kind)
 		for d: Array in [[10.0, 900 if old else 480], [30.0, 240 if old else 120], [90.0, 40]]:
 			assert_lte(BuildingArt.version(near, d[0]).get_faces().size() / 3, d[1], "%s at %d" % [kind, d[0]])
