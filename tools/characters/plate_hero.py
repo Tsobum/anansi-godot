@@ -298,8 +298,10 @@ def body():
 
 
 # ---------------------------------------------------------------- head, hair, helmet, sword
-def head():
+def head(tall=False):
+    """tall: with the forehead, for hair that leaves it open."""
     part('Head'); bind(rig.only('Head')); n = pick(14, 8, 5); R = pick([(12.35, 1.93), (11.2, 2.08), (10.3, 2.06), (9.65, 1.86), (9.2, 1.42), (8.98, .85)], [(12.4, 1.9), (10.3, 2.1), (9.05, 1.2)], [(12.4, 2.0), (9.1, 1.7)])
+    if tall: R = [(13.15, 1.5)] + R
     rows = [ring((0, y, 0), r, r * .94, -180, 180, n, 2.35) for y, r in R]; T, U = [], []
     for i in range(len(rows) - 1):
         for j in range(n):

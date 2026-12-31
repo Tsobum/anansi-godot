@@ -56,7 +56,7 @@ def bleed(im, mask, steps=24):
 
 # one face for all human men, one for all human women: brows from the middle outward, their thickness, the mouth (lowest point, half its width)
 MAN = dict()
-WOMAN = dict(skin=((254, 234, 214), (251, 226, 204)), hair=(74, 54, 46), brow=((.66, 11.2), (.84, 11.29), (1.05, 11.33), (1.27, 11.31), (1.46, 11.23)), thick=.075, mouth=(9.62, .42))
+WOMAN = dict(skin=((254, 234, 214), (251, 226, 204)), hair=(74, 54, 46), brow=((.66, 11.31), (.86, 11.35), (1.06, 11.34), (1.27, 11.27), (1.46, 11.15)), thick=.066, mouth=(9.62, .42))
 
 
 def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), brow=((.55, 11.08), (.95, 11.27), (1.42, 11.32)), thick=.1, mouth=(9.98, .52)):
