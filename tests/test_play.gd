@@ -138,6 +138,8 @@ func test_building_managers_puts_the_best_hero_in_charge() -> void:
 	var b: Town.Building = c.town.living().filter(func(x: Town.Building) -> bool: return x.built and x.id != "tree" and Ledger.job_of(c.data, x.id) != "")[0]
 	for x in c.town.living():
 		x.manager = null
+	for h in c.heroes: # jobs are random at the start: nobody else may know the work
+		h.set_job("")
 	c.heroes[1].set_job(Ledger.job_of(c.data, b.id))
 	assert_eq(c.best_fit(b, c.idle_heroes()), c.heroes[1], "who knows the work comes first")
 	play.hud.open("heroes")

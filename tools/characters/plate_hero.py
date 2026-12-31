@@ -75,7 +75,7 @@ def tube(line, rad, n, name, flat=1.0, caps=True, rep=1, dark=0.0, up=V(0, 0, 1)
     for i, p in enumerate(line):
         d = line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]; d = d / np.linalg.norm(d); s = np.cross(d, up); s /= np.linalg.norm(s); t = np.cross(s, d)
         rows.append([p + (s * math.cos(2 * math.pi * j / n) + t * math.sin(2 * math.pi * j / n) * flat) * rad[i] for j in range(n)])
-    f = (lambda u, v: cell(name, v, abs((u * 2 * rep) % 2 - 1))) if name in ('sheath', 'grip', 'belt', 'blade') else (lambda u, v: cell(name, abs((u * 2 * rep) % 2 - 1), v))
+    f = (lambda u, v: cell(name, v, abs((u * 2 * rep) % 2 - 1))) if name in ('sheath', 'grip', 'belt', 'blade', 'arrow') else (lambda u, v: cell(name, abs((u * 2 * rep) % 2 - 1), v))
     def mid(m):
         best = min(range(len(line) - 1), key=lambda i: np.linalg.norm(m - (line[i] + line[i + 1]) / 2)); a, b = line[best], line[best + 1]; t = min(max((m - a) @ (b - a) / ((b - a) @ (b - a)), 0.02), .98); return a + (b - a) * t
     grid(rows, f, mid, True, n > 4, dark)

@@ -154,8 +154,8 @@ HL = ((0, 7, 14, 25, 39, 52, 66, 90, 180), (12.5, 12.72, 12.9, 12.3, 11.5, 11.0,
 def follow(q):
     """The long hair starts on the head and comes to rest on the back; its ends sway a little."""
     t = rig.ramp(9.7 - q[1], 0, 2.2); return {'Head': 1 - .8 * t, 'Chest': .62 * t, 'Tail': .18 * t} if q[2] < 0 else {'Head': 1 - .7 * t, 'Chest': .7 * t}
-def cap(a, r):
-    yb = float(np.interp(abs(a), *HL)); t = math.radians(90 * (1 - r)); part_ = .1 * (1 - min(abs(a), 24) / 24) * r; e = 11.9; top = 14.3
+def cap(a, r, line=HL):
+    yb = float(np.interp(abs(a), *line)); t = math.radians(90 * (1 - r)); part_ = .1 * (1 - min(abs(a), 24) / 24) * r; e = 11.9; top = 14.3
     y = yb + (top - yb) * math.sin(t) if yb < e else yb + (top - yb) * math.sin(t); k = math.sqrt(max(0, 1 - ((y - e) / (top + .0001 - e)) ** 2)) if y > e else 1.0; return el(a, (2.5 - part_) * k + .001, (2.42 - part_) * k + .001, y)
 def long_(a, r):
     """The hair behind: r 0 at the ears, 4 its ends."""
@@ -163,8 +163,9 @@ def long_(a, r):
     return el(s * (180 - d * w / 90), rx * f, rz * f, y - (.3 * math.cos(math.radians(d * 11)) if r == 4 and H.L == 0 else 0) + (.004 * d if r == 4 else 0), 2.7 if r > 1 else 2.0)
 
 
-def hair(braid_=True, front=None, ear=90):
-    """front: what hangs before the ears, if not her locks. ear: the angle where the long hair begins."""
+def hair(braid_=True, front=None, ear=90, line=HL, long_=long_):
+    """front: what hangs before the ears, if not her locks. ear: the angle where the long hair begins. line: where the hair ends over the brow. long_: the shape of the long hair."""
+    cap = lambda a, r: globals()['cap'](a, r, line)
     H.part('Hair'); bind(rig.only('Head')); mid = lambda m: V(0, min(m[1], 12) - .3, 0); A = pick([-180, -150, -120, -90, -66, -52, -39, -25, -14, -7, 0, 7, 14, 25, 39, 52, 66, 90, 120, 150, 180], [-180, -120, -66, -39, -14, 0, 14, 39, 66, 120, 180], [-180, -90, -39, 0, 39, 90, 180])
     round_(cap, pick((0, .25, .5, .75, 1), (0, .5, 1), (0, .55, 1)), 'hairF', 'hairB', A, mid)
     bind(follow); B = list(np.linspace(ear, 360 - ear, pick(15, 7, 5))); round_(long_, pick((0, 1, 2, 3, 4), (0, 2, 4), (0, 4)), None, 'hairB', B, lambda m: V(0, m[1] + .2, 0))
