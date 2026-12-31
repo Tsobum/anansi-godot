@@ -142,9 +142,10 @@ static func outline(m: ArrayMesh) -> PackedVector2Array:
 	return hull
 
 ## Wild trees by kind; each has near, mid and far versions, its own colours and no tint.
-const TREES := {"leafy": "wild_tree_1", "leafy2": "wild_tree_2", "leafy3": "wild_tree_3", "pine": "wild_pine_1", "maple": "wild_maple_1", "blossom": "wild_blossom_1"}
+const TREES := {"leafy": "wild_tree_1", "leafy2": "wild_tree_2", "leafy3": "wild_tree_3", "pine": "wild_pine_1", "maple": "wild_maple_1", "blossom": "wild_blossom_1",
+	"willow": "wild_willow_1", "palm": "wild_palm_1", "birch": "wild_birch_1"}
 ## How often each kind stands in a mixed wood.
-const WOOD: Array[String] = ["leafy", "pine", "leafy2", "leafy3", "pine", "maple", "leafy", "blossom", "pine", "leafy2"]
+const WOOD: Array[String] = ["leafy", "pine", "leafy2", "leafy3", "pine", "maple", "leafy", "blossom", "pine", "leafy2", "birch", "willow", "palm"]
 
 static func tree(kind: String) -> ArrayMesh:
 	var file: String = TREES[kind]
