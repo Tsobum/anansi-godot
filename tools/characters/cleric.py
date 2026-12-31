@@ -5,11 +5,11 @@
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rig, paint, plate_hero as H
+import rig, paint, flat, plate_hero as H
 from rig import V
-from plate_hero import put, grid, ring, tube, fan, box, plate, bind, axes, pick
+from plate_hero import put, grid, ring, tube, fan, box, plate, bind, axes, pick, cell
+from flat import seen, round_, el, at, tri, all_round
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/cleric'
-N = 1024; DOT, FEET, MID = 95.68, 1591, {'f': 645, 'b': 603}     # dots to a unit, the ground, the middle of each half of the picture (1248 x 1664)
 # seen straight on: picture, box in the picture, size in the sheet
 FLAT = {
     'capeF': ('f', (235, 670, 1055, 1000), (480, 194)), 'capeB': ('b', (193, 670, 1013, 1000), (480, 194)), 'shirt': ('f', (425, 725, 865, 1060), (224, 170)), 'backT': ('b', (375, 985, 831, 1045), (160, 32)),
@@ -28,28 +28,14 @@ CUT = {
 MADE = {'face': (400, 347), 'skirt': (256, 192), 'flap': (144, 192), 'silver': (32, 16)}
 
 
-def places():
-    """Every patch gets its place in the sheet, the tall ones first."""
-    size = {**{k: v[2] for k, v in FLAT.items()}, **{k: v[2] for k, v in CUT.items() if k not in ('skirtall', 'flaplow')}, **MADE}; out, free = {}, [(0, 0, N, N)]
-    for k, (w, h) in sorted(size.items(), key=lambda q: (-q[1][1], -q[1][0])):
-        f = min((r for r in free if r[2] >= w and r[3] >= h), key=lambda r: (r[3] - h, r[2] - w)); free.remove(f); x, y, fw, fh = f; out[k] = (x, y, w, h)
-        free += [(x + w, y, fw - w, h), (x, y + h, fw, fh - h)]
-    return out
-
-
-CELL = places(); H.CELL = {**CELL, 'pants': CELL['hand'], 'steel': CELL['silver']}; cell = H.cell
+flat.setup(FLAT, CUT, MADE, {'bun': (V(0, 14.85, 0), V(.8, .72, 1)), 'hairB': (V(0, 11.6, 0), V(.9, .93, 1))}, ('skirtall', 'flaplow'), {'pants': 'hand', 'steel': 'silver'})
 
 
 # ---------------------------------------------------------------- paint
 def painted(path):
-    from PIL import Image, ImageDraw, ImageFilter
-    both = Image.open(path).convert('RGB').resize((2496, 1664), Image.LANCZOS); pic = {}
-    for n, x in (('f', 0), ('b', 1248)):     # the white round the figure and its outer ink line are filled with the paint beside them
-        c = both.crop((x, 0, x + 1248, 1664)); a = np.array(c); white = Image.fromarray(np.where(a.min(2) > 226, 255, 0).astype('uint8'))
-        for q, jump in (('', 1), ('h', 11)):     # in the hair the loose strands go too
-            m = white.filter(ImageFilter.MaxFilter(jump)) if jump > 1 else white.copy(); ImageDraw.floodfill(m, (4, 4), 128); fig = np.where(np.array(m) == 128, 0, 255).astype('uint8'); y = 700 if q else 1664
-            pic[n + q] = a[:y], np.array(paint.bleed(c.crop((0, 0, 1248, y)), Image.fromarray(fig[:y]).filter(ImageFilter.MinFilter(15)), 60 if q else 40))
-    sheet = Image.new('RGB', (N, N), (120, 110, 100)); rs = np.random.RandomState(4); im = Image.fromarray; cut = {}
+    from PIL import Image
+    pic = flat.pictures(path, 700)
+    rs = np.random.RandomState(4); im = Image.fromarray; cut = {}
     def without(a, box_, top, bot):
         """The hair without the circlet: every column is drawn together over the gap."""
         x0, y0, x1, y1 = box_; o = np.zeros((y1 - y0, x1 - x0, 3)); ys = np.arange(y0, y1)
@@ -69,7 +55,7 @@ def painted(path):
         else: c = im(a if k != 'potion' else raw).crop(b)
         if k == 'capeF': c = c.transpose(Image.FLIP_LEFT_RIGHT)     # so that its light meets that of the back at the sides
         cut[k] = c.resize(wh, Image.LANCZOS)
-    for k, (p, (a, b, c, d), (w, h)) in CUT.items(): cut[k] = im(pic[p][0]).transform((w * 2, h * 2), Image.QUAD, [*a, *d, *c, *b], Image.BICUBIC).resize((w, h), Image.LANCZOS)
+    cut.update(flat.straight(pic, CUT))
     a = np.array(cut['skirtall']).astype(float); y = np.arange(192); cut['skirt'] = im(a[np.where(y < 132, y * 97 / 132, 97 + (y - 132) * 94 / 60).astype(int)].astype('uint8'))
     # the front flap: its lower part from the picture, above it the blue of the back, with the trim drawn on upwards
     f = np.zeros((192, 144, 3)); f[:] = np.array(cut['skirt'].crop((30, 0, 174, 192))); low = np.array(cut['flaplow']).astype(float); t = 104; f[:142, t:] = low[2:6, t:].mean(0)[None] * (1 + .05 * np.sin(np.arange(142) / 17))[:, None, None]; w = np.clip(np.arange(50) / 14, 0, 1)[:, None, None]; f[142:] = f[142:] * (1 - w) + low * w; f[142:, t:] = low[:, t:]; cut['flap'] = im(np.clip(f, 0, 255).astype('uint8'))
@@ -77,35 +63,7 @@ def painted(path):
     a = np.array(cut['hair']).astype(float); cut['hair'] = im(np.clip(18 + a * .52, 0, 255).astype('uint8'))
     v = np.linspace(-1, 1, 16)[:, None, None]; a = np.array([196, 194, 190]) - 46 * np.abs(v + .1) + 10 * rs.rand(1, 4, 1).repeat(8, 1); cut['silver'] = im(np.clip(a, 0, 255).astype('uint8'))
     cut['face'] = paint.face(*MADE['face'], rs, **paint.WOMAN)
-    for k, (x, y, w, h) in CELL.items(): sheet.paste(cut[k], (x, y))
-    sheet.save(OUT + '.png')
-
-
-INNER = {'bun': (V(0, 14.85, 0), V(.8, .72, 1)), 'hairB': (V(0, 11.6, 0), V(.9, .93, 1))}
-def seen(name, q):
-    """Where a point lies on a patch seen straight on."""
-    if name in INNER: c, k = INNER[name]; q = c + (np.asarray(q) - c) * k     # keeps off the rim of the hair
-    p, (x0, y0, x1, y1), _ = FLAT[name]; return cell(name, (MID[p] + q[0] * DOT * (1 if p == 'f' else -1) - x0) / (x1 - x0), (FEET - q[1] * DOT - y0) / (y1 - y0))
-
-
-def round_(surf, rows, front, back, angles, away, start=0.0, dark=0.0):
-    """A shell seen from the front and the back: surf(a, row) gives its points; angle 0 is the front, 90 his left. Towards the sides the paint is spread, so that it doesn't smear."""
-    def spread(a, r):
-        s = 1 if a >= 0 else -1; a = abs(a); b = min(a, 180 - a); a0 = min(start(r) if callable(start) else start, 89) if a < 90 else 0; b = max(b, a0); k = math.sin(math.radians(a0)); x = k + (1 - k) * (.5 * (b - a0) / (90 - a0) + .5 * (math.sin(math.radians(b)) - k) / (1 - k)); b = math.degrees(math.asin(min(x, 1))); return s * (b if a < 90 else 180 - b)
-    T, U = [], []
-    for i in range(len(rows) - 1):
-        for a, b in zip(angles, angles[1:]):
-            n = front if abs(a + b) / 2 < 90 or abs(a + b) / 2 > 270 else back
-            if n is None: continue
-            c = [(k if k <= 180 else k - 360, rows[z]) for k, z in ((a, i), (b, i), (b, i + 1), (a, i + 1))]; q = [surf(*k) for k in c]; uv = [seen(n, surf(spread(*k), k[1])) for k in c]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]; U += [(uv[0], uv[1], uv[2]), (uv[0], uv[2], uv[3])]
-    put(T, U, away, True, dark)
-
-
-def el(a, rx, rz, y, sq=2.0): return ring((0, y, 0), rx, rz, a, a, 1, sq)[0]
-KN = (0, 30, 60, 90, 120, 150, 180)
-def at(a, *v): return float(np.interp(abs(a), KN, v))
-def tri(x): return abs((x + 1) % 2 - 1)
-def all_round(n): return list(np.linspace(-180, 180, n + 1))
+    flat.sheet(cut, OUT + '.png')
 
 
 # ---------------------------------------------------------------- body: shirt, robe, sleeves, hands, boots
@@ -290,17 +248,6 @@ def circlet():
         put([(q[i], q[(i + 1) % 4], tip) for i in range(4)], [(cell(name, *t[i]), cell(name, *t[(i + 1) % 4]), cell(name, .5, .42)) for i in range(4)], c - z, False)
 
 
-def build():
-    out = {}
-    for H.L, nm in enumerate(('near', 'raid', 'far')):
-        H.parts = {}
-        for f in (body, mantle, belt, head, hair, circlet): f()
-        for p, m in H.parts.items():
-            if m['p']: out[p + '_' + nm] = m
-        print('STAT', nm, {p: len(m['p']) // 3 for p, m in H.parts.items()}, 'all', sum(len(m['p']) for m in H.parts.values()) // 3)
-    return out
-
-
 if __name__ == '__main__':
     if len(sys.argv) > 1: painted(sys.argv[1])
-    H.OUT = OUT; H.save(build())
+    H.OUT = OUT; H.save(flat.build((body, mantle, belt, head, hair, circlet)))
