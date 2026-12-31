@@ -1,5 +1,5 @@
 # Headgear: models of their own that any hero can wear, on the Head bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [PICTURE]     writes assets/characters/tiara.glb and veil.glb; with the astrologer's picture also the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE]     writes assets/characters/tiara.glb, veil.glb and hood.glb; with the astrologer's or the forest ranger's picture also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,13 +8,21 @@ from rig import V
 from plate_hero import put, grid, bind, pick, cell
 from flat import tri
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/'
-H.N = 512; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412)}     # gold: across a stroke of metal
+H.N = 512; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232)}     # gold: across a stroke of metal
 
 
-def painted(path):
+flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232))}
+flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1))})     # keeps off its light rim
+
+
+def painted(what, path):
     from PIL import Image, ImageFilter
     rs = np.random.RandomState(4); a = np.zeros((32, 128, 3)); v = np.linspace(-1, 1, 32)[:, None, None]; a[:32] = np.array([238, 200, 116]) - np.array([74, 82, 78]) * np.abs(v) ** 1.5 + 14 * (np.array(Image.fromarray((rs.rand(1, 12) * 255).astype('uint8')).resize((128, 1), Image.BICUBIC)).astype(float) / 255 - .5)[:, :, None]
-    pic = flat.pictures(path); s = Image.new('RGB', (512, 512), (128, 96, 150)); s.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (0, 0))
+    pic = flat.pictures(path); s = Image.open(OUT + 'headgear.png').convert('RGB') if os.path.exists(OUT + 'headgear.png') else Image.new('RGB', (512, 512), (90, 90, 96)); s.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (0, 0))
+    if what == 'hood':
+        for k in ('hoodF', 'hoodB'): p, b, wh = flat.FLAT[k]; c = Image.fromarray(pic[p][1]).crop(b); s.paste((c if p == 'f' else c.transpose(Image.FLIP_LEFT_RIGHT))     # so that the light of both meets at the sides
+               .resize(wh, Image.LANCZOS), H.CELL[k][:2])
+        s.save(OUT + 'headgear.png'); return
     a = pic['b'][1]; q = Image.fromarray(a[770:900, 560:680]); m = Image.fromarray(np.where(np.array(q).min(2) > 188, 255, 0).astype('uint8')).filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(3)); a[770:900, 560:680] = np.array(Image.composite(q.filter(ImageFilter.MedianFilter(41)), q, m))     # without the bare spots of the paper
     s.paste(flat.straight(pic, {'b': ('b', ((429, 606), (423, 796), (467, 796), (469, 606)), (200, 48))})['b'], (136, 0)); s.paste(Image.fromarray(pic['b'][1]).crop((395, 215, 811, 905)).resize((248, 412), Image.LANCZOS), (0, 56)); s.save(OUT + 'headgear.png')
 
@@ -90,6 +98,23 @@ def veil():
         if H.L == 0: grid_((.45, .7, 1), np.linspace(0, 1, 7), lambda u, v: cell('veil', .5 - s * (.2 + .2 * u), .3 + .5 * v), .2, .3)     # its inside
 
 
+# ---------------------------------------------------------------- hood: pointed, open at the face, with a tip behind; it ends in a cowl
+EDGE = ((0, 12, 26, 38, 47, 54, 60, 68, 180), (12.62, 12.5, 12.05, 11.6, 11.1, 10.4, 9.75, 9.15, 9.15))     # where it ends, from the brow to the shoulders
+WIDE = ((9.15, 9.6, 10.2, 11.4, 12.45, 13.5, 13.95, 14.35, 14.62), (2.45, 2.72, 2.9, 2.68, 2.46, 2.05, 1.55, .8, .001))
+def hooded(a, f):
+    """a: angle, 0 in front; f: 0 the edge, 1 the point"""
+    yb = float(np.interp(abs(a), *EDGE)); y = yb + (14.62 - yb) * f; r = float(np.interp(y, *WIDE)); q = flat.el(a, r, r * (1.03 if abs(a) < 90 else .95), y); t = 1.15 * math.exp(-((180 - abs(a)) / 20) ** 2 - ((y - 12.75) / .55) ** 2); return q - V(0, .1 * t, t)
+
+
+def hood():
+    H.part('Hood'); bind(rig.only('Head')); A = pick([-180, -156, -132, -108, -84, -68, -60, -54, -47, -38, -26, -12, 0, 12, 26, 38, 47, 54, 60, 68, 84, 108, 132, 156, 180], [-180, -145, -105, -68, -54, -38, 0, 38, 54, 68, 105, 145, 180], [-180, -110, -62, -38, 0, 38, 62, 110, 180]); mid = lambda m: V(0, min(m[1], 12.5) - .3, 0)
+    flat.round_(hooded, pick((1, .9, .8, .66, .45, .2, 0), (1, .82, .66, .3, 0), (1, .75, 0)), 'hoodF', 'hoodB', A, mid)
+    if H.L == 2: return
+    E = [a for a in A if abs(a) <= 68]; edge = [hooded(a, 0) for a in E]; turn = lambda k, y: [p * V(k, 1, k) + V(0, y, 0) for p in edge]     # the turned edge and the inside round the face
+    grid([edge, turn(.93, -.05)], lambda u, v: cell('hoodF', .3 + .4 * tri(u * 4), .12), V(0, 13.5, 0), dark=.1)
+    if H.L == 0: grid([turn(.93, -.05), turn(.84, .35)], lambda u, v: cell('hoodB', .3 + .4 * tri(u * 4), .85), lambda m: m * V(2, 1, 2), dark=.35)
+
+
 if __name__ == '__main__':
-    if len(sys.argv) > 1: painted(sys.argv[1])
-    for name, f in (('tiara', tiara), ('veil', veil)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood)): H.OUT = OUT + name; H.save(flat.build((f,)))

@@ -139,3 +139,12 @@ func test_dire_wolves_gain_and_lose_their_pack_bonus() -> void:
 	raid.step(0.05)
 	raid.step(0.05)
 	assert_eq(wolf.atk, wolf.base_atk)
+
+func test_archers_wear_plate_and_chain_mail() -> void:
+	var fresh := MasterData.new()
+	var armoury := Armoury.new(fresh, SimRng.new(1))
+	var able := func(id: String, type: String) -> bool:
+		return armoury.can_wear(Hero.new(fresh, id, PackedInt32Array([15, 15, 15, 15, 15, 15])), type)
+	assert_true(able.call("archer", "Plate Armor"), "archer in plate")
+	assert_true(able.call("archer", "Chain Mail"), "archer in chain mail")
+	assert_false(able.call("forest_ranger", "Plate Armor"), "ranger in plate")

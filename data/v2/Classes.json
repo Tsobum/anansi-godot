@@ -99,7 +99,7 @@
   "move_spd": 50,
   "base_crit_pct": 10,
   "aoe_dodge_pct": 0,
-  "armor_group": "Chainmail",
+  "armor_group": "Plate",
   "weapon_group": "Archer",
   "trains_at": "barracks",
   "signature_job": "Lookout",
