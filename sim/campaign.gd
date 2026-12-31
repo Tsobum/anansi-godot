@@ -693,6 +693,10 @@ func move(b: Town.Building, to: Vector2i) -> bool:
 	chop(b.rect)
 	return true
 
+## Which way a building faces changes nothing but its looks, so it may turn at any time and for free.
+func turn(b: Town.Building, quarters: int) -> void:
+	b.turn = posmod(quarters, 4)
+
 ## h = null: nobody runs it any more.
 func assign(b: Town.Building, h: Hero) -> void:
 	if b == null:

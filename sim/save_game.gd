@@ -18,7 +18,7 @@ static func pack(c: Campaign) -> Dictionary:
 	out.walks = c.heroes.map(func(h: Hero) -> Array: return [c._walks[h][0].x, c._walks[h][0].y, c._walks[h][1]] if c._walks.has(h) else [])
 	out.trips = c.quests.trips.map(func(t: Quests.Trip) -> Dictionary: return {"quest": t.quest.id, "progress": t.progress, "chance": t.chance, "party": t.party.map(func(h: Hero) -> int: return c.heroes.find(h))})
 	out.buildings = c.town.living().map(func(b: Town.Building) -> Dictionary:
-		var d := {"id": b.id, "x": b.rect.position.x, "y": b.rect.position.y, "w": b.rect.size.x, "h": b.rect.size.y, "gifts": b.gifts, "manager": c.heroes.find(b.manager) if b.manager != null else -1}
+		var d := {"id": b.id, "x": b.rect.position.x, "y": b.rect.position.y, "w": b.rect.size.x, "h": b.rect.size.y, "gifts": b.gifts, "turn": b.turn, "manager": c.heroes.find(b.manager) if b.manager != null else -1}
 		for key in BUILDING:
 			d[key] = b.get(key)
 		return d)
@@ -76,6 +76,7 @@ static func unpack(data: MasterData, d: Variant) -> Campaign:
 			continue
 		for key in BUILDING:
 			made.set(key, type_convert(b[key], typeof(made.get(key))))
+		made.turn = posmod(int(b.get("turn", 0)), 4) # older towns don't have it
 		for g: float in b.gifts:
 			made.gifts.append(int(g))
 		if int(b.manager) >= 0:

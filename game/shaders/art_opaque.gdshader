@@ -37,6 +37,22 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		bool fire = tint.r > 0.90 && tint.g > 0.50 && tint.b < 0.50 && tint.r - tint.b > 0.45;
 		return fire ? tint * 1.1 : vec3(0.0);
 	}
+	if (layer == 47.0 && ((uv.x > 0.766 && uv.x < 0.797 && uv.y > 0.02 && uv.y < 0.106) || (uv.x > 0.842 && uv.x < 0.892 && uv.y > 0.03 && uv.y < 0.166) || (uv.x > 0.03 && uv.x < 0.128 && uv.y > 0.3 && uv.y < 0.54)
+		|| (uv.y > 0.63 && uv.y < 0.895 && ((uv.x > 0.397 && uv.x < 0.447) || (uv.x > 0.490 && uv.x < 0.541))))) { // the memorial hall and the reliquary: coloured glass with lamps behind it
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		float top = max(f.r, max(f.g, f.b));
+		return (f * 1.5 + vec3(0.12, 0.07, 0.01)) * smoothstep(0.10, 0.24, top - min(f.r, min(f.g, f.b))) * smoothstep(0.20, 0.36, top);
+	}
+	if (layer == 48.0) { // the cathedral: a lit gallery, blue glass
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		if (uv.x < 0.125 && uv.y > 0.48 && uv.y < 0.5625) {
+			return vec3(1.0, 0.68, 0.30) * smoothstep(0.52, 0.74, f.r) * smoothstep(0.34, 0.50, f.r - f.b);
+		}
+		if ((uv.x > 0.404 && uv.x < 0.471 && uv.y > 0.76 && uv.y < 0.94) || (uv.x > 0.52 && uv.x < 0.578 && uv.y > 0.728 && uv.y < 0.89)) {
+			return (f * 1.2 + vec3(0.10, 0.24, 0.52) * f.g * 3.0) * smoothstep(0.17, 0.09, f.r - f.b) * smoothstep(0.12, 0.26, f.g);
+		}
+		return vec3(0.0);
+	}
 	if (layer == 46.0) { // the casino: lamplight in its windows, and a room of coloured glass
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		if (uv.x > 0.625 && uv.y < 0.125) {

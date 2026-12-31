@@ -219,8 +219,9 @@ func _make_placing() -> void:
 	var row := HBoxContainer.new()
 	_place.add_child(row)
 	_place_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_place_text.max_lines_visible = 2 # before its width is known a wrapped text counts as very tall
+	_place_text.max_lines_visible = 3 # before its width is known a wrapped text counts as very tall
 	row.add_child(_place_text)
+	row.add_child(Look.button("Turn", func() -> void: play.turn_building()))
 	_place_ok = Look.button("Build here", func() -> void: play.confirm_place(), true)
 	row.add_child(_place_ok)
 	row.add_child(Look.button("Cancel", func() -> void: play.stop_placing()))
