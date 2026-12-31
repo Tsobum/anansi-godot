@@ -1,5 +1,5 @@
-# Headgear: models of their own that any hero can wear, on the Head bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE]     writes assets/characters/tiara.glb, veil.glb and hood.glb; with the astrologer's or the forest ranger's picture also their patches in the sheet, headgear.png
+# Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb and quiver.glb; with the picture of the astrologer, the forest ranger or the second forest ranger also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +8,7 @@ from rig import V
 from plate_hero import put, grid, bind, pick, cell
 from flat import tri
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/'
-H.N = 512; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232)}     # gold: across a stroke of metal
+H.N = 512; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20)}     # gold: across a stroke of metal
 
 
 flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232))}
@@ -19,6 +19,12 @@ def painted(what, path):
     from PIL import Image, ImageFilter
     rs = np.random.RandomState(4); a = np.zeros((32, 128, 3)); v = np.linspace(-1, 1, 32)[:, None, None]; a[:32] = np.array([238, 200, 116]) - np.array([74, 82, 78]) * np.abs(v) ** 1.5 + 14 * (np.array(Image.fromarray((rs.rand(1, 12) * 255).astype('uint8')).resize((128, 1), Image.BICUBIC)).astype(float) / 255 - .5)[:, :, None]
     pic = flat.pictures(path); s = Image.open(OUT + 'headgear.png').convert('RGB') if os.path.exists(OUT + 'headgear.png') else Image.new('RGB', (512, 512), (90, 90, 96)); s.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (0, 0))
+    if what == 'quiver':
+        q = {'quiver': ('b', ((414, 662), (634, 1034), (548, 1092), (312, 728)), (176, 52)), 'arrow': ('f', ((973, 562), (944, 637), (931, 626), (953, 562)), (176, 40)), 'shaft': ('b', ((300, 652), (306, 648), (330, 690), (323, 694)), (64, 16)), 'strap': ('b', ((600, 906), (690, 836), (702, 852), (612, 926)), (64, 20))}
+        for k, c in flat.straight(pic, q).items():
+            if k == 'arrow': c = np.array(c); m = c.min(2) > 205; c[m] = np.median(c[~m], 0); c = Image.fromarray(c).filter(ImageFilter.GaussianBlur(1))     # without the paper beside it
+            s.paste(c, H.CELL[k][:2])
+        s.save(OUT + 'headgear.png'); return
     if what == 'hood':
         for k in ('hoodF', 'hoodB'): p, b, wh = flat.FLAT[k]; c = Image.fromarray(pic[p][1]).crop(b); s.paste((c if p == 'f' else c.transpose(Image.FLIP_LEFT_RIGHT))     # so that the light of both meets at the sides
                .resize(wh, Image.LANCZOS), H.CELL[k][:2])
@@ -115,6 +121,28 @@ def hood():
     if H.L == 0: grid([turn(.93, -.05), turn(.84, .35)], lambda u, v: cell('hoodB', .3 + .4 * tri(u * 4), .85), lambda m: m * V(2, 1, 2), dark=.35)
 
 
+# ---------------------------------------------------------------- quiver: across the back, over a cape, with arrows at his left shoulder and a strap to the right one
+def quiver():
+    H.part('Quiver'); bind(rig.only('Chest')); a, b = V(2.5, 9.35, -2.95), V(.15, 5.45, -3.12); d = (b - a) / np.linalg.norm(b - a); x = np.cross(d, V(0, 0, 1)); x /= np.linalg.norm(x); z = np.cross(x, d); z *= -np.sign(z[2]); n = pick(10, 6, 4); long = np.linalg.norm(b - a)
+    side = lambda q: .5 + .47 * float(np.clip(q @ x_, -1, 1)); x_ = x if x[0] < 0 else -x     # the picture lies on it from behind
+    R = lambda t, r: [a + d * long * t + (x * math.cos(q) + z * math.sin(q)) * r for q in np.linspace(0, 2 * math.pi, n + 1)]
+    def shell(rows, dark=0.0, out=True):
+        P = [R(t, r) for t, r in rows]; T, U = [], []; uv = lambda p, i: cell('quiver', min(max(rows[i][0], .01), .99), .5 - .47 * float(np.clip((p - a) @ x_ / .72, -1, 1)))
+        for i in range(len(P) - 1):
+            for j in range(n): c = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; q = [P[k][l] for k, l in c]; w = [uv(p, k) for p, (k, _) in zip(q, c)]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]; U += [(w[0], w[1], w[2]), (w[0], w[2], w[3])]
+        ax = lambda m: a + d * ((m - a) @ d); put(T, U, ax if out else (lambda m: 2 * m - ax(m)), True, dark)
+    shell(pick([(0, .7), (.1, .74), (.12, .68), (.86, .62), (.88, .68), (1, .64)], [(0, .72), (1, .62)], [(0, .72), (1, .62)])); shell([(1, pick(.64, .62, .62)), (1.02, .001)], .15)
+    if H.L == 0: shell([(0, .7), (.0, .58), (.14, .56)], .4, False); shell([(.14, .57), (.13, .001)], .6)
+    # arrows: a shaft and its feathers
+    A = [(-.3, .1, -.05, 1.75), (.02, .3, .12, 2.1), (.3, .05, .1, 1.95), (-.05, -.25, -.12, 1.6), (.28, -.28, .22, 1.5)] if H.L == 0 else [(-.2, .1, -.05, 1.8), (.22, 0, .15, 1.9)][:pick(5, 2, 1)]
+    for u, v, lean, up in A:
+        p = a + x * u + z * v + d * .3; t = a + x * (u + lean) + z * v * 1.3 - d * up
+        if H.L == 0: H.tube([p, t], [.055, .055], 4, 'shaft', 1, True)
+        e = (p - t) / np.linalg.norm(t - p); H.tube([t, t + e * .8, t + e * 1.05], [.27, .25, .05] if H.L == 0 else [.34, .3, .05], 4, 'arrow', .4, True, 2)     # feathers
+    if H.L < 2:     # its strap, up to his right shoulder
+        S = [V(.95, 6.6, -2.55), V(-.1, 7.35, -2.62), V(-1.2, 8.15, -2.56), V(-1.95, 8.75, -2.1)][::pick(1, 3)]; grid([[q + V(.09, .15, 0), q - V(.09, .15, 0)] for q in S], lambda u, v: cell('strap', v, u), lambda m: m + V(0, 0, 1), smooth=False)
+
+
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver)): H.OUT = OUT + name; H.save(flat.build((f,)))
