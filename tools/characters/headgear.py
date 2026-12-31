@@ -1,5 +1,5 @@
 # Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb and quiver.glb; with the picture of the astrologer, the forest ranger or the second forest ranger also their patches in the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb and witch_hat.glb; with the picture of the astrologer, the forest ranger, the second forest ranger or the hat also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +8,8 @@ from rig import V
 from plate_hero import put, grid, bind, pick, cell
 from flat import tri
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/'
-H.N = 512; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20)}     # gold: across a stroke of metal
+H.N = 1024; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20),
+    'crown': (516, 0, 300, 220), 'brim': (516, 224, 240, 88), 'under': (516, 316, 240, 88), 'ribbon': (516, 408, 160, 40), 'star': (820, 0, 120, 124), 'cat': (820, 128, 128, 108), 'fur': (820, 240, 96, 72), 'ear': (920, 240, 48, 64)}     # gold: across a stroke of metal
 
 
 flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232))}
@@ -18,7 +19,13 @@ flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1))})     # keeps off it
 def painted(what, path):
     from PIL import Image, ImageFilter
     rs = np.random.RandomState(4); a = np.zeros((32, 128, 3)); v = np.linspace(-1, 1, 32)[:, None, None]; a[:32] = np.array([238, 200, 116]) - np.array([74, 82, 78]) * np.abs(v) ** 1.5 + 14 * (np.array(Image.fromarray((rs.rand(1, 12) * 255).astype('uint8')).resize((128, 1), Image.BICUBIC)).astype(float) / 255 - .5)[:, :, None]
-    pic = flat.pictures(path); s = Image.open(OUT + 'headgear.png').convert('RGB') if os.path.exists(OUT + 'headgear.png') else Image.new('RGB', (512, 512), (90, 90, 96)); s.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (0, 0))
+    pic = flat.pictures(path); s = Image.open(OUT + 'headgear.png').convert('RGB') if os.path.exists(OUT + 'headgear.png') else Image.new('RGB', (1024, 1024), (90, 90, 96)); s.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (0, 0))
+    if what == 'witch_hat':
+        c = np.array(pic['b'][1]); c = Image.fromarray(c); s.paste(c.crop((1455 - 1248, 415, 2110 - 1248, 895)).resize((300, 220), Image.LANCZOS), H.CELL['crown'][:2])
+        q = {'brim': ('b', ((452, 1000), (832, 990), (950, 1108), (452, 1182)), (240, 88)), 'under': ('f', ((560, 985), (860, 975), (860, 1145), (560, 1165)), (240, 88)), 'ribbon': ('b', ((452, 902), (752, 902), (752, 962), (452, 962)), (160, 40)), 'star': ('f', ((335, 712), (537, 712), (537, 926), (335, 926)), (120, 124)),
+             'cat': ('f', ((722, 730), (906, 730), (906, 880), (722, 880)), (128, 108)), 'fur': ('f', ((925, 802), (985, 808), (985, 834), (925, 834)), (96, 72)), 'ear': ('f', ((838, 690), (900, 690), (900, 775), (838, 775)), (48, 64))}
+        for k, c in flat.straight(pic, q).items(): s.paste(c, H.CELL[k][:2])
+        s.save(OUT + 'headgear.png'); return
     if what == 'quiver':
         q = {'quiver': ('b', ((414, 662), (634, 1034), (548, 1092), (312, 728)), (176, 52)), 'arrow': ('f', ((973, 562), (944, 637), (931, 626), (953, 562)), (176, 40)), 'shaft': ('b', ((300, 652), (306, 648), (330, 690), (323, 694)), (64, 16)), 'strap': ('b', ((600, 906), (690, 836), (702, 852), (612, 926)), (64, 20))}
         for k, c in flat.straight(pic, q).items():
@@ -143,6 +150,49 @@ def quiver():
         S = [V(.95, 6.6, -2.55), V(-.1, 7.35, -2.62), V(-1.2, 8.15, -2.56), V(-1.95, 8.75, -2.1)][::pick(1, 3)]; grid([[q + V(.09, .15, 0), q - V(.09, .15, 0)] for q in S], lambda u, v: cell('strap', v, u), lambda m: m + V(0, 0, 1), smooth=False)
 
 
+# ---------------------------------------------------------------- witch's hat: a crooked crown, a ribbon with a star, a wide brim that rises in front, and a cat asleep on it
+CROWN = [((2088, 850), (1632, 850)), ((2052, 740), (1672, 740)), ((2015, 650), (1690, 660)), ((1985, 570), (1700, 605)), ((1905, 490), (1700, 602)), ((1810, 426), (1685, 608)), ((1690, 465), (1630, 614)), ((1610, 508), (1580, 600)), ((1540, 522), (1560, 600)), ((1512, 590), (1540, 636)), ((1470, 655), (1470, 668))]     # across it from her right to her left, dots of the picture seen from behind
+def foot(a): return 13.45 + .5 * math.cos(math.radians(a))     # where the ribbon meets the brim
+def brim(a, t, up=0.0):
+    c = math.cos(math.radians(a)); y1 = float(np.interp(abs(a), (0, 45, 90, 135, 180), (13.95, 13.3, 12.25, 11.4, 11.05))) + (.09 * math.sin(math.radians(a * 3 + 40)) if H.L == 0 else 0); f = foot(a); return flat.el(a, 2.86 + 2.5 * t, 2.7 + (1.5 if c > 0 else 2.1) * t, f + (y1 - f) * t ** 1.25 + .16 * math.sin(math.pi * t) + up)
+
+
+def witch_hat():
+    H.part('Hat'); bind(rig.only('Head')); n = pick(20, 10, 6); A = flat.all_round(n); B = flat.all_round(pick(14, 8, 5)); away = lambda m: V(0, m[1], 0)
+    grid([[brim(a, t) for a in A] for t in pick((0, .5, 1), (0, 1), (0, 1))], lambda u, v: cell('brim', tri(u * 4), v), lambda m: m - V(0, 9, 0))
+    edge = [brim(a, 1, -.1) for a in A]; grid([[brim(a, 1) for a in A], edge], lambda u, v: cell('brim', tri(u * 4), .97), lambda m: V(0, m[1], 0)) if H.L == 0 else None; grid([edge, [brim(a, .5, -.16) for a in A], [flat.el(a, 2.25, 2.1, foot(a) + .15) for a in A]][::pick(1, 2, 2)], lambda u, v: cell('under', tri(u * 4), 1 - v), lambda m: m + V(0, 9, 0))
+    ys = lambda a, r, dy: flat.el(a, r, r * .95, foot(a) + dy); grid([[ys(a, r, d) for a in B] for r, d in pick(((2.86, .92), (2.98, .45), (2.93, 0)), ((2.9, .92), (2.95, 0)), ((2.9, .92), (2.95, 0)))], lambda u, v: cell('ribbon', tri(u * 4), v), away)
+    # the crown: rings along its bend, painted straight from in front and from behind
+    k = pick(12, 6, 4); P, W = [], []
+    for i, (a, b) in enumerate(CROWN if H.L == 0 else [CROWN[j] for j in pick(0, (0, 3, 5, 7, 8, 10), (0, 5, 10))]):
+        g = lambda p: V((1857 - p[0]) * .0123, 14.3 + (850 - p[1]) * .0076, 0); a_, b_ = g(a), g(b); m, h = (a_ + b_) / 2, (a_ - b_) / 2; r = np.linalg.norm(h); lean = .4 * max(0, 1 - (m[1] - 14.3) / 2.2) / 2.2; row, uv = [], []
+        for j in range(k + 1): q = 2 * math.pi * j / k; z = math.sin(q) * r * (.93 if r > 1 else .8); p = m + h * math.cos(q); row.append(V(p[0], p[1] + lean * z, z)); d = math.cos(q); d = (.5 * d + .5 * (1 - 2 * math.acos(min(max(d, -1), 1)) / math.pi)) * .93; x, y = [(a[l] + b[l]) / 2 + (a[l] - b[l]) / 2 * d for l in (0, 1)]; uv.append(cell('crown', (x - 1455) / 655, (y - 415) / 480))
+        P.append(row); W.append(uv)
+    T, U, IN = [], [], {}; key = lambda m: tuple(np.round(m, 4)); C_ = [sum(r[:-1]) / k for r in P]
+    for i, (C, D, E, F) in enumerate(zip(P, P[1:], W, W[1:])):
+        for j in range(k): IN.update({key((C[j] + C[j + 1] + D[j + 1]) / 3): (C_[i] + C_[i + 1]) / 2, key((C[j] + D[j + 1] + D[j]) / 3): (C_[i] + C_[i + 1]) / 2}); T += [(C[j], C[j + 1], D[j + 1]), (C[j], D[j + 1], D[j])]; U += [(E[j], E[j + 1], F[j + 1]), (E[j], F[j + 1], F[j])]
+    put(T, U, lambda m: IN[key(m)])
+    # the star
+    O = [(433, 720), (470, 772), (530, 782), (498, 842), (506, 910), (440, 886), (380, 918), (384, 850), (343, 804), (402, 785)]; a = -40; o = flat.el(-20, 1, 1, .14); o /= np.linalg.norm(o); b = H.axes(o); c = flat.el(a, 3.32, 3.2, foot(a) + .6); f = lambda x, y, z: c + b @ V((x - 437) * .0098, (825 - y) * .0098, z); w = lambda x, y: cell('star', (x - 335) / 202, (y - 712) / 214, 0)
+    O = O if H.L < 2 else [O[i] for i in (0, 2, 4, 6, 8)]; e = [f(*q, 0) for q in O]; N_ = len(O)
+    for z, inn in ((.26, -1), (-.16, 1))[:pick(2, 2, 1)]: put([(e[i], e[(i + 1) % N_], f(437, 828, z)) for i in range(N_)], [(w(*O[i]), w(*O[(i + 1) % N_]), w(437, 828)) for i in range(N_)], c + o * inn, False)
+    cat()
+
+
+def cat():
+    fur = lambda u, v: cell('fur', tri(u * 2), v); on = lambda a, t, up: brim(a, t) + V(0, up, 0); c = on(27, .42, .68); G = lambda x, y, z: c + V(x * .97 + z * .15, y, z * .98 - x * .15); m_ = pick(10, 6, 4)
+    face = lambda q: (lambda d: cell('cat', .5 + d[0] * .97 / .84 * .47, .52 - d[1] / .7 * .47) if d[2] > -.05 else cell('fur', .5 + d[0] * .5, .5 - d[1] * .5))(q - c)
+    rows = [[G(.84 * math.cos(e) * math.sin(a), .68 * math.sin(e) - .02, .66 * math.cos(e) * math.cos(a)) for a in np.linspace(-math.pi, math.pi, m_ + 1)] for e in np.radians(pick((-88, -45, 0, 38, 68, 89), (-88, 0, 50, 89), (-80, 20, 88)))]; flat.laid(rows, None, c, uv=face)
+    for s in (1, -1)[:pick(2, 2, 2)]:     # ears, pink in front
+        t = [(.70, 1.04), (.22, .56), (.76, .22)]; p = [G(s * x, y, .08 if i else .02) for i, (x, y) in enumerate(t)]; d = G(s * .45, .4, -.34); put([tuple(p)], [[cell('ear', *q) for q in ((.76, .03), (.05, .55), (.9, .93))]], c - V(0, 0, 3), False); put([(p[0], p[1], d), (p[0], p[2], d)], [[cell('fur', .3, .3), cell('fur', .6, .6), cell('fur', .4, .8)]] * 2, G(s * .45, .4, 0), False)
+    B = [(34, .4, .42, .4), (46, .42, .5, .6), (58, .42, .55, .7), (68, .42, .42, .58), (74, .42, .25, .12)][::pick(1, 2, 4)]; H.tube([on(a, t, u) for a, t, u, _ in B], [r for *_, r in B] if H.L < 2 else [.5, .4], pick(7, 5, 3), 'fur', 1, False)
+    if H.L == 2: return
+    # its tail, over the edge of the brim
+    out = lambda a, y, k=1.03: brim(a, 1) * V(k, 1, k) + V(0, y, 0); H.tube([on(70, .5, .3), on(66, .8, .2), out(62, .02), out(57, -.42), out(49, -.62), out(41, -.5), out(38, -.36)][::pick(1, 2)], [.16, .17, .17, .17, .17, .16, .06][::pick(1, 2)], pick(5, 3), 'fur', 1, False)
+    if H.L == 0:     # paws
+        for a, t, a1, t1 in ((36, .55, 22, .72), (20, .5, 12, .66)): H.tube([on(a, t, .14), on((a + a1) / 2, (t + t1) / 2, .16), on(a1, t1, .13), on(a1 - 2, t1 + .05, .1)], [.2, .2, .2, .06], 5, 'fur', .8, False)
+
+
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat)): H.OUT = OUT + name; H.save(flat.build((f,)))

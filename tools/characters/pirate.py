@@ -1,4 +1,4 @@
-# The pirate: linen shirt, laced corset, torn wine-red sash with two belts, long green cloak with a golden tree, big red curls. Parts: Body, Mantle, Cape, Belt, Pendant, Head, Hair; levels near, raid, far.
+# The pirate: linen shirt, laced corset, torn wine-red sash with two belts, short green cloak with a golden tree, big red curls. Parts: Body, Mantle, Cape, Belt, Pendant, Head, Hair; levels near, raid, far.
 #   python3 tools/characters/pirate.py PICTURE     PICTURE: front and back drawn on template/hero_template.png; writes assets/characters/pirate.png and pirate.glb
 #   python3 tools/characters/pirate.py             only the model
 # She wears the forest ranger's trunk, legs, arms and pouches and the paladin's ears and curls in her own paint.
@@ -89,11 +89,11 @@ def mantle():
 
 
 def cape():
-    H.part('Cape'); hang = rig.cloth('ClothBack'); bind(lambda q: {'Chest': 1.0} if q[1] > 7.4 else rig.torso(q) if q[1] > 5.3 else hang(q)); U = np.linspace(-1, 1, pick(12, 6, 3) + 1); BIG = 1.33     # the drawn cape is shorter behind than in front: here it is as long as in front, its pattern larger
-    X = lambda y: float(np.interp(y, (1.2, 5.2, 8.3), (3.2, 2.5, 2.1))); Z = lambda y: -float(np.interp(y, (1.2, 5.2, 7.0, 8.3), (3.3, 2.5, 2.25, 1.95)))
-    def uv(u, y): p = max(1210 - (y - 1.2) * flat.DOT / BIG, 822); return seen('capeB', V(-u * float(np.interp(p, (836, 1007, 1171), (186, 200, 226))) / flat.DOT * -1, (flat.FEET - p) / flat.DOT, 0))
+    H.part('Cape'); hang = rig.cloth('ClothBack'); bind(lambda q: {'Chest': 1.0} if q[1] > 7.4 else rig.torso(q) if q[1] > 5.3 else hang(q)); U = np.linspace(-1, 1, pick(12, 6, 3) + 1)     # to the thighs, as drawn behind
+    X = lambda y: float(np.interp(y, (4.0, 5.2, 8.3), (2.5, 2.3, 2.08))); Z = lambda y: -float(np.interp(y, (4.0, 5.2, 7.0, 8.3), (2.85, 2.5, 2.25, 1.95)))
+    def uv(u, y): p = max(flat.FEET - y * flat.DOT, 822); return seen('capeB', V(-u * float(np.interp(p, (836, 1007, 1171), (186, 200, 226))) / flat.DOT * -1, (flat.FEET - p) / flat.DOT, 0))
     P, W = [], []
-    for y in pick((8.3, 6.8, 5.2, 3.9, 2.6, 0), (8.3, 5.2, 0), (8.3, 0)): h = [y or 1.2 + .5 * abs(u) ** 2.2 for u in U]; P.append([V(X(k) * u, k, Z(k) + .5 * u * u + (.12 * math.cos(u * 12) * (8.4 - k) / 7 if H.L == 0 else 0)) for u, k in zip(U, h)]); W.append([uv(u, k) for u, k in zip(U, h)])
+    for y in pick((8.3, 6.8, 5.2, 0), (8.3, 5.2, 0), (8.3, 0)): h = [y or 4.04 + .4 * abs(u) ** 2.2 for u in U]; P.append([V(X(k) * u, k, Z(k) + .5 * u * u + (.12 * math.cos(u * 12) * (8.4 - k) / 7 if H.L == 0 else 0)) for u, k in zip(U, h)]); W.append([uv(u, k) for u, k in zip(U, h)])
     T, S = [], []
     for A, B, C, D in zip(P, P[1:], W, W[1:]):
         for j in range(len(U) - 1): T += [(A[j], A[j + 1], B[j + 1]), (A[j], B[j + 1], B[j])]; S += [(C[j], C[j + 1], D[j + 1]), (C[j], D[j + 1], D[j])]

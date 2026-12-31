@@ -70,9 +70,10 @@ def leg(s, knee=True):
     if knee: bind(lambda q: {'Calf' + K: .55, 'Thigh' + K: .45}); o = [(.5, 0), (.97, .27), (.98, .7), (.5, 1), (.02, .7), (.03, .27)]; c = V(x, 2.36, 1.52); k = [V(x + (u - .5) * 1.4, 3.02 - 1.36 * v, 1.26 - .42 * abs(u - .5) * 2) for u, v in o]; put([(k[i], k[(i + 1) % 6], c) for i in range(6)], [(cell('knee', *o[i]), cell('knee', *o[(i + 1) % 6]), cell('knee', .45, .42)) for i in range(6)], V(x, 2.36, .2), False)
     # boot
     bind(rig.only('Foot' + K)); B = [(-.95, .5, .6), (-.6, .82, .9), (.35, .9, .92), (1.05, .94, .7), (1.5, .74, .44), (1.68, .4, .25)] if H.L == 0 else [(-.9, .7, .8), (.4, .9, .88), (1.6, .66, .38)]; j_ = pick(6, 3); rows = [[V(x + w * math.cos(math.pi * j / j_), .02 + h * math.sin(math.pi * j / j_) ** .75, z) for j in range(j_ + 1)] for z, w, h in B]; low = lambda q: V(x, .1, min(max(q[2], -.6), 1.0))
+    heel = 'heel' if 'heel' in H.CELL else 'boot'
     front = lambda q: cell('foot', .5 + .47 * (q[0] - x) / .94 * -s, .62 * max(q[2] - .1, 0) / 1.3 if q[2] < 1.4 else .62 + .34 * (1 - min((q[1] - .02) / .45, 1)))
-    c = 2 if H.L == 0 else 1; laid(rows[c:], None, low, uv=front); laid(rows[:c + 1], None, low, uv=lambda q: cell('boot', .5 + .47 * (q[0] - x) / .9, 1 - .8 * q[1]))
-    for e, w in ((rows[-1], 0), (rows[0], 1)): put([(e[j], e[j + 1], e[0]) for j in range(1, j_)], [tuple(front(q) if not w else cell('boot', .5 + .45 * (q[0] - x), 1 - .8 * q[1]) for q in (e[j], e[j + 1], e[0])) for j in range(1, j_)], V(x, .1, w), False)
+    c = 2 if H.L == 0 else 1; laid(rows[c:], None, low, uv=front); laid(rows[:c + 1], None, low, uv=lambda q: cell(heel, .5 + .47 * (q[0] - x) / .9, 1 - .8 * q[1]))
+    for e, w in ((rows[-1], 0), (rows[0], 1)): put([(e[j], e[j + 1], e[0]) for j in range(1, j_)], [tuple(front(q) if not w else cell(heel, .5 + .45 * (q[0] - x), 1 - .8 * q[1]) for q in (e[j], e[j + 1], e[0])) for j in range(1, j_)], V(x, .1, w), False)
 
 
 def arm(s, plate=True, puff=0.0):
