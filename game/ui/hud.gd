@@ -45,6 +45,10 @@ var _raid_bar := HBoxContainer.new()
 var _heal: Button
 var _safe: Button
 var _monolith := ProgressBar.new()
+var _alarm := ColorRect.new() ## the countdown to a boss: red over the map, a big number, nothing to click
+var _alarm_box := VBoxContainer.new()
+var _alarm_number := Look.title("", 84)
+var _alarm_last := 0
 var _spin_ready := false
 var _wheel_pulse: Tween
 
@@ -55,6 +59,7 @@ func setup(p: Node) -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	_make_alarm()
 	_make_top()
 	_make_strip()
 	_make_side()
@@ -106,6 +111,41 @@ func _make_top() -> void:
 	for b in _controls:
 		row.add_child(b)
 	_root.add_child(_top)
+
+## Under all other parts, so that Heal All and the panels stay as they are.
+func _make_alarm() -> void:
+	_alarm.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_alarm.color = Color(0.86, 0.15, 0.15, 0.0)
+	_alarm.visible = false
+	_alarm_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_alarm_box.add_theme_constant_override("separation", -14)
+	var words := Look.title("Raid boss approaching", 24)
+	for l: Label in [_alarm_number, words]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_outline_color", Look.NIGHT)
+		l.add_theme_constant_override("outline_size", 14)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_alarm_box.add_child(l)
+	for part: Control in [_alarm, _alarm_box]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_alarm.add_child(_alarm_box)
+	_root.add_child(_alarm)
+
+## Every frame. One soft pulse of red for each number: quick flashes are hard on the eyes.
+func show_alarm(left: float) -> void:
+	_alarm.visible = left > 0.0
+	var n := ceili(left)
+	if n != _alarm_last:
+		_alarm_last = n
+		if n > 0:
+			_alarm_number.text = str(n)
+			play.sfx.play("boom")
+	if n > 0:
+		_alarm.color.a = 0.10 + 0.26 * (left - floorf(left) if left != floorf(left) else 1.0)
+		var top := _strip.position.y + _strip.size.y
+		var foot := _panel.position.y if _panel.visible and not _wide else _dock.position.y
+		_alarm_box.position = Vector2(0, top)
+		_alarm_box.size = Vector2(_panel.position.x if _panel.visible and _wide else _root.size.x, maxf(0.0, foot - top))
 
 func _make_strip() -> void:
 	_strip.add_theme_stylebox_override("panel", Look.box(Color(Look.BARK, 0.92), Color(Look.THREAD, 0.35), 4, 10, 4))
@@ -427,8 +467,8 @@ func _show_strip(c: Campaign) -> void:
 		_safe.disabled = c.charges <= 0
 		if f.boss != null and f.boss.hp > 0.0:
 			text += "Raid from the %s. %s: %d%% health" % [c.next_lane, play.boss_name, ceili(100.0 * f.boss.hp / f.boss.max_hp)]
-		elif f.raiders.is_empty():
-			text += "The wave is beaten. Something bigger is coming..."
+		elif f.boss_in() > 0.0:
+			text += "The wave is beaten. Boss arriving in %d..." % ceili(f.boss_in())
 		else:
 			text += "Raid from the %s: %d raiders" % [c.next_lane, f.raiders.size()]
 		text += "\nMonolith: %s of 1,500" % Look.num(ceilf(f.monolith))
