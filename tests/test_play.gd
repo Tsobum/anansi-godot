@@ -676,6 +676,22 @@ func test_nexuses() -> void:
 	assert_gte(play.nexus_row.x, 0, "the test town has room for all three")
 	play.leave_test_town()
 
+func test_contracts() -> void:
+	for tier in [1, 2, 3]:
+		var near := BuildingModels.mesh("continental", tier, Vector2i(2, 2))
+		assert_true(BuildingArt.is_art(near), "continental %d" % tier)
+		assert_true(BuildingArt.stands_free(near), "no ground and no base of its own")
+		assert_lt(near.get_aabb().position.y, -0.95, "the feet reach deep enough for steep land")
+		for d: Array in [[10.0, 2450], [30.0, 880], [90.0, 270]]:
+			var m := BuildingArt.version(near, d[0])
+			assert_lte(m.get_faces().size() / 3, d[1], "continental %d at distance %d" % [tier, d[0]])
+			var box := m.get_aabb()
+			assert_true(box.position.x >= -1.0 and box.position.z >= -1.0 and box.end.x <= 1.0 and box.end.z <= 1.0, "continental %d stays on its plot" % tier)
+	assert_eq(play.campaign.footprint("continental"), Vector2i(2, 2), "four tiles")
+	play.test_town()
+	assert_gte(play.contract_row.x, 0, "the test town has room for all three")
+	play.leave_test_town()
+
 func test_buildings_turn() -> void:
 	play.campaign.gold = 5000
 	var turn_key := InputEventKey.new()
@@ -755,7 +771,7 @@ func test_the_test_town_menu_leads_to_every_row() -> void:
 	play.hud.open("menu")
 	var names: Array = play.hud._content.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.begins_with("Go to"))
 	assert_eq(names.size(), Pages.ROWS.size() + 1)
-	assert_eq(names[0].text, "Go to the elemental nexus", "the newest buildings come first")
+	assert_eq(names[0].text, "Go to the assassins' houses", "the newest buildings come first")
 	for b: Button in names:
 		assert_false(b.disabled, b.text)
 	names[0].pressed.emit()
@@ -1013,7 +1029,7 @@ func test_finished_models_and_the_test_town() -> void:
 	var near := BuildingModels.mesh("public_bath", 3, Vector2i(2, 2))
 	assert_true(BuildingArt.is_art(near))
 	assert_lte(near.get_aabb().size.x, 2.0, "it stays on its plot")
-	assert_false(BuildingArt.is_art(BuildingModels.mesh("continental", 1, Vector2i(2, 2))), "no files, so it keeps its simple model")
+	assert_false(BuildingArt.is_art(BuildingModels.mesh("cottage_only", 1, Vector2i(2, 2))), "no files, so it keeps its simple model")
 	play.view.refresh()
 	for d: Array in [[10.0, near], [40.0, near.get_meta("mid")]]:
 		play.rig.zoom_to(d[0], true)
