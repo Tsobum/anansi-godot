@@ -44,7 +44,7 @@ func _initialize() -> void:
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	paint = _sheet(who)
-	var wears: String = {"knight": "tiara", "astrologer": "veil"}.get(who, "")
+	var wears: String = {"knight": "tiara", "astrologer": "veil", "forest_ranger": "hood"}.get(who, "")
 	if wears != "":
 		gear = _read(wears + ".glb")
 		gear_paint = _sheet("headgear")

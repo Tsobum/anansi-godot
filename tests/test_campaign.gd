@@ -10,6 +10,7 @@ var _log: Array[String] = []
 func before_all() -> void:
 	games = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	data = MasterData.new()
+	data.row("Classes", "archer").armor_group = "Chainmail" # as in the HTML game; here archers wear plate too
 
 func _hero(h: Dictionary) -> Hero:
 	var scores := PackedInt32Array()
