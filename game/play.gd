@@ -652,6 +652,18 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_B, KEY_T, KEY_H, KEY_J:
 				hud.open({KEY_B: "build", KEY_T: "tavern", KEY_H: "heroes", KEY_J: "quests"}[e.keycode])
 
+## The building seen at a point of the screen, else the one whose plot is there, else one just beside a finger's tip.
+func building_under(at: Vector2) -> Town.Building:
+	var b := view.building_on_ray(rig.project_ray_origin(at), rig.project_ray_normal(at))
+	if b == null:
+		b = campaign.town.building_at(Vector2i(_ground_at(at).floor()))
+	for reach: float in [7.0, 14.0]:
+		for i in 8:
+			if b == null:
+				var by := at + Vector2.from_angle(TAU * i / 8.0) * reach
+				b = view.building_on_ray(rig.project_ray_origin(by), rig.project_ray_normal(by))
+	return b
+
 func _tap(at: Vector2, finger: bool) -> void:
 	if _placing != "":
 		var before := _spot
@@ -665,9 +677,7 @@ func _tap(at: Vector2, finger: bool) -> void:
 		show_hero(h)
 		return
 	var tile := Vector2i(p.floor())
-	var b := view.building_on_ray(rig.project_ray_origin(at), rig.project_ray_normal(at))
-	if b == null:
-		b = campaign.town.building_at(tile)
+	var b := building_under(at)
 	if b != null:
 		hud.open("building", b)
 		return

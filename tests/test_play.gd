@@ -215,6 +215,46 @@ func test_a_tap_places_and_picks_what_is_under_the_finger() -> void:
 	var top: Vector2 = play.rig.unproject_position(Vector3(c.x, play.view.ground(c) + 1.1, c.y))
 	assert_eq(play.view.building_on_ray(play.rig.project_ray_origin(top), play.rig.project_ray_normal(top)), tower, "its body, not the tile behind it")
 
+## Every triangle asked one by one: slow, and written apart from the code it checks.
+func _seen_on(from: Vector3, dir: Vector3) -> Town.Building:
+	var best: Town.Building = null
+	var near := INF
+	for b: Town.Building in play.campaign.town.buildings:
+		if not b.alive:
+			continue
+		var mesh: ArrayMesh = play.view._model(b)
+		var lies: Transform3D = play.view._stands(b, mesh)
+		if (lies * mesh.get_aabb()).grow(0.01).intersects_ray(from, dir) == null:
+			continue
+		var f := mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, lies * f[i], lies * f[i + 1], lies * f[i + 2])
+			if hit != null and from.distance_to(hit) < near:
+				near = from.distance_to(hit)
+				best = b
+	return best
+
+func test_a_tap_picks_the_building_that_is_seen() -> void:
+	play.test_town()
+	var seen := {}
+	var wrong := 0
+	for yaw: float in [0.0, 2.2]:
+		play.rig.yaw = play.rig.yaw + yaw
+		play.rig.focus = Vector3(play.guild_row.x + 1.0, 0.0, play.guild_row.y + 6.0)
+		play.rig.place()
+		var screen := play.get_viewport().get_visible_rect().size
+		for y in 14:
+			for x in 22:
+				var at := screen * Vector2((x + 0.5) / 22.0, (y + 0.5) / 14.0)
+				var b := _seen_on(play.rig.project_ray_origin(at), play.rig.project_ray_normal(at))
+				if b != null:
+					seen[b] = true
+					if play.building_under(at) != b:
+						wrong += 1
+	assert_gt(seen.size(), 15, "a crowded town is on the screen")
+	assert_eq(wrong, 0, "taps that open another building than the one under the finger")
+	play.leave_test_town()
+
 func test_trees_wheel_and_badges_are_told() -> void:
 	var c: Campaign = play.campaign
 	assert_true(play.hud._badges.wheel.visible, "a spin is ready")
