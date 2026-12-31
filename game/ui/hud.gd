@@ -22,6 +22,9 @@ var _tabs := {}
 var _panel := PanelContainer.new()
 var _head := Label.new()
 var _head_bar: Control
+var _back: Button
+var _from := "" ## the list this page was opened from
+var _from_scroll := 0
 var _scroll := ScrollContainer.new()
 var _content := VBoxContainer.new()
 var _toasts := VBoxContainer.new()
@@ -203,6 +206,8 @@ func _make_panel() -> void:
 	_head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back = Look.button("Back", back)
+	bar.add_child(_back)
 	bar.add_child(_head)
 	bar.add_child(Look.button("Close", close))
 	col.add_child(bar)
@@ -299,7 +304,7 @@ func covers(at: Vector2) -> bool:
 
 # ---------- the open page ----------
 
-func open(what: String, subject: Variant = null) -> void:
+func open(what: String, subject: Variant = null, from := "") -> void:
 	if page == what and subject == about and what in ["build", "tavern", "heroes", "quests", "menu"]:
 		close()
 		return
@@ -307,6 +312,10 @@ func open(what: String, subject: Variant = null) -> void:
 	for t in _toasts.get_children(): # read news must not lie over the page
 		if t.has_meta("banner"):
 			t.queue_free()
+	_from = from
+	if from != "":
+		_from_scroll = _scroll.scroll_vertical
+	_back.visible = from != ""
 	page = what
 	about = subject
 	_panel.visible = true
@@ -320,6 +329,12 @@ func open(what: String, subject: Variant = null) -> void:
 	pages.opened()
 	rebuild()
 	_lay_out()
+
+func back() -> void:
+	var at := _from_scroll
+	open(_from)
+	await get_tree().process_frame # the list needs its height first
+	_scroll.scroll_vertical = at
 
 func to_top() -> void:
 	_scroll.scroll_vertical = 0

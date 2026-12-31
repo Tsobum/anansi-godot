@@ -101,6 +101,59 @@ func test_orders_from_the_pages() -> void:
 	assert_string_contains(_texts(), "Active Quests")
 	assert_string_contains(_texts(), "Success: ")
 
+func _button(text: String) -> Button:
+	for b: Button in play.hud._panel.find_children("*", "Button", true, false):
+		if b.text.begins_with(text) and b.is_visible_in_tree():
+			return b
+	return null
+
+func test_building_management_lists_the_town_and_leads_back() -> void:
+	var c: Campaign = play.campaign
+	var first: Town.Building = c.town.living()[0]
+	first.durability = 1.0
+	play.hud.open("build")
+	_button("Building Management").pressed.emit()
+	assert_eq(play.hud._head.text, "Building Management")
+	assert_eq(play.hud._content.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Manage").size(), c.town.living().size())
+	assert_string_contains(_texts(), "damaged")
+	_button("Manage").pressed.emit()
+	assert_eq(play.hud.about, first, "the most damaged one comes first")
+	_button("Back").pressed.emit()
+	assert_eq(play.hud._head.text, "Building Management", "Back leads to the list")
+	for i in 3:
+		await get_tree().process_frame
+	play.hud._scroll.scroll_vertical = 90
+	var was: int = play.hud._scroll.scroll_vertical
+	play.show_building(first)
+	_button("Back").pressed.emit()
+	for i in 3:
+		await get_tree().process_frame
+	assert_eq(play.hud._scroll.scroll_vertical, was, "at the place it was left")
+	assert_false(play.hud._back.visible)
+	_button("Build").pressed.emit()
+	assert_eq(play.hud._head.text, "Build")
+
+func test_building_managers_puts_the_best_hero_in_charge() -> void:
+	var c: Campaign = play.campaign
+	var b: Town.Building = c.town.living().filter(func(x: Town.Building) -> bool: return x.built and x.id != "tree" and Ledger.job_of(c.data, x.id) != "")[0]
+	for x in c.town.living():
+		x.manager = null
+	c.heroes[1].set_job(Ledger.job_of(c.data, b.id))
+	assert_eq(c.best_fit(b, c.idle_heroes()), c.heroes[1], "who knows the work comes first")
+	play.hud.open("heroes")
+	_button("Building Managers").pressed.emit()
+	assert_string_contains(_texts(), "no manager")
+	_button("Best fit").pressed.emit()
+	assert_eq(c.town.living().filter(func(x: Town.Building) -> bool: return x.manager != null).size(), 1)
+	c.assign(b, c.heroes[1])
+	assert_eq(c.best_fit(b, c.idle_heroes()), c.heroes[1], "a master stays")
+	assert_false(c.heroes[1] in c.idle_heroes(), "nobody is taken from another building")
+	play.hud.rebuild()
+	_button("Change").pressed.emit()
+	assert_string_contains(_texts(), "Who runs it?")
+	_button("Nobody").pressed.emit()
+	assert_false(_texts().contains("Who runs it?"), "the choice closes after it is made")
+
 func test_a_raid_is_shown_and_won() -> void:
 	play.campaign.next_raid = 1
 	_run(14.4)

@@ -610,12 +610,18 @@ const WORDS := {"level_up": ["Level up!", Color("ffe08a")], "heal": ["Healed", C
 
 # ---------- looking around ----------
 
-func show_hero(h: Hero) -> void:
+func show_hero(h: Hero, listed := false) -> void:
 	crowd.picked = h
-	hud.open("hero", h)
+	hud.open("hero", h, "heroes" if listed else "")
 	if h.status != Hero.Status.QUESTING:
 		var p := crowd.where(h)
 		rig.go_to(Vector3(p.x, 0, p.y))
+
+## From a list: its page opens, the map shows it, and Back leads to the list again.
+func show_building(b: Town.Building) -> void:
+	hud.open("building", b, hud.page)
+	var p := Vector2(b.rect.position) + Vector2(b.rect.size) * 0.5
+	rig.go_to(Vector3(p.x, 0, p.y))
 
 func follow(h: Hero) -> void:
 	_follow = h
@@ -822,9 +828,10 @@ func stop_placing() -> void:
 
 # ---------- little pictures of the buildings for the list ----------
 
-func model_picture(id: String) -> Texture2D:
-	if _pictures.has(id):
-		return _pictures[id]
+func model_picture(id: String, tier := 1) -> Texture2D:
+	var key := "%s %d" % [id, tier]
+	if _pictures.has(key):
+		return _pictures[key]
 	var size := campaign.footprint(id)
 	var port := SubViewport.new()
 	port.size = Vector2i(112, 112)
@@ -836,7 +843,7 @@ func model_picture(id: String) -> Texture2D:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.use_colors = true
-	mm.mesh = BuildingModels.mesh(id, 1, size)
+	mm.mesh = BuildingModels.mesh(id, tier, size)
 	mm.instance_count = 1
 	mm.set_instance_transform(0, Transform3D())
 	mm.set_instance_color(0, Color.WHITE)
@@ -861,8 +868,8 @@ func model_picture(id: String) -> Texture2D:
 	port.add_child(cam)
 	var mid := Vector3(0, 0.28 + 0.12 * size.x, 0)
 	cam.look_at_from_position(mid + Vector3(5, 5, 5), mid)
-	_pictures[id] = port.get_texture()
-	return _pictures[id]
+	_pictures[key] = port.get_texture()
+	return _pictures[key]
 
 # ---------- screenshots ----------
 
@@ -993,6 +1000,9 @@ func _take_shot(args: Dictionary) -> void:
 		for id: String in args.gear.split(","):
 			var it := Item.new(campaign.data, id, 2, 3)
 			campaign.heroes[0].gear[it.slot] = it
+	if args.has("tab"): # the second list of Build and Heroes
+		hud.pages._towns = true
+		hud.pages._staff = true
 	if args.has("page"):
 		hud.open(args.page, campaign.town.buildings[int(args.get("of", "2"))] if args.page == "building" else campaign.heroes[0] if args.page == "hero" else campaign.quests.board[1] if args.page == "quest" else null)
 	if args.has("place"):

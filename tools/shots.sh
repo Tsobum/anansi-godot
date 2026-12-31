@@ -21,6 +21,9 @@ for n in ${@:-$all}; do
     phone-river) shot $n 540x1170 "" --scene=town --river=2 --zoom=22 ;;
     phone) shot $n 540x1170 "" --scene=town --zoom=30 ;;
     phone-build) shot $n 540x1170 "" --scene=town --page=build ;;
+    phone-management) shot $n 540x1170 "" --scene=town --page=build --tab ;;
+    phone-managers) shot $n 540x1170 "" --scene=town --page=heroes --tab ;;
+    managers) shot $n 1280x720 "" --scene=town --page=heroes --tab ;;
     phone-quests) shot $n 540x1170 "" --scene=town --page=quests ;;
     phone-boss) shot $n 540x1170 "" --scene=boss --zoom=22 ;;
     phone-quest) shot $n 540x1170 "" --scene=town --page=quest ;;

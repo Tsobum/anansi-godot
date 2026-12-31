@@ -16,6 +16,12 @@ var c: Campaign:
 		return hud.play.campaign
 
 var _group := "Economy"
+var _towns := false ## Build shows Building Management
+var _staff := false ## Heroes shows Building Managers
+var _kind := "All" ## of the buildings listed in Building Management
+var _runs := "All" ## of the buildings listed in Building Managers
+var _picking: Town.Building ## the building in the list that gets a manager
+var _order: Array[Town.Building] = [] ## kept while the list is open, so that no row moves under a finger
 var _choosing := false ## a manager for the open building
 var _sure := false ## asked once before demolishing
 var _party: Array[Hero] = []
@@ -28,6 +34,8 @@ func _init(h: Hud) -> void:
 	hud = h
 
 func opened() -> void:
+	_picking = null
+	_order.clear()
 	_choosing = false
 	_sure = false
 	_potion = false
@@ -74,7 +82,104 @@ func name_of(b: Town.Building) -> String:
 
 # ---------- build ----------
 
+## Two lists behind one tab at the bottom.
+func _views(box: VBoxContainer, names: Array[String], second: bool, pick: Callable) -> void:
+	var bar := HBoxContainer.new()
+	for i in 2:
+		var b := Look.button(names[i], func() -> void:
+			pick.call(i == 1)
+			_picking = null
+			_order.clear()
+			hud.to_top()
+			hud.rebuild())
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if second == (i == 1):
+			Look.gold_button(b)
+		bar.add_child(b)
+	box.add_child(bar)
+
+func _filter(box: VBoxContainer, names: Array[String], now: String, pick: Callable, counts := {}) -> void:
+	var bar := HFlowContainer.new()
+	for n in names:
+		var b := Look.button("%s (%d)" % [n, counts[n]] if counts.has(n) else n, func() -> void:
+			pick.call(n)
+			_picking = null
+			_order.clear()
+			hud.to_top()
+			hud.rebuild())
+		if n == now:
+			Look.gold_button(b)
+		bar.add_child(b)
+	box.add_child(bar)
+
+## The list in its first order; what is new comes last, what is gone drops out.
+func _steady(list: Array[Town.Building], rank: Callable) -> Array[Town.Building]:
+	if _order.is_empty():
+		_order = list.duplicate()
+		_order.sort_custom(func(a: Town.Building, b: Town.Building) -> bool:
+			var x: float = rank.call(a)
+			var y: float = rank.call(b)
+			return x < y if x != y else name_of(a) < name_of(b) if name_of(a) != name_of(b) else a.idx < b.idx)
+	else:
+		_order = _order.filter(func(b: Town.Building) -> bool: return b.alive)
+		for b in list:
+			if not b in _order:
+				_order.append(b)
+	return _order
+
+func _town(box: VBoxContainer) -> String:
+	var kinds: Array[String] = ["All"]
+	kinds.append_array(GROUPS)
+	_filter(box, kinds, _kind, func(n: String) -> void: _kind = n)
+	var list: Array[Town.Building] = c.town.living().filter(func(b: Town.Building) -> bool: return _kind == "All" or c.data.row("Buildings", b.id).category == _kind)
+	if list.is_empty():
+		box.add_child(Look.label("Nothing of this kind stands in your town yet.", 16, Look.SOFT, true))
+	for b in _steady(list, func(x: Town.Building) -> float: return x.durability / x.max_durability):
+		var hurt := b.durability < b.max_durability
+		var lines: Array[String] = ["Tier %d. Strength %d of %d%s" % [b.tier(), ceilf(b.durability), b.max_durability, ", damaged" if hurt else ""]]
+		if not b.built or b.upgrading:
+			lines.append("%s: %d seconds left" % ["Being upgraded" if b.built else "Being built", ceili(b.work_left)])
+		elif b.tier() < 3:
+			lines.append("Upgrade: " + _cost(c.upgrade_cost(b)))
+		if b.built and b.id != "tree" and Ledger.job_of(c.data, b.id) != "":
+			lines.append("Manager: " + (b.manager.name if b.manager != null else "none"))
+		box.add_child(Look.entry(Look.picture(hud.play.model_picture(b.id, b.tier()), 54), name_of(b), "\n".join(lines), [Look.button("Manage", func() -> void: hud.play.show_building(b))] as Array[Control], Look.BAD if hurt else Look.SOFT))
+	return "Building Management"
+
+func _managers(box: VBoxContainer) -> String:
+	var all: Array[Town.Building] = c.town.living().filter(func(b: Town.Building) -> bool: return b.built and b.id != "tree" and Ledger.job_of(c.data, b.id) != "")
+	var none := func(b: Town.Building) -> bool: return b.manager == null
+	var raw := func(b: Town.Building) -> bool: return b.manager != null and not Ledger.master_of(c.data, b.manager, b.id)
+	_filter(box, ["All", "No manager", "Unskilled"], _runs, func(n: String) -> void: _runs = n, {"All": all.size(), "No manager": all.filter(none).size(), "Unskilled": all.filter(raw).size()})
+	var list := all if _runs == "All" else all.filter(none if _runs == "No manager" else raw)
+	if list.is_empty() and _order.is_empty():
+		box.add_child(Look.label("No building to show here.", 16, Look.SOFT, true))
+	box.add_child(Look.label("A manager is paid 2 gold per tick. One who knows the work brings 25% more.", 14, Look.SOFT, true))
+	var idle := c.idle_heroes()
+	for b in _steady(list, func(x: Town.Building) -> float: return 0.0 if x.manager == null else 1.0 if raw.call(x) else 2.0):
+		var fit := c.best_fit(b, idle)
+		var words := "%s: %s" % [Ledger.job_of(c.data, b.id), "no manager" if b.manager == null else "%s. %s" % [b.manager.name, _skill(b, b.manager)]]
+		var acts := VBoxContainer.new()
+		acts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if fit != b.manager:
+			words += "\nBest fit: %s, %s" % [fit.name, "knows this work" if Ledger.master_of(c.data, fit, b.id) else "can learn it"]
+			acts.add_child(Look.button("Best fit", func() -> void:
+				_picking = null
+				hud.play.order("assign", [b, fit]), true))
+		elif b.manager == null:
+			words += "\nNo free hero can do this work"
+		acts.add_child(Look.button("Cancel" if _picking == b else "Choose" if b.manager == null else "Change", func() -> void:
+			_picking = null if _picking == b else b
+			hud.rebuild()))
+		box.add_child(Look.entry(Look.picture(hud.play.model_picture(b.id, b.tier()), 54), name_of(b), words, [acts] as Array[Control], Look.GOOD if b.manager != null and not raw.call(b) else Look.SOFT))
+		if _picking == b:
+			_candidates(b, box)
+	return "Building Managers"
+
 func _build(box: VBoxContainer) -> String:
+	_views(box, ["Build", "Building Management"], _towns, func(on: bool) -> void: _towns = on)
+	if _towns:
+		return _town(box)
 	var bar := HFlowContainer.new()
 	for g in GROUPS:
 		var b := Look.button(g, func() -> void:
@@ -140,10 +245,13 @@ func _state(h: Hero) -> String:
 	return "Runs the " + name_of(job) if job != null else "Free"
 
 func _heroes(box: VBoxContainer) -> String:
+	_views(box, ["Heroes", "Building Managers"], _staff, func(on: bool) -> void: _staff = on)
+	if _staff:
+		return _managers(box)
 	var list := c.heroes.duplicate()
 	list.sort_custom(func(a: Hero, b: Hero) -> bool: return a.level > b.level)
 	for h: Hero in list:
-		var see := Look.button("Open", func() -> void: hud.play.show_hero(h))
+		var see := Look.button("Open", func() -> void: hud.play.show_hero(h, true))
 		var e := Look.entry(Look.picture(Crowd.portrait(h.class_id), 50), h.name, "%s, level %d, %d units\nHealth %d of %d. %s" % [class_label(h), h.level, h.units - 1, ceilf(h.hp), h.max_hp, _state(h)], [see] as Array[Control], Look.BAD if h.status == Hero.Status.SLEEPING else Look.SOFT)
 		box.add_child(e)
 	return "Heroes (%d)" % c.heroes.size()
@@ -468,14 +576,16 @@ func _building(b: Town.Building, box: VBoxContainer) -> String:
 	box.add_child(bar)
 	return name_of(b)
 
+func _skill(b: Town.Building, h: Hero) -> String:
+	return "Knows the work: 25% more" if Ledger.master_of(c.data, h, b.id) else "Learning: %d ticks to go" % (c._learning_time(b.id) - h.job_progress) if c.can_learn(h, b.id) else "Cannot learn this work"
+
 func _manager(b: Town.Building, box: VBoxContainer) -> void:
 	var job := Ledger.job_of(c.data, b.id)
 	if job == "":
 		return
 	if b.manager != null and not _choosing:
 		var h := b.manager
-		var how := "Knows the work: 25% more" if Ledger.master_of(c.data, h, b.id) else "Learning: %d ticks to go" % (c._learning_time(b.id) - h.job_progress) if c.can_learn(h, b.id) else "Cannot learn this work"
-		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 44), h.name, "Runs it for 2 gold per tick. " + how, [Look.button("Change", func() -> void:
+		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 44), h.name, "Runs it for 2 gold per tick. " + _skill(b, h), [Look.button("Change", func() -> void:
 			_choosing = true
 			hud.rebuild())] as Array[Control]))
 		return
@@ -484,9 +594,14 @@ func _manager(b: Town.Building, box: VBoxContainer) -> void:
 			_choosing = true
 			hud.rebuild()))
 		return
+	_candidates(b, box)
+
+func _candidates(b: Town.Building, box: VBoxContainer) -> void:
 	box.add_child(Look.title("Who runs it?", 19))
 	if b.manager != null:
-		box.add_child(Look.button("Nobody", func() -> void: hud.play.order("assign", [b, null])))
+		box.add_child(Look.button("Nobody", func() -> void:
+			_picking = null
+			hud.play.order("assign", [b, null])))
 	var fits := func(h: Hero) -> float: return (0.0 if Ledger.master_of(c.data, h, b.id) else 10.0 if c.can_learn(h, b.id) else 20.0) + (5.0 if c.managed_by(h) != null else 0.0)
 	for h in Raid.ranked(c.heroes, fits):
 		if h == b.manager:
@@ -495,6 +610,7 @@ func _manager(b: Town.Building, box: VBoxContainer) -> void:
 		var now := c.managed_by(h)
 		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 40), h.name, knows + (". Now runs the " + name_of(now) if now != null else ""), [Look.button("Choose", func() -> void:
 			_choosing = false
+			_picking = null
 			hud.play.order("assign", [b, h]), now == null)] as Array[Control]))
 
 func _wild(tile: Vector2i, box: VBoxContainer) -> String:
