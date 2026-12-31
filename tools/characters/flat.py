@@ -48,6 +48,17 @@ def sheet(cut, path):
     s.save(path)
 
 
+def mail(cloth, rings, shade=1.0):
+    """Cloth turned into chain mail: rows of linked rings in steel grey, with the light and the folds of the cloth. cloth: a picture; rings: how many across and down."""
+    from PIL import Image, ImageDraw, ImageFilter
+    w, h = cloth.size; Q = 6; nx, ny = rings; dx, dy = w * Q / nx, h * Q / ny; o = Image.new('RGB', (w * Q, h * Q), (122, 118, 120)); d = ImageDraw.Draw(o); rs = np.random.RandomState(7); k = max(2, int(min(dx, dy) * .24))
+    for j in range(-1, ny + 1):     # every other row lies on top, so that the rings link
+        for i in range(-1, nx + 1):
+            x, y = (i + .5 + .5 * (j % 2)) * dx, (j + .5) * dy; rx, ry = dx * .52, dy * .66; g = int(rs.randint(-10, 11)); box = lambda e: (x - rx + e, y - ry + e, x + rx - e, y + ry - e)
+            d.ellipse(box(-Q * .35), outline=(84, 76, 76), width=k + int(Q * .7)); d.ellipse(box(0), outline=(184 + g, 182 + g, 180 + g), width=k); d.arc(box(0), 200, 300, fill=(232, 229, 223), width=k)
+    a = np.array(o.resize((w, h), Image.LANCZOS)).astype(float); l = np.array(cloth.convert('L').filter(ImageFilter.GaussianBlur(5))).astype(float); return Image.fromarray(np.clip(a * np.clip(l / np.percentile(l, 80), .6, 1.08)[:, :, None] * shade, 0, 255).astype('uint8'))
+
+
 # ---------------------------------------------------------------- shape
 def seen(name, q):
     """Where a point lies on a patch seen straight on."""

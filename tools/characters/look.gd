@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero or cleric)
+## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero, cleric, cleric_mail or paladin)
 ## Without `what`: front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far).
 ## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second; then, if wanted, the level, how far the camera looks down, and `turn` to turn once around).
 
@@ -38,7 +38,7 @@ func _initialize() -> void:
 	cam.fov = 14
 	vp.add_child(cam)
 	var who := args[2] if args.size() > 2 else "plate_hero"
-	body = _read(who + ".glb")
+	body = _read(who.trim_suffix("_mail") + ".glb")     # in chain mail: the same model, another sheet
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	var img := Image.load_from_file("res://assets/characters/" + who + ".png")

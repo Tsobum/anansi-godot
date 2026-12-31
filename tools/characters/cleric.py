@@ -1,5 +1,5 @@
 # The cloth cleric: robe, short hooded cape, bun, circlet, book, pouch and potion, on the skeleton of rig.py. Parts: Body, Cape, Belt, Head, Hair, Circlet; levels near, raid, far.
-#   python3 tools/characters/cleric.py PICTURE     PICTURE: front (left) and back (right) drawn on template/hero_template.png; writes assets/characters/cleric.png and cleric.glb
+#   python3 tools/characters/cleric.py PICTURE     PICTURE: front (left) and back (right) drawn on template/hero_template.png; writes assets/characters/cleric.png, cleric_mail.png (the same model in chain mail) and cleric.glb
 #   python3 tools/characters/cleric.py             only the model
 # The picture stands straight on, so most paint is laid on from the front and from the back. Units as in plate_hero.py.
 import os, sys, math
@@ -33,7 +33,7 @@ flat.setup(FLAT, CUT, MADE, {'bun': (V(0, 14.85, 0), V(.8, .72, 1)), 'hairB': (V
 
 # ---------------------------------------------------------------- paint
 def painted(path):
-    from PIL import Image
+    from PIL import Image, ImageFilter
     pic = flat.pictures(path, 700)
     rs = np.random.RandomState(4); im = Image.fromarray; cut = {}
     def without(a, box_, top, bot):
@@ -64,6 +64,15 @@ def painted(path):
     v = np.linspace(-1, 1, 16)[:, None, None]; a = np.array([196, 194, 190]) - 46 * np.abs(v + .1) + 10 * rs.rand(1, 4, 1).repeat(8, 1); cut['silver'] = im(np.clip(a, 0, 255).astype('uint8'))
     cut['face'] = paint.face(*MADE['face'], rs, **paint.WOMAN)
     flat.sheet(cut, OUT + '.png')
+    # in chain mail: the same model with a second sheet; sleeves, breast and lower skirt are mail, the gold trim stays
+    a = np.array(cut['sleeve']); m = np.array(flat.mail(cut['sleeve'], (9, 12))); w = np.arange(176)[:, None] < 151 + 7 * np.sin(np.linspace(0, math.pi, 160))[None]; a[w] = m[w]; cut['sleeve'] = im(a)
+    cut['panel'] = flat.mail(cut['panel'], (8, 13)); cut['under'] = flat.mail(cut['under'], (14, 3))
+    for k, rings in (('shirt', (13, 11)), ('capeF', (26, 13))):     # only what is cream there, between the edges of the cape
+        a = np.array(cut[k]).astype(float); h, w = a.shape[:2]; x = np.abs(np.arange(w) / w * (FLAT[k][1][2] - FLAT[k][1][0]) + FLAT[k][1][0] - 645); y = np.arange(h) / h * (FLAT[k][1][3] - FLAT[k][1][1]) + FLAT[k][1][1]
+        c = (a.min(2) > 168) & (a[:, :, 0] - a[:, :, 2] < 62) & (a[:, :, 0] - a[:, :, 2] > 14) & (x[None] < (104 if k == 'shirt' else 66)) & (y[:, None] > 862)
+        if k == 'shirt': c |= (x[None] > 98) & (y[:, None] > 975)     # the waist beside the bands
+        c = np.array(im((c * 255).astype('uint8')).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(.7)))[:, :, None] / 255; cut[k] = im((a * (1 - c) + np.array(flat.mail(cut[k], rings)) * c).astype('uint8'))
+    flat.sheet(cut, OUT + '_mail.png')
 
 
 # ---------------------------------------------------------------- body: shirt, robe, sleeves, hands, boots
