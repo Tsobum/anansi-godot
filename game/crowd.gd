@@ -7,6 +7,7 @@ const HEADINGS: Array[String] = ["S", "SE", "E", "NE", "N"]
 const TALL := {"r_ogre": 1.75, "r_troll": 1.7, "r_half_giant": 1.8, "r_stone_giant": 2.0, "r_fire_giant": 1.9, "r_wood_golem": 1.7, "r_goblin": 1.05,
 	"r_dire_wolf": 1.2, "pet_dire_wolf": 1.3, "pet_scorpion": 1.3, "r_giant_ant": 1.0, "r_giant_toad": 1.2, "r_carrion_crawler": 1.2, "r_giant_scorpion": 1.25, "druid_bear": 1.6}
 const KINDS := {"raider": "r_goblin", "ogre": "r_ogre", "hero_twin": "fighter", "copy": "mage"}
+const BOSSES := {"minotaur_champ": "minotaur", "lich": "dark_lich"} ## whose picture has another name
 const SQUAD_SIZE := 0.74
 
 class Sheet:
@@ -188,7 +189,8 @@ func draw(delta: float) -> void:
 
 static func sprite_of(r: Raider) -> String:
 	if r.boss:
-		return "boss_" + (r.boss_id if _meta.has("boss_" + r.boss_id) else "frost_giant")
+		var name_: String = BOSSES.get(r.boss_id, r.boss_id)
+		return "boss_" + (name_ if _meta.has("boss_" + name_) else "frost_giant")
 	if r.familiar and _meta.has("pet_" + r.kind.trim_prefix("giant_")):
 		return "pet_" + r.kind.trim_prefix("giant_")
 	if KINDS.has(r.kind):
