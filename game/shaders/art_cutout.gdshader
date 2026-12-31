@@ -66,6 +66,14 @@ vec3 lit(vec3 tint, float layer, vec2 uv) {
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return vec3(1.0, 0.68, 0.30) * smoothstep(0.42, 0.72, f.r) * smoothstep(0.18, 0.34, f.r - f.b);
 	}
+	if (layer == 46.0) { // the casino: lamplight in its windows, and a room of coloured glass
+		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
+		if (uv.x > 0.625 && uv.y < 0.125) {
+			float top = max(f.r, max(f.g, f.b));
+			return f * smoothstep(0.24, 0.40, top - min(f.r, min(f.g, f.b))) * smoothstep(0.46, 0.62, top) * 1.15;
+		}
+		return vec3(1.0, 0.68, 0.30) * smoothstep(0.62, 0.80, f.r) * smoothstep(0.24, 0.40, f.r - f.b);
+	}
 	if (layer == 42.0 && uv.x > 0.6875 && uv.y < 0.25) { // the jeweller's shop windows
 		vec3 f = texture(surfaces, vec3(uv, layer)).rgb;
 		return (f * 0.6 + vec3(0.42, 0.26, 0.08)) * smoothstep(0.50, 0.74, f.r) * smoothstep(0.14, 0.30, f.r - f.b);

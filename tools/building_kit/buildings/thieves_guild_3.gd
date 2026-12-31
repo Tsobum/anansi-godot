@@ -143,6 +143,7 @@ func _back() -> void:
 	var f := room(X0, X1, Z0, Z1)[2]
 	on_m(STRAP_DOOR, f, 5.5, 2.0, 0.6, 3.4, 0.08)
 	door_steps(f, 5.5, 2.5, 0.6, 3)
+	wall_lamp(f, 4.4, 2.5)
 	stepped_pier(f, 3.7, 3.7, 0.9, 0.9)
 	stepped_pier(f, 7.3, 3.7, 0.9, 0.9)
 	on_u(ARCH_BARS, f, 9.3, 1.1, 1.7)

@@ -642,6 +642,34 @@ func _sky_buttons(box: VBoxContainer) -> void:
 		w.fixed_kind = all[(all.find(w.fixed_kind) + 1) % all.size()]
 		hud.play.look_at_sky()))
 
+## Rows of finished buildings in the test town, newest first: name, where `play` keeps their corner, the middle of the row from there.
+const ROWS := [
+	["the gambling halls", "gamble_row", Vector2(4.0, 3.6)],
+	["the thieves' guilds", "guild_row", Vector2(4.0, 3.6)],
+	["the thieves", "thief_row", Vector2(2.5, 2.6)],
+	["the jewelers", "jewel_row", Vector2(2.5, 2.6)],
+	["the foresters", "forester_row", Vector2(2.5, 2.6)],
+	["the armories", "armory_row", Vector2(4.0, 3.6)],
+	["the forges", "forge_row", Vector2(4.0, 3.6)],
+	["the mines", "mine_row", Vector2(2.5, 2.6)],
+	["the keeps", "keep_row", Vector2(5.5, 3.0)],
+	["the scribes", "scribe_row", Vector2(2.5, 2.6)],
+	["the mage schools", "school_row", Vector2(5.5, 3.6)],
+	["the magic mills", "mill_row", Vector2(4.0, 3.0)],
+	["the barracks", "barracks_row", Vector2(4.0, 3.0)],
+	["the granaries", "granary_row", Vector2(4.0, 3.0)],
+	["the air docks", "dock_row", Vector2(4.0, 3.0)],
+	["the guest house and inn", "inn_row", Vector2(4.0, 3.0)],
+	["the mages' cottages", "mage_row", Vector2(2.5, 2.5)],
+	["the clerics' houses", "cleric_row", Vector2(2.5, 2.5)],
+	["the shrine and temple", "temple_row", Vector2(4.0, 3.0)],
+	["the enchanted woods", "wood_row", Vector2(4.0, 3.0)],
+	["the markets", "market_row", Vector2(4.0, 3.0)],
+	["the arenas", "arena_row", Vector2(7.0, 4.5)],
+	["the gardens in the trees", "garden_row", Vector2(4.0, 3.0)],
+	["the halls and residences", "house_row", Vector2(7.0, 3.0)],
+]
+
 func _menu(box: VBoxContainer) -> String:
 	box.add_child(Look.label("Build a town, gather heroes and hold the Monolith. Raiders walk around your buildings, so make their way long. Rise to Emperor and raze all four strongholds to win.", 16, Look.TEXT, true))
 	box.add_child(Look.label("Move: drag, or W A S D\nZoom: pinch, or the mouse wheel\nTurn: twist two fingers, right mouse button, or Q and E\nTilt: slide two fingers up or down, or the right mouse button\nPause: Space. Speed: 1, 2, 3. Raid route: R", 15, Look.SOFT, true))
@@ -658,101 +686,15 @@ func _menu(box: VBoxContainer) -> String:
 			Paint.turn(not Paint.on)
 			hud.play.view.set_clock(hud.play.view.clock)
 			hud.rebuild()))
+		for row: Array in ROWS:
+			var corner: Vector2i = hud.play.get(row[1])
+			box.add_child(Look.button("Go to " + row[0], func() -> void:
+				var at: Vector2 = Vector2(corner) + row[2]
+				hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
+				hud.close(), false, corner.x >= 0))
 		box.add_child(Look.button("Go to the farms on the hill", func() -> void:
 			hud.play.rig.go_to(Vector3(hud.play.farm_hill.x, hud.play.view.ground(hud.play.farm_hill), hud.play.farm_hill.y))
 			hud.close()))
-		box.add_child(Look.button("Go to the halls and residences", func() -> void:
-			var at := Vector2(hud.play.house_row) + Vector2(7.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.house_row.x >= 0))
-		box.add_child(Look.button("Go to the gardens in the trees", func() -> void:
-			var at := Vector2(hud.play.garden_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.garden_row.x >= 0))
-		box.add_child(Look.button("Go to the arenas", func() -> void:
-			var at := Vector2(hud.play.arena_row) + Vector2(7.0, 4.5)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.arena_row.x >= 0))
-		box.add_child(Look.button("Go to the markets", func() -> void:
-			var at := Vector2(hud.play.market_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.market_row.x >= 0))
-		box.add_child(Look.button("Go to the enchanted woods", func() -> void:
-			var at := Vector2(hud.play.wood_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.wood_row.x >= 0))
-		box.add_child(Look.button("Go to the shrine and temple", func() -> void:
-			var at := Vector2(hud.play.temple_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.temple_row.x >= 0))
-		box.add_child(Look.button("Go to the clerics' houses", func() -> void:
-			var at := Vector2(hud.play.cleric_row) + Vector2(2.5, 2.5)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.cleric_row.x >= 0))
-		box.add_child(Look.button("Go to the mages' cottages", func() -> void:
-			var at := Vector2(hud.play.mage_row) + Vector2(2.5, 2.5)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.mage_row.x >= 0))
-		box.add_child(Look.button("Go to the guest house and inn", func() -> void:
-			var at := Vector2(hud.play.inn_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.inn_row.x >= 0))
-		box.add_child(Look.button("Go to the air docks", func() -> void:
-			var at := Vector2(hud.play.dock_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.dock_row.x >= 0))
-		box.add_child(Look.button("Go to the granaries", func() -> void:
-			var at := Vector2(hud.play.granary_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.granary_row.x >= 0))
-		box.add_child(Look.button("Go to the barracks", func() -> void:
-			var at := Vector2(hud.play.barracks_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.barracks_row.x >= 0))
-		box.add_child(Look.button("Go to the magic mills", func() -> void:
-			var at := Vector2(hud.play.mill_row) + Vector2(4.0, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.mill_row.x >= 0))
-		box.add_child(Look.button("Go to the mage schools", func() -> void:
-			var at := Vector2(hud.play.school_row) + Vector2(5.5, 3.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.school_row.x >= 0))
-		box.add_child(Look.button("Go to the scribes", func() -> void:
-			var at := Vector2(hud.play.scribe_row) + Vector2(2.5, 2.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.scribe_row.x >= 0))
-		box.add_child(Look.button("Go to the keeps", func() -> void:
-			var at := Vector2(hud.play.keep_row) + Vector2(5.5, 3.0)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.keep_row.x >= 0))
-		box.add_child(Look.button("Go to the mines", func() -> void:
-			var at := Vector2(hud.play.mine_row) + Vector2(2.5, 2.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.mine_row.x >= 0))
-		box.add_child(Look.button("Go to the forges", func() -> void:
-			var at := Vector2(hud.play.forge_row) + Vector2(4.0, 3.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.forge_row.x >= 0))
-		box.add_child(Look.button("Go to the armories", func() -> void:
-			var at := Vector2(hud.play.armory_row) + Vector2(4.0, 3.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.armory_row.x >= 0))
-		box.add_child(Look.button("Go to the foresters", func() -> void:
-			var at := Vector2(hud.play.forester_row) + Vector2(2.5, 2.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.forester_row.x >= 0))
-		box.add_child(Look.button("Go to the jewelers", func() -> void:
-			var at := Vector2(hud.play.jewel_row) + Vector2(2.5, 2.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.jewel_row.x >= 0))
-		box.add_child(Look.button("Go to the thieves", func() -> void:
-			var at := Vector2(hud.play.thief_row) + Vector2(2.5, 2.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.thief_row.x >= 0))
-		box.add_child(Look.button("Go to the thieves' guilds", func() -> void:
-			var at := Vector2(hud.play.guild_row) + Vector2(4.0, 3.6)
-			hud.play.rig.go_to(Vector3(at.x, hud.play.view.ground(at), at.y))
-			hud.close(), false, hud.play.guild_row.x >= 0))
 		box.add_child(Look.button("Speed test: a town with 40 Public Baths", func() -> void: hud.play.test_town(40)))
 	else:
 		box.add_child(Look.button("See the new buildings in a test town", func() -> void: hud.play.test_town()))
