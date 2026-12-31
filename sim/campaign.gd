@@ -709,6 +709,31 @@ func assign(b: Town.Building, h: Hero) -> void:
 	b.manager = h
 	town.changed()
 
+## Who runs nothing yet.
+func idle_heroes() -> Array[Hero]:
+	var busy := {}
+	for b in town.buildings:
+		if b.alive and b.manager != null:
+			busy[b.manager] = true
+	return heroes.filter(func(h: Hero) -> bool: return not busy.has(h) and h.status != Hero.Status.QUESTING)
+
+## The best manager for a building without taking anyone from another one: a hero who knows the work, else the present
+## one, else somebody without a job who can learn it, else anybody who can. null: nobody fits.
+func best_fit(b: Town.Building, idle: Array[Hero]) -> Hero:
+	if Ledger.master_of(data, b.manager, b.id):
+		return b.manager
+	var best: Hero = null
+	var top := -INF
+	for h in idle:
+		var knows := Ledger.master_of(data, h, b.id)
+		if not knows and (not can_learn(h, b.id) or b.manager != null and can_learn(b.manager, b.id)):
+			continue
+		var worth := (4000.0 if knows else 2000.0 if h.job == "" else 0.0) + (1000.0 if h.status == Hero.Status.ACTIVE else 0.0) + h.level
+		if worth > top:
+			best = h
+			top = worth
+	return best if best != null else b.manager
+
 # ---------- raids ----------
 
 func start_raid() -> void:
