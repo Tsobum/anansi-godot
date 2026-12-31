@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what]
 ## Without `what`: front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far).
-## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second).
+## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second; then, if wanted, the level, how far the camera looks down, and `turn` to turn once around).
 
 const LEVELS := ["near", "raid", "far"]
 var vp := SubViewport.new()
@@ -63,8 +63,11 @@ func _initialize() -> void:
 		vp.size = Vector2i(600, 600)
 		var long := moves.get_animation(w[1]).length
 		var n := roundi(long * float(w[3]))
+		var level := w[4] if w.size() > 4 else "near"
+		var down := float(w[5]) if w.size() > 5 else 8.0
+		var turning := w.size() > 6
 		for i in n:
-			await _shot("%s_%02d" % [w[1], i], [["near", float(w[2]), 0.0, w[1], long * i / n]], 2.35, 8.0)
+			await _shot("%s%s_%02d" % ["spin" if turning else w[1], "" if level == "near" else "_" + level, i], [[level, float(w[2]) + (360.0 * i / n if turning else 0.0), 0.0, w[1], long * i / n]], 2.35, down)
 	else:
 		vp.size = Vector2i(1100, 1100)
 		await _shot("front", [["near", 27.0, 0.0]], 2.0, 9.0)
