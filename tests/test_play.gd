@@ -528,11 +528,12 @@ func test_airships_circle_the_docks_and_bomb_raiders() -> void:
 	assert_true(air.ship.is_empty(), "no docks, no ship")
 	assert_false(air.bomb(Vector3.ZERO))
 
-## One ship for the town: with four docks it bombs twice as often and twice as hard, so all of them count in full.
+## One ship for the town: every further dock adds 3% speed and 3% damage, and the cycle's gear counts as for the towers.
 func test_more_air_docks_make_the_one_airship_stronger() -> void:
 	var rates := []
 	var harm := []
-	for docks: int in [1, 4]:
+	var blows := []
+	for docks: int in [1, 11]:
 		play._sample_town("town")
 		var c: Campaign = play.campaign
 		c.town.buildings.filter(func(b: Town.Building) -> bool: return b.id == "air_docks").map(func(b: Town.Building) -> void: b.alive = false)
@@ -540,7 +541,7 @@ func test_more_air_docks_make_the_one_airship_stronger() -> void:
 			var b := Town.Building.new()
 			b.id = "air_docks"
 			b.idx = c.town.buildings.size()
-			b.rect = Rect2i(30 + 3 * i, 30, 2, 2)
+			b.rect = Rect2i(20 + 3 * i, 30, 2, 2)
 			b.level = 7
 			b.built = true
 			b.alive = true
@@ -551,15 +552,22 @@ func test_more_air_docks_make_the_one_airship_stronger() -> void:
 		var raid := c.field
 		var foe := raid.raiders[0]
 		var foes: Array[Raider] = [foe]
+		if docks == 1: # one bomb in each cycle
+			for k in 3:
+				raid.gear_tier = [1.0, 1.6, 2.4][k]
+				foe.hp = 1e9
+				raid._airship(c.town.airship_docks()[0], 1, foes, 9.0)
+				blows.append(1e9 - foe.hp)
+			raid.gear_tier = 1.0
 		foe.max_hp = 1e9
 		foe.hp = 1e9
 		raid.events.clear()
 		var ready := c.town.airship_docks()
 		assert_eq(ready.size(), docks)
-		for i in 1200: # one minute
+		for i in 6000: # five minutes
 			raid._airship(ready[0], ready.size(), foes, 0.05)
 		rates.append(raid.events.filter(func(e: Dictionary) -> bool: return e.what == "bomb").size())
-		harm.append(1e9 - foe.hp)
+		harm.append((1e9 - foe.hp) / raid.wave_average()[1] * (100.0 + foe.armor)) # no two raids are the same
 		play.airships.fly(0.1)
 		assert_eq(play.airships.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D).size(), 1, "never more than one ship")
 		ready[0].upgrading = true
@@ -567,8 +575,10 @@ func test_more_air_docks_make_the_one_airship_stronger() -> void:
 		if docks > 1:
 			assert_eq(play.airships.home(), ready[1], "and the ship sails from the next")
 		ready[0].upgrading = false
-	assert_almost_eq(float(rates[1]) / rates[0], 2.0, 0.08)
-	assert_almost_eq(float(harm[1]) / harm[0], 4.0, 0.25)
+	assert_almost_eq(float(rates[1]) / rates[0], 1.3, 0.02)
+	assert_almost_eq(blows[1] / blows[0], 1.6, 0.001)
+	assert_almost_eq(blows[2] / blows[0], 2.4, 0.001)
+	assert_almost_eq(harm[1] / rates[1] / (harm[0] / rates[0]), 1.3, 0.001)
 
 func test_granaries() -> void:
 	for tier in [1, 2, 3]:
