@@ -26,6 +26,17 @@ flat.setup(FLAT, CUT, MADE, {'torsoF': (V(0, 7, 0), V(.93, 1, 1)), 'torsoB': (V(
 
 
 # ---------------------------------------------------------------- paint
+def cloth(rs, colour=(78, 106, 80)):
+    """A cloak of 260 x 330 dots: long folds, washes of paint, a lighter seam."""
+    from PIL import Image, ImageFilter
+    im = Image.fromarray; blur = lambda q, r: np.array(im(np.clip(q, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(float)
+    n = lambda h, w: np.array(im((rs.rand(h, w) * 255).astype('uint8')).resize((260, 330), Image.BICUBIC)).astype(float) / 255 - .5; t = np.linspace(0, 1, 330)[:, None]; f = np.sin(np.linspace(0, 1, 260)[None] * 2 * math.pi * 5.5 + 1.6 * n(3, 4)); l = 1 + .2 * f * (.4 + .6 * t)
+    for h_, w_, k in ((7, 5, .13), (11, 9, .1), (5, 12, .1)): q = blur(255.0 * (n(h_, w_) + .25 * n(40, 34) + .22 * f > .03), .8) / 255; l += k * (q - .5) - .1 * np.clip(blur(q * 255, 2.2) / 255 - q, 0, 1)     # washes of paint with darker rims
+    a = np.array(colour) * (l + .07 * n(110, 90))[:, :, None] + np.array((-10, -2, 14)) * np.clip(-f, 0, 1)[:, :, None]; g = np.clip(1 - np.abs(f + .95) / .035, 0, 1) * np.clip(t * 2.2 - .5 + n(4, 12), 0, 1); a *= 1 - .5 * blur(g * 255, .6)[:, :, None] / 255
+    e = np.minimum(np.arange(260), 259 - np.arange(260))[None, :, None]; a = np.where((e > 5) & (e < 8), a * .66, np.where(e <= 5, a * 1.2, a)); h = (330 - np.arange(330))[:, None, None]; a = np.where((h > 7) & (h < 10), a * .66, np.where(h <= 7, a * 1.2, a))
+    return a
+
+
 def painted(path):
     from PIL import Image, ImageFilter
     pic = flat.pictures(path); im = Image.fromarray; rs = np.random.RandomState(4); cut = flat.straight(pic, CUT); blur = lambda q, r: np.array(im(np.clip(q, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(float); y, x = np.mgrid[0:1664, 0:1248]
@@ -37,10 +48,7 @@ def painted(path):
         cut[k] = im(a).crop(b).resize(wh, Image.LANCZOS)
     q = np.array(im(pic['f'][0][752:826, 455:529]).resize((72, 72), Image.LANCZOS)).astype(float); v, u = np.mgrid[0:72, 0:72] - 35.5; r = np.hypot(u, v); lum = np.interp(r, range(37), [np.median(q[(r >= i - 1) & (r < i + 1)].mean(1)) for i in range(37)]); lum = (lum - lum.mean()) * 1.5 + 122 + 14 * np.cos(np.arctan2(v, u) * 8) * ((r > 17) & (r < 28)) + 26 * (-(u + v) / 50) + 60 * np.exp(-((u + 5) ** 2 + (v + 5) ** 2) / 22); cut['disc'] = im(np.clip(lum[:, :, None] * (1, .99, .97), 0, 255).astype('uint8'))     # the clasp without its signs: even all round
     # the cloak: green cloth of the picture's colours in long folds
-    n = lambda h, w: np.array(im((rs.rand(h, w) * 255).astype('uint8')).resize((260, 330), Image.BICUBIC)).astype(float) / 255 - .5; t = np.linspace(0, 1, 330)[:, None]; f = np.sin(np.linspace(0, 1, 260)[None] * 2 * math.pi * 5.5 + 1.6 * n(3, 4)); l = 1 + .2 * f * (.4 + .6 * t)
-    for h_, w_, k in ((7, 5, .13), (11, 9, .1), (5, 12, .1)): q = blur(255.0 * (n(h_, w_) + .25 * n(40, 34) + .22 * f > .03), .8) / 255; l += k * (q - .5) - .1 * np.clip(blur(q * 255, 2.2) / 255 - q, 0, 1)     # washes of paint with darker rims
-    a = np.array((78, 106, 80)) * (l + .07 * n(110, 90))[:, :, None] + np.array((-10, -2, 14)) * np.clip(-f, 0, 1)[:, :, None]; g = np.clip(1 - np.abs(f + .95) / .035, 0, 1) * np.clip(t * 2.2 - .5 + n(4, 12), 0, 1); a *= 1 - .5 * blur(g * 255, .6)[:, :, None] / 255
-    e = np.minimum(np.arange(260), 259 - np.arange(260))[None, :, None]; a = np.where((e > 5) & (e < 8), a * .66, np.where(e <= 5, a * 1.2, a)); h = (330 - np.arange(330))[:, None, None]; a = np.where((h > 7) & (h < 10), a * .66, np.where(h <= 7, a * 1.2, a)); cut['cape'] = im(np.clip(a, 0, 255).astype('uint8'))
+    cut['cape'] = im(np.clip(cloth(rs), 0, 255).astype('uint8'))
     u = np.abs(np.linspace(-1, 1, 96))[None, :, None]; q = blur(rs.rand(64, 96) * 255, 6); cut['skin'] = im(np.clip(np.array([252, 224, 199]) * (1 - u ** 2) + np.array([236, 188, 160]) * u ** 2 + (q - q.mean())[:, :, None] * .5, 0, 255).astype('uint8'))
     v = np.linspace(-1, 1, 16)[:, None, None]; cut['steel'] = im(np.clip(np.array([190, 190, 188]) - 60 * np.abs(v + .15) + 14 * rs.rand(1, 4, 1).repeat(8, 1), 0, 255).astype('uint8'))
     q = np.array(im((rs.rand(3, 40) * 255).astype('uint8')).resize((128, 80), Image.BICUBIC)).astype(float) / 255 - .5; cut['hair'] = im(np.clip(np.array([112, 76, 50]) + 60 * q[:, :, None] * (1, .85, .7), 0, 255).astype('uint8'))     # not in the picture: brown

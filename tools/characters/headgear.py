@@ -1,5 +1,5 @@
 # Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb and green_hood.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) or the archer also their patches in the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) or the archer also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -161,12 +161,13 @@ def skull_mask():
 
 
 # ---------------------------------------------------------------- quiver: across the back, over a cape, with arrows at his left shoulder and a strap to the right one
-def quiver():
-    H.part('Quiver'); bind(rig.only('Chest')); a, b = V(2.5, 9.35, -2.95), V(.15, 5.45, -3.12); d = (b - a) / np.linalg.norm(b - a); x = np.cross(d, V(0, 0, 1)); x /= np.linalg.norm(x); z = np.cross(x, d); z *= -np.sign(z[2]); n = pick(10, 6, 4); long = np.linalg.norm(b - a)
+def quiver(a=V(2.5, 9.35, -2.95), b=V(.15, 5.45, -3.12), size=1.0, hold=rig.only('Chest'), strap=True):
+    """a: its mouth, b: its foot."""
+    H.part('Quiver'); bind(hold); d = (b - a) / np.linalg.norm(b - a); x = np.cross(d, V(0, 0, 1)); x /= np.linalg.norm(x); z = np.cross(x, d); z *= -np.sign(z[2]); n = pick(10, 6, 4); long = np.linalg.norm(b - a)
     side = lambda q: .5 + .47 * float(np.clip(q @ x_, -1, 1)); x_ = x if x[0] < 0 else -x     # the picture lies on it from behind
-    R = lambda t, r: [a + d * long * t + (x * math.cos(q) + z * math.sin(q)) * r for q in np.linspace(0, 2 * math.pi, n + 1)]
+    R = lambda t, r: [a + d * long * t + (x * math.cos(q) + z * math.sin(q)) * r * size for q in np.linspace(0, 2 * math.pi, n + 1)]
     def shell(rows, dark=0.0, out=True):
-        P = [R(t, r) for t, r in rows]; T, U = [], []; uv = lambda p, i: cell('quiver', min(max(rows[i][0], .01), .99), .5 - .47 * float(np.clip((p - a) @ x_ / .72, -1, 1)))
+        P = [R(t, r) for t, r in rows]; T, U = [], []; uv = lambda p, i: cell('quiver', min(max(rows[i][0], .01), .99), .5 - .47 * float(np.clip((p - a) @ x_ / (.72 * size), -1, 1)))
         for i in range(len(P) - 1):
             for j in range(n): c = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; q = [P[k][l] for k, l in c]; w = [uv(p, k) for p, (k, _) in zip(q, c)]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]; U += [(w[0], w[1], w[2]), (w[0], w[2], w[3])]
         ax = lambda m: a + d * ((m - a) @ d); put(T, U, ax if out else (lambda m: 2 * m - ax(m)), True, dark)
@@ -174,12 +175,15 @@ def quiver():
     if H.L == 0: shell([(0, .7), (.0, .58), (.14, .56)], .4, False); shell([(.14, .57), (.13, .001)], .6)
     # arrows: a shaft and its feathers
     A = [(-.3, .1, -.05, 1.75), (.02, .3, .12, 2.1), (.3, .05, .1, 1.95), (-.05, -.25, -.12, 1.6), (.28, -.28, .22, 1.5)] if H.L == 0 else [(-.2, .1, -.05, 1.8), (.22, 0, .15, 1.9)][:pick(5, 2, 1)]
-    for u, v, lean, up in A:
+    for u, v, lean, up in [[k * size for k in q] for q in A]:
         p = a + x * u + z * v + d * .3; t = a + x * (u + lean) + z * v * 1.3 - d * up
-        if H.L == 0: H.tube([p, t], [.055, .055], 4, 'shaft', 1, True)
-        e = (p - t) / np.linalg.norm(t - p); H.tube([t, t + e * .8, t + e * 1.05], [.27, .25, .05] if H.L == 0 else [.34, .3, .05], 4, 'arrow', .4, True, 2)     # feathers
-    if H.L < 2:     # its strap, up to his right shoulder
+        if H.L == 0: H.tube([p, t], [.055 * size ** .5] * 2, 4, 'shaft', 1, True)
+        e = (p - t) / np.linalg.norm(t - p); H.tube([t, t + e * .8 * size, t + e * 1.05 * size], [k * size for k in ((.27, .25, .05) if H.L == 0 else (.34, .3, .05))], 4, 'arrow', .4, True, 2)     # feathers
+    if H.L < 2 and strap:     # its strap, up to his right shoulder
         S = [V(.95, 6.6, -2.55), V(-.1, 7.35, -2.62), V(-1.2, 8.15, -2.56), V(-1.95, 8.75, -2.1)][::pick(1, 3)]; grid([[q + V(.09, .15, 0), q - V(.09, .15, 0)] for q in S], lambda u, v: cell('strap', v, u), lambda m: m + V(0, 0, 1), smooth=False)
+
+
+def hip_quiver(): quiver(V(-3.0, 5.5, -.75), V(-2.15, 3.35, -1.5), .72, rig.skirt, False)     # a small one at the right hip, with the same paint
 
 
 # ---------------------------------------------------------------- witch's hat: a crooked crown, a ribbon with a star, a wide brim that rises in front, and a cat asleep on it
@@ -227,4 +231,4 @@ def cat():
 
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver)): H.OUT = OUT + name; H.save(flat.build((f,)))
