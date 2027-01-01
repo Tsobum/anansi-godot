@@ -125,6 +125,26 @@
   "bracer2-slab",
   "feet-cop"
  ],
+ "medusa": [
+  "body-snake",
+  "head-humanoid",
+  "helmet-snakes",
+  "collar-snakes",
+  "belly-coil"
+ ],
+ "skadi": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-hair3",
+  "shoulder-wolf",
+  "belly-disc",
+  "cape-white",
+  "bracer2-axe",
+  "feet-shin"
+ ],
  "minotaur": [
   "body-humanoid",
   "chest-humanoid",

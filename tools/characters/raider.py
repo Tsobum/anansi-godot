@@ -1,6 +1,6 @@
 # The body that humanoid raiders share and its add-on pieces, painted from the owner's pictures (front and back in one picture, always in the same pose). One sheet of paint per raider, as shared.py makes for the heroes.
 # The skeleton has the same bones as that of the heroes (rig.py), set for a broader body, so that all movements fit.
-#   python3 tools/characters/raider.py ogre BARE_PICTURE ARMOUR_PICTURE     python3 tools/characters/raider.py orc|hobgoblin|goblin|zombie|skeleton|troll|fire_giant|stone_giant|half_giant|death_knight|death_knight_2|lich|lich_2|minotaur|frost_giant|storm_giant PICTURE
+#   python3 tools/characters/raider.py ogre BARE_PICTURE ARMOUR_PICTURE     python3 tools/characters/raider.py orc|hobgoblin|goblin|zombie|skeleton|troll|fire_giant|stone_giant|half_giant|death_knight|death_knight_2|lich|lich_2|minotaur|skadi|medusa|frost_giant|storm_giant PICTURE
 # The first picture of the ogre also showed where loincloth and bracers are; that is kept in raider_masks.png for all others.
 import sys, os, json
 import numpy as np
@@ -13,7 +13,7 @@ PX, FRONT, BACK, FLOOR = 69.3, 517, 1482, 1280       # pixels to a unit, the mid
 for k, v in {'Arm': (3.05, 8.9, 0), 'Fore': (4.0, 7.2, -.1), 'Hand': (4.75, 5.1, .1), 'Thigh': (1.75, 4.4, 0), 'Calf': (1.85, 2.45, 0), 'Foot': (1.85, .8, 0)}.items():
     for s, e in ((1, '.L'), (-1, '.R')): rig.AT[k + e] = V(v[0] * s, *v[1:])
 SLOT = {'body': (0, 0, 640, 640), 'head': (640, 0, 384, 384), 'helmet': (640, 384, 384, 320), 'cloth': (0, 640, 352, 384), 'bracer': (352, 640, 288, 384), 'shoulder': (640, 704, 224, 192), 'feet': (864, 704, 160, 192), 'bracer2': (640, 896, 192, 128), 'collar': (832, 896, 192, 128)}; SLOT['cape'] = SLOT['belly'] = SLOT['bracer2']; SLOT['beard'] = SLOT['shoulder']
-OWN = {'helmet-horns': (640, 384, 384, 200), 'collar-mane': (640, 584, 384, 120), 'helmet-nemes': (640, 384, 384, 224), 'beard-nemes': (640, 608, 192, 96), 'feet-greave': (832, 608, 192, 96), 'bracer2-orb': (864, 704, 160, 192), 'collar-mantle2': (640, 896, 384, 128), 'bracer2-staff': (864, 704, 160, 192), 'collar-mantle': (640, 896, 384, 128), 'helmet-hair': (640, 384, 384, 224), 'helmet-hair2': (640, 384, 384, 224), 'bracer2-slab': (640, 608, 384, 96), 'beard-rock': (640, 704, 224, 192), 'collar-fire': (864, 704, 160, 320), 'helmet-storm': (640, 384, 384, 224), 'collar-beard': (640, 608, 208, 224), 'cape-mane': (848, 608, 176, 224), 'shoulder-pelt': (640, 832, 224, 192), 'feet-gilded': (864, 832, 160, 192)}       # the storm giant needs more room for beard and hair
+OWN = {'helmet-snakes': (0, 640, 640, 384), 'collar-snakes': (640, 384, 384, 320), 'belly-coil': (640, 704, 384, 192), 'helmet-hair3': (640, 384, 384, 224), 'bracer2-axe': (640, 608, 384, 96), 'belly-disc': (832, 896, 192, 128), 'helmet-horns': (640, 384, 384, 200), 'collar-mane': (640, 584, 384, 120), 'helmet-nemes': (640, 384, 384, 224), 'beard-nemes': (640, 608, 192, 96), 'feet-greave': (832, 608, 192, 96), 'bracer2-orb': (864, 704, 160, 192), 'collar-mantle2': (640, 896, 384, 128), 'bracer2-staff': (864, 704, 160, 192), 'collar-mantle': (640, 896, 384, 128), 'helmet-hair': (640, 384, 384, 224), 'helmet-hair2': (640, 384, 384, 224), 'bracer2-slab': (640, 608, 384, 96), 'beard-rock': (640, 704, 224, 192), 'collar-fire': (864, 704, 160, 320), 'helmet-storm': (640, 384, 384, 224), 'collar-beard': (640, 608, 208, 224), 'cape-mane': (848, 608, 176, 224), 'shoulder-pelt': (640, 832, 224, 192), 'feet-gilded': (864, 832, 160, 192)}       # the storm giant needs more room for beard and hair
 BASE = ['body-humanoid', 'chest-humanoid', 'head-humanoid', 'cloth-humanoid', 'bracer-humanoid']
 LOOKS = {'ogre': BASE + ['bracer2-heavy', 'shoulder-plate'], 'orc': BASE + ['helmet-spiked', 'shoulder-spiked', 'collar-studded', 'feet-boots'],
          'hobgoblin': BASE + ['helmet-visor', 'shoulder-layered', 'collar-studded', 'feet-greaves', 'bracer2-sword'],
@@ -26,13 +26,15 @@ LOOKS = {'ogre': BASE + ['bracer2-heavy', 'shoulder-plate'], 'orc': BASE + ['hel
          'half_giant': ['body-humanoid', 'chest-humanoid', 'head-plain', 'cloth-humanoid', 'bracer-humanoid', 'helmet-arena', 'collar-medal', 'belly-badge', 'feet-knee'],       # no ears: he never takes the helmet off
          'death_knight': BASE + ['helmet-hair', 'shoulder-skull', 'belly-crest', 'feet-cop'],       # her helmet piece is hair
          'death_knight_2': BASE + ['helmet-hair2', 'shoulder-guard', 'collar-skulls', 'cape-dread', 'bracer2-slab', 'feet-cop'],       # a boss
+         'medusa': ['body-snake', 'head-humanoid', 'helmet-snakes', 'collar-snakes', 'belly-coil'],       # a boss. no legs: the body ends in a snake's
+         'skadi': BASE + ['helmet-hair3', 'shoulder-wolf', 'belly-disc', 'cape-white', 'bracer2-axe', 'feet-shin'],       # a boss
          'minotaur': ['body-humanoid', 'chest-humanoid', 'head-bull', 'cloth-humanoid', 'bracer-humanoid', 'helmet-horns', 'shoulder-pauldron', 'collar-mane', 'belly-tasset', 'feet-cop'],       # a boss
          'lich_2': ['body-bones', 'chest-bones', 'head-skull', 'cloth-robe', 'bracer-humanoid', 'helmet-nemes', 'beard-nemes', 'shoulder-thorns', 'collar-mantle2', 'feet-greave', 'bracer2-orb'],
          'lich': ['body-bones', 'chest-bones', 'head-skull', 'cloth-robe', 'bracer-humanoid', 'helmet-crown', 'shoulder-thorns', 'collar-mantle', 'bracer2-staff'],       # a boss with the skeleton's body
          'frost_giant': BASE + ['helmet-horned', 'shoulder-guard', 'collar-fur', 'feet-shin', 'cape-torn'],
          'storm_giant': BASE[:4] + ['bracer-plain', 'helmet-storm', 'shoulder-pelt', 'collar-beard', 'feet-gilded', 'cape-mane']}       # a boss. his collar piece is hair; the sword takes the place of a second bracer on the sheet
 # What can be swapped (game/wardrobe.gd): every piece with whose sheet paints it and which set it belongs to. A bare chest goes only with its own skin.
-WARDROBE = {'skins': ['ogre', 'orc', 'hobgoblin', 'goblin', 'zombie', 'skeleton', 'troll', 'fire_giant', 'stone_giant', 'half_giant'], 'shapes': {'minotaur': ['body-humanoid', 'head-bull'], 'half_giant': ['body-humanoid', 'head-plain'], 'stone_giant': ['body-humanoid', 'head-round'], **{k: ['body-bones', 'head-skull'] for k in ('skeleton', 'lich', 'lich_2')}}, 'pieces': {
+WARDROBE = {'skins': ['ogre', 'orc', 'hobgoblin', 'goblin', 'zombie', 'skeleton', 'troll', 'fire_giant', 'stone_giant', 'half_giant'], 'shapes': {'medusa': ['body-snake', 'head-humanoid'], 'minotaur': ['body-humanoid', 'head-bull'], 'half_giant': ['body-humanoid', 'head-plain'], 'stone_giant': ['body-humanoid', 'head-round'], **{k: ['body-bones', 'head-skull'] for k in ('skeleton', 'lich', 'lich_2')}}, 'pieces': {
     'chest': [['chest-humanoid', 'ogre', 'bone', 'ogre'], ['chest-humanoid', 'orc', 'leather'], ['chest-humanoid', 'hobgoblin', 'iron'], ['chest-humanoid', 'goblin', 'rust', 'goblin'], ['chest-humanoid', 'zombie', 'grave', 'zombie'], ['chest-bones', 'skeleton', 'grave', 'skeleton'], ['chest-humanoid', 'troll', 'bone', 'troll'], ['chest-humanoid', 'fire_giant', 'ember', 'fire_giant'], ['chest-humanoid', 'stone_giant', 'stone', 'stone_giant'], ['chest-humanoid', 'half_giant', 'arena', 'half_giant']],
     'cloth': [['cloth-humanoid', 'ogre', 'bone'], ['cloth-humanoid', 'orc', 'leather'], ['cloth-humanoid', 'hobgoblin', 'iron'], ['cloth-humanoid', 'goblin', 'rust'], ['cloth-humanoid', 'zombie', 'grave'], ['cloth-humanoid', 'skeleton', 'grave'], ['cloth-humanoid', 'troll', 'bone'], ['cloth-humanoid', 'fire_giant', 'ember', 'fire_giant'], ['cloth-humanoid', 'stone_giant', 'stone'], ['cloth-humanoid', 'half_giant', 'arena']],
     'bracer': [['bracer-humanoid', 'ogre', 'bone'], ['bracer-humanoid', 'orc', 'leather'], ['bracer-humanoid', 'hobgoblin', 'iron'], ['bracer-humanoid', 'goblin', 'rust'], ['bracer-humanoid', 'zombie', 'grave'], ['bracer-humanoid', 'skeleton', 'grave'], ['bracer-humanoid', 'troll', 'bone'], ['bracer-humanoid', 'fire_giant', 'ember'], ['bracer-plain', 'stone_giant', 'stone'], ['bracer-humanoid', 'half_giant', 'arena']],
@@ -41,8 +43,8 @@ WARDROBE = {'skins': ['ogre', 'orc', 'hobgoblin', 'goblin', 'zombie', 'skeleton'
     'shoulder': [['shoulder-plate', 'ogre', 'bone'], ['shoulder-spiked', 'orc', 'leather'], ['shoulder-layered', 'hobgoblin', 'iron'], ['shoulder-scrap', 'goblin', 'rust'], ['shoulder-iron', 'fire_giant', 'ember']],
     'collar': [['collar-studded', 'orc', 'leather'], ['collar-skulls', 'goblin', 'rust'], ['collar-skulls', 'zombie', 'grave'], ['collar-skulls', 'skeleton', 'grave'], ['collar-thorns', 'troll', 'bone'], ['collar-fire', 'fire_giant', 'ember', 'fire_giant'], ['collar-skulls', 'stone_giant', 'stone'], ['collar-medal', 'half_giant', 'arena']], 'hair': [['collar-studded', 'hobgoblin', 'iron']],
     'feet': [['feet-boots', 'orc', 'leather'], ['feet-greaves', 'hobgoblin', 'iron'], ['feet-shin', 'goblin', 'rust'], ['feet-shin', 'stone_giant', 'stone'], ['feet-knee', 'half_giant', 'arena']], 'hand': [['bracer2-sword', 'hobgoblin', 'iron'], ['bracer2-slung', 'goblin', 'rust']]}}
-for who in ('frost_giant', 'storm_giant', 'death_knight', 'death_knight_2', 'lich', 'lich_2', 'minotaur'):       # a boss keeps his gear to himself
-    for w in (['chest-humanoid', 'cloth-humanoid'] + LOOKS[who][4:]) if who not in ('lich', 'lich_2') else ['chest-bones'] + LOOKS[who][3:]: WARDROBE['pieces'].setdefault(w.split('-')[0], []).append([w, who, who.split('_')[0], who])
+for who in ('frost_giant', 'storm_giant', 'death_knight', 'death_knight_2', 'lich', 'lich_2', 'minotaur', 'skadi', 'medusa'):       # a boss keeps his gear to himself
+    for w in LOOKS[who][2:] if who == 'medusa' else (['chest-humanoid', 'cloth-humanoid'] + LOOKS[who][4:]) if who not in ('lich', 'lich_2') else ['chest-bones'] + LOOKS[who][3:]: WARDROBE['pieces'].setdefault(w.split('-')[0], []).append([w, who, who.split('_')[0], who])
 LV = 0; MASKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raider_masks.png')
 def pick(*a): return a[LV]
 
@@ -140,6 +142,65 @@ def skull_guard(s):
             P = [(x * s, y, (d + (.35 if j == 3 else 0) * np.sign(d)) * (.25 if j == 2 else 1)) for j, (x, y) in enumerate(B)]; o.add(P, [t[::1 if (s < 0) == (d > 0) else -1] for t in T], f, X)
     n = pick(8, 5, 0)
     if n: R = [(365 + 27 * np.sin(a), 668 - 27 * np.cos(a)) for a in 2 * np.pi * np.arange(n) / n]; at = lambda a, b, d: (-(a - FRONT) / PX * s, (FLOOR - b) / PX, d); o.add([at(a, b, 1.75) for a, b in R] + [at(365, 668, 2.12)], [((j + 1) % n, j, n) if s < 0 else (j, (j + 1) % n, n) for j in range(n)], f, [q(a, b) for a, b in R] + [q(365, 668)])
+    return o.done()
+
+
+def tube(o, M, R, n, f, up, px):
+    """A tube along points, painted by px(point, its middle, how far along); its rings stand across the line and along up."""
+    M = [V(*m) for m in M]; rings, far = [], [0.]
+    for i, (m, q) in enumerate(zip(M, R)): d = M[min(i + 1, len(M) - 1)] - M[max(i - 1, 0)]; u = np.cross(up, d); u /= np.linalg.norm(u); rings.append((m, u * q, up * q, 1, 1)); far.append(far[-1] + np.linalg.norm(M[min(i + 1, len(M) - 1)] - m))
+    b = len(o.p); o.loft(rings, n, f); o.px[b:] = [px(q, M[j], far[j]) for q, j in zip(o.p[b:], [i for i in range(len(M)) for _ in range(n)] + [0, len(M) - 1])]
+
+
+def snakes():
+    """The snakes on her head: tubes along the drawn ones (middle and half width in the picture, root to snout), leaning forward and back by turns."""
+    o = Piece(); f = rig.only('Head'); S = [([(470, 240, 17), (405, 226, 18), (386, 190, 17), (420, 152, 17), (435, 118, 18), (402, 94, 20), (376, 105, 27), (343, 98, 8)], .5, 1.3), ([(375, 275, 17), (317, 285, 18), (299, 250, 17), (312, 212, 17), (285, 186, 17), (246, 192, 21), (215, 190, 8)], .2, -.5), ([(315, 410, 16), (257, 412, 18), (243, 375, 17), (258, 335, 17), (228, 310, 17), (186, 325, 25), (152, 318, 8)], .5, 1.3), ([(335, 440, 14), (280, 466, 16), (235, 463, 16), (192, 478, 24), (153, 474, 8)], -.2, -.9),
+        ([(618, 240, 18), (640, 190, 19), (606, 145, 18), (580, 100, 18), (598, 66, 19), (632, 74, 25), (659, 62, 8)], .2, -.4), ([(600, 268, 17), (680, 262, 18), (717, 215, 17), (692, 165, 17), (722, 136, 17), (757, 147, 23), (791, 138, 7)], .6, 1.5), ([(690, 332, 17), (750, 360, 18), (789, 335, 17), (776, 290, 17), (784, 245, 18), (828, 240, 24), (872, 230, 8)], .4, -.3), ([(705, 450, 14), (768, 449, 15), (806, 415, 15), (848, 412, 25), (887, 398, 7)], .1, 1.0),
+        ([(530, 205, 14), (487, 185, 13), (492, 142, 13), (541, 144, 6)], -.8, -1.9), ([(335, 480, 18), (240, 545, 18), (150, 595, 17), (125, 640, 15), (148, 690, 10), (114, 716, 3)], -1.0, -1.9), ([(705, 490, 18), (780, 520, 17), (816, 575, 15), (826, 625, 11), (856, 622, 4)], -1.0, -1.8)]
+    for L, a, b in S if LV < 2 else S[:3] + S[4:8]:
+        I = range(len(L)) if LV == 0 else sorted({0, *range(1, len(L) - 1, 2), len(L) - 1}) if LV == 1 else (0, len(L) // 2, len(L) - 1); m = len(L) - 1
+        tube(o, [((L[i][0] - FRONT) / PX, (FLOOR - L[i][1]) / PX, a + (b - a) * (i / m) ** 1.3) for i in I], [L[i][2] / PX * (.95 if LV < 2 else 1.3) for i in I], pick(6, 4, 3), f, V(0, 0, 1), lambda q, c, t: (FRONT + (c[0] + (q[0] - c[0]) * .82) * PX, FLOOR - (c[1] + (q[1] - c[1]) * .82) * PX, 1))
+    return o.done()
+
+
+def snake_hair():
+    """The snakes that hang down her back, cut out of a sheet, and a thin plait at both sides of her face."""
+    low = lambda q: rig.mix({'Head': 1.0}, {'Chest': 1.0}, rig.ramp(10.8 - q[1], 0, 1.6)); o = Piece(); Y = [15.75, 14.3, 12.6, 11.0, 9.4, 7.9, 6.5]; W = [1.5, 2.5, 2.72, 2.75, 2.9, 2.7, 2.1]; m = sheet(Y, W, [1.5, 2.4, 2.65, 2.65, 2.5, 2.35, 2.2], [.3, .1, 0, .1, .4, 1.0, 1.4], ([FLOOR - y * PX for y in Y], [w * PX for w in W]), low, (11, 7, 5), 3.5, -1)
+    for s in (1, -1): P = [(x * s, y, z) for y, z in ((11.6, 1.4), (10.1, 1.5), (8.2, 1.62)) for x in (2.32, 1.72)]; o.add(P, [t if s > 0 else t[::-1] for i in (0, 2) for t in ((i, i + 1, i + 3), (i, i + 3, i + 2))], low, [(FRONT + x * PX, FLOOR - y * PX, 1) for x, y, _ in P])
+    p = o.done(); return {k: np.concatenate([p[k], m[k] + (len(p['p']) if k == 'idx' else 0)]) for k in p}
+
+
+def coil():
+    """Her tail: once round the body, its end curled behind her."""
+    o = Piece(); f = rig.only('Hips'); up = V(0, 1, 0); tri = lambda t: 820 + 55 * (1 - 4 * abs((t / 4.2) % 1 - .5)); px = lambda q, c, t: (tri(t), 1168 - 72 * np.clip((q[1] - c[1]) / 1.4, -1, 1), 1)
+    A = [(.6, 1.0, 1.2, 1.1), (2.6, 1.2, 1.5, 1.3), (4.0, 1.42, .2, 1.45), (3.9, 1.45, -1.8, 1.45), (2.2, 1.45, -3.1, 1.4), (-.2, 1.4, -3.4, 1.35), (-2.6, 1.4, -2.9, 1.38), (-4.1, 1.42, -1.3, 1.42), (-3.6, 1.25, .6, 1.3), (-1.0, .8, .75, .8)]; A = [A[i] for i in pick(range(10), (0, 2, 3, 5, 7, 9), (0, 2, 5, 7, 9))]; tube(o, [q[:3] for q in A], [q[3] for q in A], pick(10, 7, 5), f, up, px)
+    B = [(1.4, 1.5, -3.9, 1.0), (-.6, 1.45, -4.6, 1.0), (-2.3, 1.0, -5.0, .8), (-3.2, .6, -5.3, .55), (-2.9, .35, -5.9, .33), (-1.7, .1, -6.1, .05)]; B = [B[i] for i in pick(range(6), (0, 1, 3, 5), (0, 2, 5))]; tube(o, [q[:3] for q in B], [q[3] for q in B], pick(8, 5, 3), f, up, px); return o.done()
+
+
+def wolf():
+    """Fur on both shoulders: a plate of bone with thorns on the right one, a wolf's head on the left one."""
+    o = Piece(); X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1); dome = lambda s, G, q, top: ([(V(3.05 * s, 8.95, 0) + V(.45 * s, .893, 0) * q * np.cos(np.radians(g)), V(.893, -.45 * s, 0) * q * np.sin(np.radians(g)), Z * q * np.sin(np.radians(g)), 1, 1) for g in G], pick(12, 8, 5), rig.shoulder('.L' if s > 0 else '.R', .75), top, False)
+    fur = lambda b: [(1226 + 24 * (abs(q[0]) - 3.05) + 10 * q[2], np.interp(q[1], (7.6, 10.7), (672, 565)), 1) for q in o.p[b:]]
+    for s in (1, -1): b = len(o.p); o.loft(*dome(s, pick((20, 50, 80, 105, 130), (30, 80, 128), (35, 125)) if s > 0 else pick((80, 100, 120), (80, 120), (80, 118)), 1.8 if s > 0 else 1.72, s > 0)); o.px[b:] = fur(b)
+    b = len(o.p); o.loft(*dome(-1, pick((20, 45, 70, 98), (30, 65, 98), (35, 98)), 1.95, True)); o.px[b:] = [(283 + (FRONT + q[0] * PX - 299) * .46 - (FLOOR - q[1] * PX - 640) * .33, 585 + (FLOOR - q[1] * PX - 640) * .5, 1) for q in o.p[b:]]
+    for x, y, z, h in [(-.1, 1, .1, .7), (-.6, .8, .3, .75), (-1, .35, .1, .7), (-.4, .6, .8, .6), (-.8, .3, .75, .6), (-.5, .7, -.7, .7)][:pick(6, 3, 0)]: d = V(x, y, z) / np.linalg.norm((x, y, z)); c = V(-3.05, 8.95, 0); o.spike(c + d * 1.75, c + d * (1.9 + h), .26, rig.shoulder('.R', .75), ((284, 492), (276, 516), (298, 512)))
+    f = rig.shoulder('.L', .75); at = lambda x, y, z: ((x - FRONT) / PX, (FLOOR - y) / PX, z); R = [(712, 606, 78, -.1, 1.15), (752, 594, 90, .1, 1.35), (795, 594, 84, .4, 1.15), (828, 615, 62, .75, .85), (860, 642, 21, 1.05, .36), (884, 646, 13, 1.25, .24)]; b = len(o.p)
+    o.loft([(at(x, y, z), Y * h / PX, Z, d, d) for x, y, h, z, d in [R[i] for i in pick(range(6), (0, 1, 3, 5), (0, 2, 5))]], pick(12, 8, 5), f); o.px[b:] = [(FRONT + q[0] * PX, 600 + (FLOOR - q[1] * PX - 600) * .9, 1) for q in o.p[b:]]
+    for A in (((690, 560, .5), (707, 472, .35), (748, 528, .75)), ((772, 512, .0), (808, 466, .1), (822, 535, .5))) if LV < 2 else (): P = [at(*a) for a in A]; U = [(a * .94 + 712 * .06 if a < 760 else a * .94 + 803 * .06, c * .94 + 520 * .06, 1) for a, c, _ in A]; o.add(P, [(0, 2, 1)], f, U); o.add([(x, y, z - .25) for x, y, z in P], [(0, 1, 2)], f, U)
+    return o.done()
+
+
+def axe():
+    """Her great axe. The picture shows it on her back: here she holds it, like slab()."""
+    o = Piece(); f = rig.only('Hand.R'); d = V(0, 0, 1); fa = rig.AT['Hand.R'] - rig.AT['Fore.R']; x = fa - d * (fa @ d); x /= np.linalg.norm(x); z = np.cross(x, d); c = V(-4.74, 4.35, .1); al, ac, foot = np.array([.599, -.801]), np.array([.801, .599]), np.array([1212., 1075]); at = lambda a, b, h: c + d * (a - 230) * .013 + x * b * .013 + z * h; px = lambda a, b: (*(foot + al * a + ac * b), 1)
+    n = pick(6, 4, 3); R = pick((6, 30, 200, 480, 690, 715), (6, 480, 715), (6, 715)); P, X = [], []
+    for a in R:
+        for j in range(n): t = 2 * np.pi * j / n; P.append(at(a, 18 * np.sin(t), .2 * np.cos(t))); X.append(px(a, 13 * np.sin(t)))
+    T = [t for i in range(len(R) - 1) for j in range(n) for a, b, e, g in [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j)] for t in ((a, b, e), (a, e, g))] + [(0, j + 1, j) for j in range(1, n - 1)] + [(len(P) - n, len(P) - n + j, len(P) - n + j + 1) for j in range(1, n - 1)]; m = np.array(P).mean(0); q = [V(*v) for v in P]
+    side = lambda t: np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]]) @ ((q[t[0]] + q[t[1]] + q[t[2]]) / 3 - (c + d * ((q[t[0]] + q[t[1]] + q[t[2]]) / 3 - c)[2])); body_ = [t if side(t) > 0 else t[::-1] for t in T[:-2 * (n - 2)]]; o.add(P, body_ + T[-2 * (n - 2):], f, X)
+    B = [(-95, .02), (-30, .2), (40, .2), (215, .02)]; A = pick((495, 600, 700, 815), (495, 815), (495, 815))
+    for g in (1, -1):
+        P = [at(a, b, h * g) for a in A for b, h in B]; X = [px(a, b) for a in A for b, _ in B]; T = [t for i in range(len(A) - 1) for j in range(3) for e in [i * 4 + j] for t in ((e, e + 1, e + 5), (e, e + 5, e + 4))]; q = P; t = T[2]; o.add(P, T if (np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]]) @ z) * g > 0 else [t[::-1] for t in T], f, X)
     return o.done()
 
 
@@ -430,16 +491,18 @@ def mane():
     return sheet(Y, [2.35, 2.95, 3.6, 4.0, 4.1, 3.9, 3.3], [2.45, 2.62, 2.6, 2.5, 2.65, 2.85, 3.1], [1.2, 1.9, 2.05, 1.95, 1.7, 1.6, 2.0], ([440, 492, 545, 612, 700, 800, 920], [150, 168, 218, 226, 210, 190, 150]), lambda q: rig.mix({'Head': 1.0}, rig.mix({'Chest': 1.0}, {'ClothBack': 1.0}, .8 * rig.ramp(7.6 - q[1], 0, 3.5)), rig.ramp(11.2 - q[1], 0, 2)), (11, 7, 5), 2.5, -1)
 
 
-def body():
+def body(snake=False):
     o = Piece(1.9, .3); X, Z = V(1, 0, 0), V(0, 0, 1)
-    R = [(9.95, 1.35, 1.0, 1.0), (9.45, 2.15, 1.2, 1.25), (8.75, 2.65, 1.55, 1.5), (7.7, 2.68, 1.8, 1.55), (6.8, 2.64, 2.0, 1.5), (5.9, 2.68, 2.1, 1.5), (4.9, 2.65, 1.9, 1.55), (4.0, 2.3, 1.5, 1.4)]
-    o.loft([((0, y, 0), X * rx, Z, f, b) for y, rx, f, b in [R[i] for i in pick(range(8), (0, 2, 3, 5, 6, 7), (0, 2, 5, 7))]], pick(16, 10, 6), rig.torso, False)
+    R = [(9.95, 1.35, 1.0, 1.0), (9.45, 2.15, 1.2, 1.25), (8.75, 2.65, 1.55, 1.5), (7.7, 2.68, 1.8, 1.55), (6.8, 2.64, 2.0, 1.5), (5.9, 2.68, 2.1, 1.5), (4.9, 2.65, 1.9, 1.55), (4.0, 2.3, 1.5, 1.4)]; I = pick(range(8), (0, 2, 3, 5, 6, 7), (0, 2, 5, 7))
+    if snake: R = [(9.95, 1.35, 1.0, 1.0), (9.45, 2.1, 1.2, 1.25), (8.75, 2.62, 1.5, 1.45), (7.9, 2.7, 1.95, 1.5), (6.8, 2.38, 1.75, 1.45), (5.9, 2.5, 1.75, 1.5), (4.6, 2.92, 1.95, 1.7), (3.2, 2.9, 2.05, 1.7), (1.8, 2.65, 2.15, 1.6), (.6, 2.5, 2.2, 1.5), (0, 2.1, 1.9, 1.3)]; I = pick(range(11), (0, 2, 3, 4, 6, 8, 10), (0, 3, 4, 6, 10))
+    o.loft([((0, y, 0), X * rx, Z, f, b) for y, rx, f, b in [R[i] for i in I]], pick(16, 10, 6), rig.torso, False)
     for s, k in ((1, '.L'), (-1, '.R')):
         fold = rig.arm(k); hand = lambda q, k=k, fold=fold: rig.mix(fold(q), {'Hand' + k: 1.0}, rig.ramp(5.5 - q[1], 0, .7)); A = [((1.9, 9.0), .8, .8), ((2.75, 9.05), 1.0, 1.05), ((3.35, 8.45), 1.02, 1.05), ((3.68, 7.85), .9, .98), ((4.05, 7.15), .82, .86), ((4.5, 6.2), .8, .82), ((4.72, 5.35), .66, .62), ((4.76, 4.9), .76, .6), ((4.74, 4.3), .82, .62), ((4.68, 3.75), .55, .42)]
         C = [A[i] for i in pick(range(10), (0, 1, 2, 4, 6, 8, 9), (1, 4, 6, 9))]; M = [V(c[0] * s, c[1], .05) for c, _, _ in C]; rings = []
         for i, (c, r, z) in enumerate(C):
             d = M[min(i + 1, len(M) - 1)] - M[max(i - 1, 0)]; d /= np.linalg.norm(d); rings.append((M[i], V(-d[1], d[0], 0) * r, Z * z, 1, 1))
         o.loft(rings, pick(10, 7, 4), hand, True, True, True)
+        if snake: continue
         R = [(4.6, 1.5, 1.2, 1.3, 1.3), (3.3, 1.85, .98, 1.05, 1.0), (2.5, 1.84, .92, 1.02, .85), (1.7, 1.83, .95, .9, 1.0), (1.05, 1.86, .84, .85, .85), (.62, 1.95, .98, 1.35, .95), (.3, 2.03, 1.1, 1.95, 1.0), (.02, 2.05, 1.12, 2.0, 1.0)]
         o.loft([((cx * s, y, 0), X * r, Z, f, b) for y, cx, r, f, b in [R[i] for i in pick(range(8), (0, 1, 2, 3, 4, 6, 7), (0, 3, 5, 7))]], pick(10, 7, 4), rig.leg(k), False, True, True)
     return o.done()
@@ -560,7 +623,7 @@ def boots(s, greaves=False, shin=False, knee=False):
     return o.done()
 
 
-def cape(dread=False):
+def cape(dread=False, white=False):
     """One half of a wide, torn cloak (the other half is its mirror): down the sheet from the middle to the edge, along it from the neck to the hem. The picture shows only a strip of it, which is spread over the whole half."""
     o = Piece(); Y = [9.75, 8.2, 6.4, 4.6, 2.8, .75]; rows = [Y[i] for i in pick(range(6), (0, 1, 3, 5), (0, 2, 5))]; U = np.linspace(0, 1, pick(6, 4, 3)); f = lambda q: rig.mix({'Chest': 1.0}, {'ClothBack': 1.0}, .8 * rig.ramp(7.6 - q[1], 0, 3.5)); P, X = [], []
     for y in rows:
@@ -568,6 +631,7 @@ def cape(dread=False):
         for i, u in enumerate(U):
             z = d - (d - .7) * u ** 2.3 + (.16 * np.cos(u * 11) * v if LV < 2 else 0); py = 700 + v * (378 + 105 * u ** .7); mid = 1374; edge = np.interp(py, [700, 800, 880, 1000, 1090, 1170], [1292, 1274, 1268, 1258, 1220, 1198]); P.append((w * np.sin(u * 1.35) / np.sin(1.35), y, -z))
             if dread: py = 728 + v * (372 + 85 * u); mid = np.interp(py, [728, 900, 1150], [1482, 1440, 1335]); edge = np.interp(py, [728, 800, 850, 900, 950, 1000, 1050, 1100, 1180], [1322, 1296, 1278, 1246, 1232, 1200, 1160, 1120, 1078])
+            if white: mid, edge = 1490, 1645; c = mid + (edge - mid) * u; py = 748 + v * (np.interp(c, [1490, 1534, 1566, 1598, 1607, 1666], [972, 922, 900, 868, 840, 775]) - 738)       # white fur, longer than the picture's: its hem is the drawn one
             X.append((mid + (edge - mid) * u, py, 1))
     n = len(U); o.add(P, [t for i in range(len(rows) - 1) for j in range(n - 1) for a in [i * n + j] for t in ((a, a + 1, a + n + 1), (a, a + n + 1, a + n))], f, X); m = o.done(); x, y, w, h = SLOT['cape']
     return {**m, 'uv': np.array([(x + 3 + (9.75 - yy) / 9 * (w - 6), y + 3 + u * (h - 6)) for yy in rows for u in U]) / 1024}
@@ -805,6 +869,39 @@ def lich(path, two=False):
     return flat
 
 
+def medusa(path):
+    """Scales all over, so nothing is hidden by gear. Under the snakes, and all down her back, are plain scales, laid side by side from one clean patch."""
+    a, none, _ = pictures(path); own = a.copy(); k = a.shape[:2]; y, x = np.mgrid[:k[0], :k[1]]; front = x < 1000; off = off_(x); green = (a[..., 1] - a[..., 0] > 10) & (a[..., 1] - a[..., 2] > 6); gold = a[..., 0] - a[..., 2] > 92
+    plait = area(k, *both([(366, 484), (386, 484), (393, 600), (386, 704), (362, 690), (364, 600)], FRONT)); ear = area(k, *both([(284, 364), (345, 393), (384, 440), (382, 490), (330, 465), (300, 420)], FRONT), *both([(1255, 372), (1284, 392), (1274, 418)], BACK))
+    arms = front & (y > 540) & (off > 168) & (y < 1050) & binary_closing(gold, iterations=2) | (~front & gold & (y > 560) & (off > 180) & (y < 1050)); trunk = front & (off < 205) & (y > 585); spine = area(k, [(1380, 600), (1580, 600), (1660, 655), (1692, 700), (1668, 760), (1648, 810), (1694, 950), (1690, 1300), (1275, 1300), (1270, 950), (1318, 810), (1297, 760), (1275, 700), (1305, 655)])
+    bit = own[745:850, 1340:1450]; bit = np.clip(bit / gaussian_filter(bit, (9, 9, 0)), .5, 1.35); i = abs((y - 745) % 210 - 104.5) - .5; j = abs((x - 1340) % 220 - 109.5) - .5; a[spine] = (np.array([58., 112, 80]) * (1.12 - .5 * np.clip(off / 210, 0, 1)[..., None] ** 2) * bit[np.clip(i.astype(int), 0, 104), np.clip(j.astype(int), 0, 109)])[spine]
+    lock = ~front & ~none & ~green & ~(gold & (y > 540)) & (y > 180) & (y < 835) & (off < 265) & ((own.mean(2) > 78) | (y < 560)); lab, _ = label(binary_opening(lock, iterations=2)); n = np.bincount(lab.ravel()); n[0] = 0; lock = binary_dilation(n[lab] > 900, iterations=3) & ~none
+    ok = lambda g, n=4: binary_erosion(g & ~none, iterations=n); head = ((front & (off < 178) & (y > 186) & (y < 582) & ((y < 470) | (off < 124))) | (~front & (off < 185) & (y > 190) & (y < 560))) & ~binary_dilation(ear | plait, iterations=3)
+    flat = {'body': (fill(a, ok(arms | trunk, 5) | binary_erosion(spine, iterations=5)), None), 'head': (fill(a, ok(head) | ok(ear, 3)), None)}
+    wild = front & ~none & (y < 725) & ((off > 150) | (y < 300)) & ~binary_dilation(ear, iterations=3) & ~area(k, *both([(205, 740), (238, 620), (268, 560), (340, 542), (400, 542), (400, 740)], FRONT)); flat['cut'] = {'helmet': (fill(own, ok(wild, 2)), gaussian_filter((binary_dilation(wild, iterations=4)).astype(float), 1)), 'collar': (fill(own, ok(lock | plait, 2)), gaussian_filter((lock | plait).astype(float), 1.2))}
+    flat['helmet'] = flat['collar'] = flat['belly'] = flat['spike'] = flat['spike2'] = fill(own, binary_erosion(~none, iterations=3)), None; return flat
+
+
+def skadi(path):
+    """As death_knight_2. The axe on her back hides one half of hair, fur and skirt: that half is the mirror of the other. The cloak seen behind her in front is a piece, not paint."""
+    own, none, _ = pictures(path); k = own.shape[:2]; y, x = np.mgrid[:k[0], :k[1]]; front = x < 1000; off = off_(x); m = np.clip(2 * BACK - x, 0, 1999)
+    blade = area(k, [(1587, 433), (1622, 481), (1636, 467), (1677, 494), (1669, 508), (1718, 537), (1805, 520), (1798, 586), (1757, 659), (1713, 703), (1623, 745), (1640, 698), (1666, 648), (1655, 595), (1631, 563), (1622, 577), (1579, 551), (1573, 532), (1526, 526), (1538, 476)]); pole = area(k, [(1600, 548), (1630, 568), (1257, 1085), (1235, 1096), (1180, 1052), (1188, 1035)]); hidden = binary_dilation(blade | pole, iterations=5)
+    a, gone = own.copy(), none | hidden; low = ~front & (x < BACK) & (y > 690) & (off < 232); high = ~front & (x > BACK) & (y > 420) & (y <= 690)
+    for g in (low, high): a[g] = own[y, m][g]; gone[g] = (none | hidden)[y, m][g]
+    light = binary_closing((a.min(2) > 120) & (a.max(2) - a.min(2) < 40), iterations=3); blue = binary_opening((a[..., 2] - a[..., 0] > 14) & (a.mean(2) > 70), iterations=2)
+    face = area(k, [(338, 330), (365, 255), (420, 195), (480, 176), (560, 182), (620, 205), (665, 265), (690, 330), (690, 400), (668, 430), (650, 500), (620, 545), (565, 576), (517, 582), (470, 576), (415, 545), (386, 500), (362, 430), (340, 390)], [(1322, 300), (1350, 240), (1400, 190), (1482, 178), (1565, 190), (1615, 240), (1644, 300), (1652, 390), (1650, 640), (1314, 640), (1312, 390)])
+    ear = area(k, [(284, 362), (352, 400), (360, 450), (345, 472), (308, 440)], [(747, 362), (690, 398), (672, 440), (676, 474), (722, 440)], [(1252, 362), (1318, 395), (1304, 465), (1275, 430)], [(1713, 362), (1648, 395), (1660, 465), (1690, 430)])
+    hair = (area(k, [(360, 462), (396, 470), (404, 600), (398, 655), (396, 722), (384, 752), (358, 750), (352, 690), (366, 650), (356, 560)], [(634, 470), (680, 462), (684, 560), (668, 640), (684, 700), (664, 748), (640, 702), (640, 640), (630, 560)], [(300, 412), (150, 478), (105, 528), (98, 720), (160, 758), (190, 692), (160, 682), (184, 610), (212, 545), (242, 518), (280, 484), (335, 490), (330, 470)], [(338, 380), (336, 300), (345, 250), (390, 198), (450, 166), (520, 163), (590, 178), (640, 213), (688, 285), (697, 360), (692, 425), (640, 300), (560, 275), (500, 285), (440, 300), (370, 425)]) & light)
+    hair = (hair | area(k, *both([(1482, 172), (1400, 182), (1342, 240), (1312, 320), (1318, 400), (1308, 470), (1284, 530), (1292, 560), (1312, 530), (1318, 600), (1330, 640), (1345, 660), (1366, 690), (1385, 730), (1402, 738), (1400, 690), (1440, 740), (1482, 760)], BACK))) & ~gone & ~ear
+    cuff = area(k, *both([(146, 752), (190, 778), (298, 828), (262, 880), (248, 930), (130, 940), (116, 905), (132, 850), (135, 800)], FRONT), *both([(1130, 752), (1160, 782), (1268, 828), (1240, 880), (1212, 930), (1098, 932), (1100, 860), (1104, 810)], BACK)); boot = area(k, *both([(308, 1108), (420, 1112), (474, 1126), (470, 1172), (452, 1180), (455, 1292), (288, 1292), (296, 1235), (335, 1200), (330, 1165)], FRONT), *both([(1282, 1110), (1440, 1120), (1424, 1170), (1418, 1292), (1256, 1292), (1264, 1235), (1305, 1190), (1278, 1150)], BACK))
+    skirt = area(k, [(318, 840), (440, 876), (517, 862), (600, 876), (716, 840), (710, 915), (738, 990), (736, 1066), (690, 1085), (660, 1055), (604, 1065), (592, 1085), (562, 1100), (545, 1130), (511, 1182), (490, 1130), (455, 1078), (440, 1086), (385, 1040), (350, 1015), (303, 1075), (300, 1005), (318, 930)], [(1278, 856), (1482, 866), (1690, 856), (1682, 920), (1698, 1000), (1696, 1078), (1640, 1040), (1600, 1068), (1532, 1095), (1488, 1180), (1432, 1095), (1365, 1068), (1325, 1040), (1268, 1078), (1268, 1000), (1284, 920)])
+    plates = area(k, *both([(350, 480), (230, 520), (160, 680), (190, 712), (340, 660), (352, 560)], FRONT)) | (front & (x > 680) & (y > 460) & (y < 745) & (y < 690 + (x - 690) * .3) & ~blue) | (~front & (y < 730) & ~blue); cloak = front & (off > 187) & (y > 690) & ~blue & ~cuff & ~((y > 690) & (y < 790) & (a[..., 0] - a[..., 2] > 22))
+    ok = lambda g, n=4: binary_erosion(g & ~gone, iterations=n); soft = lambda g: gaussian_filter((g & ~gone).astype(float), 1.2); hide = binary_dilation(skirt | cuff | boot | plates | cloak, iterations=4) | (hair & front & (y > 585)) | (front & (y < 588)) | (~front & ((off < 190) | (y < 600)))
+    fur = area(k, [(1482, 700), (1690, 700), (1666, 773), (1607, 834), (1598, 866), (1566, 898), (1534, 921), (1490, 977), (1482, 970)]) & ~gone; flat = {'body': (fill(a, ok(~hide)), None, 1 - gaussian_filter(hide.astype(float), 3)), 'head': (fill(a, ok(face & ~binary_dilation(ear, iterations=2), 5) | ok(ear, 3)), None, np.ones(k)), 'skin': np.asarray(skin_of(a, ok(blue & front & (off > 190) & (y > 740) & (y < 1040))), float), 'cloth': (fill(a, ok(skirt)), soft(skirt)), 'bracer': (fill(a, ok(cuff, 6)), gaussian_filter(binary_dilation(cuff, iterations=8).astype(float), 1.2)), 'feet': (fill(a, ok(boot)), gaussian_filter((boot | (y > 1124)).astype(float), 1.2)), 'cape': (fill(a, ok(fur & ~binary_dilation((y < 830) & ((a[..., 2] - a[..., 0] > 3) | (a.mean(2) < 165)), iterations=3), 3)), soft(fur))}
+    weapon = area(k, [(1600, 548), (1645, 575), (1262, 1085), (1238, 1098), (1176, 1052), (1186, 1030)]) & binary_dilation(pole, iterations=1) | blade; flat['cut'] = {'helmet': (fill(a, ok(hair, 1)), soft(hair)), 'bracer2': (fill(own, binary_erosion(weapon, iterations=2)), gaussian_filter(weapon.astype(float), 1.2))}
+    flat['helmet'] = flat['shoulder'] = flat['belly'] = flat['bracer2'] = flat['spike'] = flat['spike2'] = fill(own, binary_erosion(~none, iterations=3) & ~(front & (x > 824) & (x < 856) & (y > 556) & (y < 600))), None; return flat       # without the wolf's far eye, which would smear
+
+
 def minotaur(path):
     """As death_knight, with fur for skin. The paper of this picture is grey and rough, so it is whitened first."""
     im = np.asarray(Image.open(path).convert('RGB')).astype(float); im = np.clip(im / np.median(im[:60].reshape(-1, 3), 0) * 255 * 1.035, 0, 255); a, none, _ = pictures(Image.fromarray(im.astype(np.uint8))); k = a.shape[:2]; y, x = np.mgrid[:k[0], :k[1]]; front = x < 1000; off = off_(x); none = none | ((a.min(2) > 236) & (a.max(2) - a.min(2) < 10) & ((y > 640) | (off > 190)))
@@ -911,17 +1008,17 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); name = sys.argv[1]; pieces, twice = {}, {}
     two = lambda make: (lambda a, b: {k: np.concatenate([a[k], b[k] + (len(a['p']) if k == 'idx' else 0)]) for k in a})(make(1), make(-1))
     for LV, lv in enumerate(K.SIZE):
-        for w, m in {'body-humanoid': body(), 'body-bones': bones(), 'head-skull': skull(), 'head-humanoid': head(), 'cloth-humanoid': cloth(), 'bracer-humanoid': two(bracer), 'bracer-plain': two(lambda s: bracer(s, plain=True)), 'bracer2-heavy': bracer(-1, True), 'shoulder-plate': plate(), 'shoulder-spiked': two(spiked), 'helmet-spiked': helmet(), 'collar-studded': collar(), 'feet-boots': two(boots), 'helmet-visor': helmet(True), 'shoulder-layered': two(lambda s: spiked(s, True)), 'feet-greaves': two(lambda s: boots(s, True)), 'bracer2-sword': sword(), 'helmet-horned': helmet(horns=True), 'shoulder-guard': two(lambda s: spiked(s, plain=True)), 'collar-fur': collar(True), 'feet-shin': two(lambda s: boots(s, shin=True)), 'cape-torn': cape(), 'cape-dread': cape(True), 'helmet-hair2': long_hair(([205, 290, 385, 470, 570, 715], [100, 150, 165, 172, 172, 165])), 'bracer2-slab': slab(), 'helmet-storm': storm_helmet(), 'shoulder-pelt': pelt(), 'collar-beard': beard(), 'feet-gilded': two(lambda s: boots(s, shin=True)), 'cape-mane': mane(), 'shoulder-scrap': scrap(), 'collar-skulls': skulls(), 'collar-thorns': skulls(True), 'helmet-flames': flames(), 'collar-fire': fire_beard(), 'belly-plate': belly(), 'head-round': head(True), 'head-plain': head(ears=False), 'helmet-rock': rock_hair(), 'beard-rock': rock_beard(), 'belly-buckle': buckle(), 'helmet-arena': arena_helmet(), 'collar-medal': badge(515, 705, 57, 1.5, 2.0, 'Chest'), 'belly-badge': badge(517, 905, 69, 2.35, 2.72, 'Hips'), 'feet-knee': two(lambda s: boots(s, knee=True)), 'helmet-hair': long_hair(), 'cloth-robe': cloth(True), 'helmet-crown': crown(), 'shoulder-thorns': two(thorns), 'collar-mantle': mantle(), 'head-bull': bull(), 'helmet-horns': bull_horns(), 'collar-mane': bull_mane(), 'shoulder-pauldron': pauldron(), 'belly-tasset': two(tasset), 'collar-mantle2': mantle(False), 'helmet-nemes': nemes(), 'beard-nemes': lappets(), 'feet-greave': two(greave), 'bracer2-orb': staff(True), 'bracer2-staff': staff(), 'shoulder-skull': two(skull_guard), 'belly-crest': buckle([(517, 903), (560, 922), (556, 985), (515, 1028), (474, 985), (470, 922)], (516, 962)), 'feet-cop': two(lambda s: boots(s, knee=2)), 'shoulder-iron': scrap(True), 'bracer2-slung': slung(), 'helmet-locks': locks()}.items():
+        for w, m in {'body-humanoid': body(), 'body-bones': bones(), 'head-skull': skull(), 'head-humanoid': head(), 'cloth-humanoid': cloth(), 'bracer-humanoid': two(bracer), 'bracer-plain': two(lambda s: bracer(s, plain=True)), 'bracer2-heavy': bracer(-1, True), 'shoulder-plate': plate(), 'shoulder-spiked': two(spiked), 'helmet-spiked': helmet(), 'collar-studded': collar(), 'feet-boots': two(boots), 'helmet-visor': helmet(True), 'shoulder-layered': two(lambda s: spiked(s, True)), 'feet-greaves': two(lambda s: boots(s, True)), 'bracer2-sword': sword(), 'helmet-horned': helmet(horns=True), 'shoulder-guard': two(lambda s: spiked(s, plain=True)), 'collar-fur': collar(True), 'feet-shin': two(lambda s: boots(s, shin=True)), 'cape-torn': cape(), 'cape-dread': cape(True), 'cape-white': cape(white=True), 'helmet-hair3': long_hair(([205, 290, 385, 470, 570, 755], [110, 160, 165, 170, 180, 165])), 'shoulder-wolf': wolf(), 'belly-disc': badge(516, 915, 51, 2.35, 2.72, 'Hips'), 'bracer2-axe': axe(), 'helmet-hair2': long_hair(([205, 290, 385, 470, 570, 715], [100, 150, 165, 172, 172, 165])), 'bracer2-slab': slab(), 'helmet-storm': storm_helmet(), 'shoulder-pelt': pelt(), 'collar-beard': beard(), 'feet-gilded': two(lambda s: boots(s, shin=True)), 'cape-mane': mane(), 'shoulder-scrap': scrap(), 'collar-skulls': skulls(), 'collar-thorns': skulls(True), 'helmet-flames': flames(), 'collar-fire': fire_beard(), 'belly-plate': belly(), 'head-round': head(True), 'head-plain': head(ears=False), 'helmet-rock': rock_hair(), 'beard-rock': rock_beard(), 'belly-buckle': buckle(), 'helmet-arena': arena_helmet(), 'collar-medal': badge(515, 705, 57, 1.5, 2.0, 'Chest'), 'belly-badge': badge(517, 905, 69, 2.35, 2.72, 'Hips'), 'feet-knee': two(lambda s: boots(s, knee=True)), 'helmet-hair': long_hair(), 'cloth-robe': cloth(True), 'helmet-crown': crown(), 'shoulder-thorns': two(thorns), 'collar-mantle': mantle(), 'body-snake': body(True), 'helmet-snakes': snakes(), 'collar-snakes': snake_hair(), 'belly-coil': coil(), 'head-bull': bull(), 'helmet-horns': bull_horns(), 'collar-mane': bull_mane(), 'shoulder-pauldron': pauldron(), 'belly-tasset': two(tasset), 'collar-mantle2': mantle(False), 'helmet-nemes': nemes(), 'beard-nemes': lappets(), 'feet-greave': two(greave), 'bracer2-orb': staff(True), 'bracer2-staff': staff(), 'shoulder-skull': two(skull_guard), 'belly-crest': buckle([(517, 903), (560, 922), (556, 985), (515, 1028), (474, 985), (470, 922)], (516, 962)), 'feet-cop': two(lambda s: boots(s, knee=2)), 'shoulder-iron': scrap(True), 'bracer2-slung': slung(), 'helmet-locks': locks()}.items():
             pieces[w, lv] = m if 'uv' in m else K.unwrap(m, OWN.get(w, SLOT[w.split('-')[0]]), keep='px')
         for kind in ('humanoid', 'bones'):
           u = pieces['body-' + kind, lv]; chest = (u['px'][u['idx'], 1] < .5).all(1)       # the chest comes off the body: same corners, same place on the sheet
           for w, t in (('chest-' + kind, chest), ('body-' + kind, ~chest)): v, i = np.unique(u['idx'][t], return_inverse=True); pieces[w, lv] = {**{k: q[v] for k, q in u.items() if k != 'idx'}, 'idx': i.reshape(-1, 3)}
     for k, m in pieces.items():       # the crown, the long hair and the ribs are seen from both sides: the same paint again, facing the other way
-        if k[0] in ('helmet-storm', 'cape-mane', 'helmet-locks', 'helmet-flames', 'helmet-hair', 'helmet-hair2', 'helmet-crown', 'collar-mantle', 'helmet-nemes', 'collar-mane', 'belly-tasset', 'collar-mantle2', 'collar-fire', 'beard-rock', 'chest-bones'):
+        if k[0] in ('helmet-storm', 'cape-mane', 'helmet-locks', 'helmet-flames', 'helmet-hair', 'helmet-hair2', 'helmet-hair3', 'helmet-crown', 'collar-mantle', 'helmet-nemes', 'collar-snakes', 'collar-mane', 'belly-tasset', 'collar-mantle2', 'collar-fire', 'beard-rock', 'chest-bones'):
             t = m['idx'][(m['px'][m['idx'], 2] > .99).all(1) | (k[0] == 'chest-bones')]; v, i = np.unique(t, return_inverse=True); back = {q: m[q][v] for q in m if q != 'idx'}; back['n'] = -back['n']; w = np.cross(back['n'], (0, 1., 0)); back['way'] = w / np.maximum(np.linalg.norm(w, axis=1), 1e-6)[:, None]; back['p'] = back['p'] + back['n'] * .02
             pieces[k] = {**{q: np.concatenate([m[q], back[q]]) for q in back}, 'idx': np.concatenate([m['idx'], i.reshape(-1, 3)[:, ::-1] + len(m['p'])])}; twice[k] = m
-    half = {k: v for k, v in pieces.items() if k[0] in ('cape-torn', 'cape-dread')}
+    half = {k: v for k, v in pieces.items() if k[0] in ('cape-torn', 'cape-dread', 'cape-white')}
     for k, m in half.items(): f = np.array([-1, 1, 1]); pieces[k] = {**{q: np.concatenate([v, v * f if q in ('p', 'n', 'way') else v]) for q, v in m.items() if q != 'idx'}, 'idx': np.concatenate([m['idx'], m['idx'][:, ::-1] + len(m['p'])])}
     rig.write(OUT + 'humanoid.glb', {w + '_' + lv: {**m, 'idx': m['idx'].ravel()} for (w, lv), m in pieces.items()}); json.dump(LOOKS, open(OUT + 'looks.json', 'w'), indent=1); json.dump(WARDROBE, open(OUT + 'wardrobe.json', 'w'), indent=1)
     for n, L in LOOKS.items(): print(n, '/'.join(str(sum(len(pieces[w, lv]['idx']) for w in L)) for lv in K.SIZE))
-    paint(name, {**pieces, **half, **twice}, {'orc': orc, 'hobgoblin': hobgoblin, 'frost_giant': frost_giant, 'storm_giant': storm_giant, 'goblin': goblin, 'zombie': zombie, 'skeleton': skeleton, 'troll': troll, 'fire_giant': fire_giant, 'stone_giant': stone_giant, 'half_giant': half_giant, 'death_knight': death_knight, 'death_knight_2': death_knight_2, 'minotaur': minotaur, 'lich': lich, 'lich_2': lambda p: lich(p, True)}.get(name, layers)(*sys.argv[2:]))
+    paint(name, {**pieces, **half, **twice}, {'orc': orc, 'hobgoblin': hobgoblin, 'frost_giant': frost_giant, 'storm_giant': storm_giant, 'goblin': goblin, 'zombie': zombie, 'skeleton': skeleton, 'troll': troll, 'fire_giant': fire_giant, 'stone_giant': stone_giant, 'half_giant': half_giant, 'death_knight': death_knight, 'death_knight_2': death_knight_2, 'minotaur': minotaur, 'skadi': skadi, 'medusa': medusa, 'lich': lich, 'lich_2': lambda p: lich(p, True)}.get(name, layers)(*sys.argv[2:]))

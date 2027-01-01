@@ -12,6 +12,10 @@
   "half_giant"
  ],
  "shapes": {
+  "medusa": [
+   "body-snake",
+   "head-humanoid"
+  ],
   "minotaur": [
    "body-humanoid",
    "head-bull"
@@ -138,6 +142,12 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "chest-humanoid",
+    "skadi",
+    "skadi",
+    "skadi"
    ]
   ],
   "cloth": [
@@ -233,6 +243,12 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "cloth-humanoid",
+    "skadi",
+    "skadi",
+    "skadi"
    ]
   ],
   "bracer": [
@@ -327,6 +343,12 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "bracer-humanoid",
+    "skadi",
+    "skadi",
+    "skadi"
    ]
   ],
   "heavy_bracer": [
@@ -411,6 +433,18 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "helmet-hair3",
+    "skadi",
+    "skadi",
+    "skadi"
+   ],
+   [
+    "helmet-snakes",
+    "medusa",
+    "medusa",
+    "medusa"
    ]
   ],
   "beard": [
@@ -449,6 +483,18 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "belly-disc",
+    "skadi",
+    "skadi",
+    "skadi"
+   ],
+   [
+    "belly-coil",
+    "medusa",
+    "medusa",
+    "medusa"
    ]
   ],
   "shoulder": [
@@ -518,6 +564,12 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "shoulder-wolf",
+    "skadi",
+    "skadi",
+    "skadi"
    ]
   ],
   "collar": [
@@ -597,6 +649,12 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "collar-snakes",
+    "medusa",
+    "medusa",
+    "medusa"
    ]
   ],
   "hair": [
@@ -667,6 +725,12 @@
     "minotaur",
     "minotaur",
     "minotaur"
+   ],
+   [
+    "feet-shin",
+    "skadi",
+    "skadi",
+    "skadi"
    ]
   ],
   "hand": [
@@ -699,6 +763,12 @@
     "death_knight_2",
     "death",
     "death_knight_2"
+   ],
+   [
+    "cape-white",
+    "skadi",
+    "skadi",
+    "skadi"
    ]
   ],
   "bracer2": [
@@ -719,6 +789,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "bracer2-axe",
+    "skadi",
+    "skadi",
+    "skadi"
    ]
   ]
  }
