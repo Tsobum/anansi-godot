@@ -13,7 +13,7 @@ const LOOKS := {"fighter": {"m": ["plate_hero"], "f": ["fighter_2"]}, "archer": 
 	"paladin": {"m": ["paladin_3", "paladin_4"], "f": ["paladin", "paladin_2"]}}
 const WOMEN: Array[String] = ["Caelen", "Elara", "Fiora", "Helena", "Jora", "Lyra", "Nadia", "Petra", "Sera", "Talia", "Vesper", "Wren"]
 const RAIDERS := {"r_ogre": "ogre", "r_hobgoblin": "hobgoblin", "r_goblin": "goblin", "r_zombie": "zombie", "r_skeleton": "skeleton", "r_troll": "troll", "r_fire_giant": "fire_giant", "r_stone_giant": "stone_giant", "r_half_giant": "half_giant"}      ## these dress by chance
-const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2"}
+const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_minotaur": "minotaur", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2"}
 const DRESSES := 6      ## how many different outfits walk about for each kind of raider; the first is as the owner drew him
 const HIGH := 1.6       ## a model's height
 const STRIKES: Array[String] = ["strike_1", "strike_2", "strike_3"]
