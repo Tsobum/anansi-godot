@@ -1,5 +1,5 @@
 # Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) or the archer also their patches in the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE] [leaf_hood PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb, leaf_hood.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) the archer or the third forest ranger also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,12 +11,12 @@ from flat import tri
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/'
 H.N = 1024; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20),
     'crown': (516, 0, 300, 220), 'brim': (516, 224, 240, 88), 'under': (516, 316, 240, 88), 'ribbon': (516, 408, 160, 40), 'star': (820, 0, 120, 124), 'cat': (820, 128, 128, 108), 'fur': (820, 240, 96, 72), 'ear': (920, 240, 48, 64),
-    'blackF': (0, 516, 252, 216), 'blackB': (0, 736, 252, 232), 'mask': (256, 516, 300, 324), 'greenF': (560, 516, 252, 216), 'greenB': (560, 736, 252, 232)}     # gold: across a stroke of metal
+    'blackF': (0, 516, 252, 216), 'blackB': (0, 736, 252, 232), 'mask': (256, 516, 300, 324), 'greenF': (560, 516, 252, 216), 'greenB': (560, 736, 252, 232), 'leafF': (816, 516, 204, 176), 'leafB': (816, 696, 204, 188), 'sprig': (764, 316, 192, 176)}     # gold: across a stroke of metal
 
 
 flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232)),
-    'blackF': ('f', (365, 190, 925, 712), (252, 216)), 'blackB': ('b', (323, 190, 883, 736), (252, 232)), 'mask': ('f', (455, 335, 835, 745), (300, 324)), 'greenF': ('f', (352, 200, 938, 712), (252, 216)), 'greenB': ('b', (310, 200, 896, 736), (252, 232))}
-flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1)), 'blackF': (V(0, 11.8, 0), V(.95, .97, 1)), 'blackB': (V(0, 11.8, 0), V(.88, .95, 1)), 'greenF': (V(0, 11.8, 0), V(.95, .95, 1)), 'greenB': (V(0, 11.8, 0), V(.88, .94, 1))})     # keeps off its light rim
+    'blackF': ('f', (365, 190, 925, 712), (252, 216)), 'blackB': ('b', (323, 190, 883, 736), (252, 232)), 'mask': ('f', (455, 335, 835, 745), (300, 324)), 'greenF': ('f', (352, 200, 938, 712), (252, 216)), 'greenB': ('b', (310, 200, 896, 736), (252, 232)), 'leafF': ('f', (335, 160, 955, 712), (204, 176)), 'leafB': ('b', (293, 160, 913, 736), (204, 188)), 'sprig': ('f', (335, 285, 515, 450), (192, 176))}
+flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1)), 'blackF': (V(0, 11.8, 0), V(.95, .97, 1)), 'blackB': (V(0, 11.8, 0), V(.88, .95, 1)), 'greenF': (V(0, 11.8, 0), V(.95, .95, 1)), 'greenB': (V(0, 11.8, 0), V(.88, .94, 1)), 'leafF': (V(0, 11.8, 0), V(1, .99, 1)), 'leafB': (V(0, 11.8, 0), V(.95, .97, 1))})     # keeps off its light rim
 
 
 def painted(what, path):
@@ -28,6 +28,14 @@ def painted(what, path):
         if what == 'green_hood': s.save(OUT + 'headgear.png'); return
         h = [(645, 344), (560, 388), (504, 432), (486, 480), (474, 550), (488, 588), (506, 640), (526, 684), (560, 712), (600, 730), (645, 733)]; f = Image.new('L', (1248, 1664)); ImageDraw.Draw(f).polygon(h + [(1290 - x, y) for x, y in h[::-1]], fill=255); _, b, wh = flat.FLAT['mask']     # the mask without its signs, spread over its rim
         s.paste(Image.fromarray(spread(flat.plain(pic['f'][0], [[(560, 376), (596, 376), (602, 452), (572, 452)], [(626, 362), (664, 362), (664, 484), (626, 484)], [(696, 382), (722, 382), (718, 450), (690, 450)]]), f.filter(ImageFilter.MinFilter(5)), b)).crop(b).resize(wh, Image.LANCZOS), H.CELL['mask'][:2]); s.save(OUT + 'headgear.png'); return
+    if what == 'leaf_hood':     # the leaves at its edge and the arrows are not part of the cloth
+        for k in ('leafF', 'leafB'):
+            p, b, wh = flat.FLAT[k]; c = pic[p][1].copy(); m = flat.MID[p]
+            if p == 'f': h = [(848, 148), (940, 190), (1045, 246), (1122, 310), (1166, 400), (1206, 490), (1242, 590), (1272, 670), (1240, 752), (1130, 815), (848, 880)]; h = [(120 + x / 1.6, 180 + y / 1.6) for x, y in h]; f = Image.new('L', (1248, 1664), 255); ImageDraw.Draw(f).polygon(h + [(2 * m - x, y) for x, y in h[::-1]], fill=0)     # the opening, filled from its edge below
+            if p == 'f': c[280:460, 335:520] = c[280:460, 2 * m - 520:2 * m - 335][:, ::-1]; c[:, 43:500] = c[:, 2 * m - 499:2 * m - 42][:, ::-1]; c = np.array(spread(c, f, b))
+            else: h = Image.new('L', (1248, 1664)); d = ImageDraw.Draw(h); d.rectangle((715, 490, 1247, 900), fill=255); d.rectangle((815, 270, 1247, 500), fill=255); h = np.array(h.filter(ImageFilter.GaussianBlur(14))).astype(float)[:, 43:, None] / 255; o = np.pad(c[:, ::-1], ((0, 0), (1248, 1248), (0, 0)), 'edge'); i = 2 * 1248 - 1 - (2 * m - np.arange(43, 1248)); c = c.astype(float); c[:, 43:] = c[:, 43:] * (1 - h) + o[:, i] * h; c = c.astype('uint8')
+            c = Image.fromarray(c).crop(b); s.paste((c if p == 'f' else c.transpose(Image.FLIP_LEFT_RIGHT)).resize(wh, Image.LANCZOS), H.CELL[k][:2])
+        _, b, wh = flat.FLAT['sprig']; s.paste(Image.fromarray(pic['f'][0]).crop(b).resize(wh, Image.LANCZOS), H.CELL['sprig'][:2]); s.save(OUT + 'headgear.png'); return
     if what == 'witch_hat':
         c = np.array(pic['b'][1]); c = Image.fromarray(c); s.paste(c.crop((1455 - 1248, 415, 2110 - 1248, 895)).resize((300, 220), Image.LANCZOS), H.CELL['crown'][:2])
         q = {'brim': ('b', ((452, 1000), (832, 990), (950, 1108), (452, 1182)), (240, 88)), 'under': ('f', ((560, 985), (860, 975), (860, 1145), (560, 1165)), (240, 88)), 'ribbon': ('b', ((452, 902), (752, 902), (752, 962), (452, 962)), (160, 40)), 'star': ('f', ((335, 712), (537, 712), (537, 926), (335, 926)), (120, 124)),
@@ -122,13 +130,13 @@ def veil():
 # ---------------------------------------------------------------- hood: pointed, open at the face, with a tip behind; it ends in a cowl
 EDGE = ((0, 12, 26, 38, 47, 54, 60, 68, 180), (12.62, 12.5, 12.05, 11.6, 11.1, 10.4, 9.75, 9.15, 9.15))     # where it ends, from the brow to the shoulders
 WIDE = ((9.15, 9.6, 10.2, 11.4, 12.45, 13.5, 13.95, 14.35, 14.62), (2.45, 2.72, 2.9, 2.68, 2.46, 2.05, 1.55, .8, .001))
-def hooded(a, f, edge=EDGE):
+def hooded(a, f, edge=EDGE, wide=WIDE):
     """a: angle, 0 in front; f: 0 the edge, 1 the point"""
-    yb = float(np.interp(abs(a), *edge)); y = yb + (14.62 - yb) * f; r = float(np.interp(y, *WIDE)); q = flat.el(a, r, r * (1.03 if abs(a) < 90 else .95), y); t = 1.15 * math.exp(-((180 - abs(a)) / 20) ** 2 - ((y - 12.75) / .55) ** 2); return q - V(0, .1 * t, t)
+    yb = float(np.interp(abs(a), *edge)); y = yb + (wide[0][-1] - yb) * f; r = float(np.interp(y, *wide)); q = flat.el(a, r, r * (1.03 if abs(a) < 90 else .95), y); t = 1.15 * math.exp(-((180 - abs(a)) / 20) ** 2 - ((y - 12.75) / .55) ** 2); return q - V(0, .1 * t, t)
 
 
-def hood(line=EDGE, front='hoodF', back='hoodB'):
-    hooded_ = lambda a, f: hooded(a, f, line); H.part('Hood'); bind(rig.only('Head')); A = pick([-180, -156, -132, -108, -84, -68, -60, -54, -47, -38, -26, -12, 0, 12, 26, 38, 47, 54, 60, 68, 84, 108, 132, 156, 180], [-180, -145, -105, -68, -54, -38, 0, 38, 54, 68, 105, 145, 180], [-180, -110, -62, -38, 0, 38, 62, 110, 180]); mid = lambda m: V(0, min(m[1], 12.5) - .3, 0)
+def hood(line=EDGE, front='hoodF', back='hoodB', wide=WIDE):
+    hooded_ = lambda a, f: hooded(a, f, line, wide); H.part('Hood'); bind(rig.only('Head')); A = pick([-180, -156, -132, -108, -84, -68, -60, -54, -47, -38, -26, -12, 0, 12, 26, 38, 47, 54, 60, 68, 84, 108, 132, 156, 180], [-180, -145, -105, -68, -54, -38, 0, 38, 54, 68, 105, 145, 180], [-180, -110, -62, -38, 0, 38, 62, 110, 180]); mid = lambda m: V(0, min(m[1], 12.5) - .3, 0)
     flat.round_(hooded_, pick((1, .9, .8, .66, .45, .2, 0), (1, .82, .66, .3, 0), (1, .75, 0)), front, back, A, mid)
     if H.L == 2: return
     E = [a for a in A if abs(a) <= 68]; edge = [hooded_(a, 0) for a in E]; turn = lambda k, y: [p * V(k, 1, k) + V(0, y, 0) for p in edge]     # the turned edge and the inside round the face
@@ -146,6 +154,19 @@ def green_hood():
     if H.L: return
     P = [((x - 645) / 95.68, (1591 - y) / 95.68) for x, y in ((645, 298), (666, 350), (654, 360), (662, 376), (645, 393), (628, 376), (636, 360), (624, 350))]; z = lambda y: float(np.interp(y, (12.5, 13.5), (2.62, 2.2))); c = V(0, 13.0, z(13.0) + .16); k = [V(x, y, z(y)) for x, y in P]; u = [flat.seen('greenF', V(x, y, 0)) for x, y in P]     # the arrowhead
     put([(k[i], k[(i + 1) % 8], c) for i in range(8)], [(u[i], u[(i + 1) % 8], flat.seen('greenF', V(0, 13.0, 0))) for i in range(8)], c - V(0, 0, 2), False); grid([k + k[:1], [p - V(0, 0, .2) for p in k + k[:1]]], lambda u, v: cell('mask', .5, .4), c - V(0, 0, .2), smooth=False, dark=.3)
+
+
+LEAF = ((0, 12, 26, 38, 47, 54, 60, 68, 180), (13.72, 13.62, 13.3, 12.85, 12.35, 11.7, 10.6, 9.25, 9.15))
+LEAVES = [((485, 335), (435, 260), (454, 175), (497, 255)), ((505, 300), (512, 235), (553, 188), (556, 240)), ((520, 320), (540, 250), (595, 215), (580, 275)), ((510, 345), (560, 305), (625, 330), (570, 358)), ((485, 345), (415, 278), (352, 282), (395, 345)), ((480, 350), (405, 355), (352, 418), (430, 415)), ((488, 350), (468, 355), (458, 415), (505, 385))]     # foot, side, tip, side; on a cut that starts at 120, 180 and is enlarged 1.6 times
+def leaf_hood():
+    """Wide open in front, with a sprig of leaves at the right of its edge."""
+    hood(LEAF, 'leafF', 'leafB', ((9.15, 9.6, 10.2, 11.4, 12.45, 13.5, 14.1, 14.6, 14.95), (2.5, 2.95, 3.12, 3.0, 2.78, 2.28, 1.65, .85, .001)))
+    if H.L == 2: return
+    n = V(-.62, .2, .76); n /= np.linalg.norm(n); u = V(.77, 0, .63); u /= np.linalg.norm(u); v = np.cross(n, u); c = V(-1.95, 12.55, 1.95); T, U = [], []
+    for k in LEAVES if H.L == 0 else LEAVES[:1] + LEAVES[3:6]:
+        q = [c + (u * (x - 490) + v * (345 - y)) / 1.6 / flat.DOT * .95 + n * h for (x, y), h in zip(k, (.1, .1, .3, .1))]; w = [cell('sprig', (120 + x / 1.6 - 335) / 180, (180 + y / 1.6 - 285) / 165) for x, y in k]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]; U += [(w[0], w[1], w[2]), (w[0], w[2], w[3])]
+    put(T, U, c - n * 3, False)
+    if H.L == 0: put([[p - n * .05 for p in t] for t in T], U, c + n * 3, False, .25)
 
 
 SIDE = ((8.93, 9.2, 9.6, 10.15, 10.5, 10.9, 11.4, 12.1, 12.5, 13.05), (.52, 1.0, 1.28, 1.48, 1.68, 1.8, 1.76, 1.72, 1.6, 1.2)); DEEP = ((8.93, 9.3, 9.9, 10.4, 10.85, 11.2, 11.6, 12.4, 13.05), (2.1, 2.28, 2.36, 2.34, 2.3, 2.26, 2.34, 2.32, 2.12))     # half its width, how far it stands out in the middle
@@ -231,4 +252,4 @@ def cat():
 
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver), ('leaf_hood', leaf_hood)): H.OUT = OUT + name; H.save(flat.build((f,)))

@@ -130,9 +130,9 @@ def cap(a, r, E=ENDS):
     return el(a, float(np.interp(y, Y, (2.5, 2.9, 3.02, 2.84, 2.68))) * k + .001, float(np.interp(y, Y, (1.9, 2.1, 2.2, 2.34, 2.48) if front else (2.45, 2.72, 2.76, 2.66, 2.52))) * k + .001, y, 2.1)
 
 
-def short(E, raid, far):
-    """E: where it ends all round; raid, far: the angles kept at those levels."""
-    cap = lambda a, r: globals()['cap'](a, r, E)
+def short(E, raid, far, slim=(1, 1, 1)):
+    """E: where it ends all round; raid, far: the angles kept at those levels; slim: narrower, flatter behind and lower, for under a hood."""
+    def cap(a, r): q = globals()['cap'](a, r, E); return V(q[0] * slim[0], 12 + (q[1] - 12) * (slim[2] if q[1] > 12 else 1), q[2] * (slim[1] if q[2] < 0 else 1))
     H.part('Hair'); bind(rig.only('Head')); mid = lambda m: V(0, min(m[1], 12) - .3, 0)
     A = pick([a for a, _ in E], raid, far); R = pick((0, .22, .45, .7, 1), (0, .5, 1), (0, .55, 1)); T, U = [], []
     def uv(a, q, name): b = math.radians(min(abs(a), 180 - abs(a))); x = math.sin(b); x_ = x if x < .72 else .72 + .28 * (.6 * (b - .804) / .767 + .4 * (x - .72) / .28); return seen(name, V(q[0] * x_ / max(x, .01), q[1], 0))     # the drawn hair lies straight on in front, and is spread at the sides
