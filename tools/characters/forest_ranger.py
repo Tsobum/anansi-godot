@@ -122,14 +122,15 @@ def scarf():
     if H.L == 0: grid([[cowl(a, 3) for a in all_round(18)], [cowl(a, 3) * V(.82, 1, .84) + V(0, .12, 0) for a in all_round(18)]], lambda u, v: cell('cape', tri(u * 6), .1), V(0, 12, 0), dark=.3)
 
 
-def cape():
+def cape(inside='cape', dark=.28, big=1.0, low=1.5):
+    """big: how much wider at the hem; low: where the hem is."""
     H.part('Cape'); hang = rig.cloth('ClothBack'); bind(lambda q: {'Chest': 1.0} if q[1] > 7.4 else rig.torso(q) if q[1] > 5.3 else hang(q)); n = pick(12, 6, 3)
-    X = lambda y: float(np.interp(y, (1.6, 5.2, 8.2), (3.3, 2.62, 2.2))); Z = lambda y: -float(np.interp(y, (1.6, 5.2, 7.0, 8.2), (3.3, 2.55, 2.3, 2.0))); U = np.linspace(-1, 1, n + 1); torn = [0, .95, .3, 1.1, .5, .85, .25, 1.0, .45, .9, .2, 1.05, .05]
-    rows = [[V(X(y) * u, y + ((torn[round(j * 12 / n)] if y < 2 else 0) if H.L < 2 else 0), Z(y) + .5 * u * u + (.13 * math.cos(u * 14) * (8.4 - y) / 6.8 if H.L == 0 else 0)) for j, u in enumerate(U)] for y in pick((8.3, 6.8, 5.2, 3.4, 1.5), (8.3, 5.2, 1.5), (8.3, 1.9))]; T, W = [], []
+    X = lambda y: float(np.interp(y, (1.6, 5.2, 8.2), (3.3 * big, 2.62 + 1.2 * (big - 1), 2.2))); Z = lambda y: -float(np.interp(y, (1.6, 5.2, 7.0, 8.2), (3.3, 2.55, 2.3, 2.0))); U = np.linspace(-1, 1, n + 1); torn = [0, .95, .3, 1.1, .5, .85, .25, 1.0, .45, .9, .2, 1.05, .05]
+    rows = [[V(X(y) * u, y + ((torn[round(j * 12 / n)] if y < 2 else 0) if H.L < 2 else 0), Z(y) + .5 * u * u + (.13 * math.cos(u * 14) * (8.4 - y) / 6.8 if H.L == 0 else 0)) for j, u in enumerate(U)] for y in pick((8.3, 6.8, 5.2, 3.4, low), (8.3, 5.2, low), (8.3, low + .4))]; T, W, I = [], [], []
     for i, (A, B) in enumerate(zip(rows, rows[1:])):
-        for j in range(n): c = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; q = [rows[a][b] for a, b in c]; w = [cell('cape', .04 + .92 * tri(b / n * (4 if H.L < 2 else 3)), (8.3 - rows[a][b][1]) / 6.8) for a, b in c]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]; W += [(w[0], w[1], w[2]), (w[0], w[2], w[3])]
+        for j in range(n): c = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; q = [rows[a][b] for a, b in c]; w = [cell('cape', .04 + .92 * tri(b / n * (4 if H.L < 2 else 3)), (8.3 - rows[a][b][1]) / (8.3 - low)) for a, b in c]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]; W += [(w[0], w[1], w[2]), (w[0], w[2], w[3])]; w = [cell(inside, .04 + .92 * tri(b / n * 4), (8.3 - rows[a][b][1]) / 6.8) for a, b in c]; I += [(w[0], w[1], w[2]), (w[0], w[2], w[3])]
     put(T, W, lambda m: m + V(0, 0, 2), H.L < 2)
-    if H.L == 0: put([tuple(p + V(0, 0, .2) for p in t) for t in T], W, lambda m: m - V(0, 0, 2), True, .28)     # its inside, seen from the front
+    if H.L == 0: put([tuple(p + V(0, 0, .2) for p in t) for t in T], W if inside == 'cape' else I, lambda m: m - V(0, 0, 2), True, dark)     # its inside, seen from the front
 
 
 # ---------------------------------------------------------------- belt, brooch, pouches, dagger

@@ -28,12 +28,12 @@ FRINGE = [(545, 470), (575, 405), (640, 330), (720, 280), (800, 262), (880, 262)
 
 
 # ---------------------------------------------------------------- paint
-def tresses(rs, w, h, top=.02):
-    """Fair hair that falls from the crown, w x h, with a band of light."""
+def tresses(rs, w, h, top=.02, tone=(206, 158, 96), line_=(128, 84, 46)):
+    """Hair that falls from the crown, w x h, with a band of light."""
     from PIL import Image, ImageDraw, ImageFilter
-    q = Image.new('RGB', (w * 2, h * 2), (190, 142, 84)); d = ImageDraw.Draw(q); t = np.linspace(0, 1, 14); line = lambda e, b: [(w + (e - .5) * 2.5 * w * math.sin(min(k * 1.35, 1) * math.pi / 2) + b * math.sin(k * 5), (top + k * 1.02) * h * 2) for k in t]
-    for e in rs.permutation(np.linspace(0, 1, 150)): k = rs.uniform(-1, 1); d.line(line(e, rs.uniform(-5, 5)), fill=tuple(int(c * (1 + .13 * k)) for c in (206, 158, 96)), width=int(rs.randint(9, 20)), joint='curve')
-    for e in np.linspace(.04, .96, 17): d.line(line(e + rs.uniform(-.02, .02), rs.uniform(-8, 8))[int(rs.randint(1, 5)):int(rs.randint(8, 14))], fill=(128, 84, 46), width=3, joint='curve')
+    q = Image.new('RGB', (w * 2, h * 2), tuple(int(c * .9) for c in tone)); d = ImageDraw.Draw(q); t = np.linspace(0, 1, 14); line = lambda e, b: [(w + (e - .5) * 2.5 * w * math.sin(min(k * 1.35, 1) * math.pi / 2) + b * math.sin(k * 5), (top + k * 1.02) * h * 2) for k in t]
+    for e in rs.permutation(np.linspace(0, 1, 150)): k = rs.uniform(-1, 1); d.line(line(e, rs.uniform(-5, 5)), fill=tuple(int(c * (1 + .13 * k)) for c in tone), width=int(rs.randint(9, 20)), joint='curve')
+    for e in np.linspace(.04, .96, 17): d.line(line(e + rs.uniform(-.02, .02), rs.uniform(-8, 8))[int(rs.randint(1, 5)):int(rs.randint(8, 14))], fill=line_, width=3, joint='curve')
     a = np.array(q.filter(ImageFilter.GaussianBlur(.8)).resize((w, h), Image.LANCZOS)).astype(float); y = np.linspace(0, 1, h)[:, None]; z = .33 + .05 * np.sign(np.sin(np.linspace(0, 1, w)[None] * 46 + 2 * np.sin(np.linspace(0, 9, w))[None])); return np.clip(a * (1.02 - .2 * np.clip(y - .6, 0, 1))[:, :, None] + 34 * np.exp(-((y - z) / .07) ** 2)[:, :, None], 0, 255)
 
 
