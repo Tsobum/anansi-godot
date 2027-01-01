@@ -6,9 +6,15 @@
   "goblin",
   "zombie",
   "skeleton",
-  "troll"
+  "troll",
+  "fire_giant",
+  "stone_giant"
  ],
  "shapes": {
+  "stone_giant": [
+   "body-humanoid",
+   "head-round"
+  ],
   "skeleton": [
    "body-bones",
    "head-skull"
@@ -55,6 +61,18 @@
     "troll",
     "bone",
     "troll"
+   ],
+   [
+    "chest-humanoid",
+    "fire_giant",
+    "ember",
+    "fire_giant"
+   ],
+   [
+    "chest-humanoid",
+    "stone_giant",
+    "stone",
+    "stone_giant"
    ],
    [
     "chest-humanoid",
@@ -107,6 +125,17 @@
    ],
    [
     "cloth-humanoid",
+    "fire_giant",
+    "ember",
+    "fire_giant"
+   ],
+   [
+    "cloth-humanoid",
+    "stone_giant",
+    "stone"
+   ],
+   [
+    "cloth-humanoid",
     "frost_giant",
     "frost",
     "frost_giant"
@@ -156,6 +185,16 @@
    ],
    [
     "bracer-humanoid",
+    "fire_giant",
+    "ember"
+   ],
+   [
+    "bracer-plain",
+    "stone_giant",
+    "stone"
+   ],
+   [
+    "bracer-humanoid",
     "frost_giant",
     "frost",
     "frost_giant"
@@ -186,6 +225,18 @@
     "iron"
    ],
    [
+    "helmet-flames",
+    "fire_giant",
+    "ember",
+    "fire_giant"
+   ],
+   [
+    "helmet-rock",
+    "stone_giant",
+    "stone",
+    "stone_giant"
+   ],
+   [
     "helmet-horned",
     "frost_giant",
     "frost",
@@ -196,6 +247,21 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ]
+  ],
+  "beard": [
+   [
+    "beard-rock",
+    "stone_giant",
+    "stone",
+    "stone_giant"
+   ]
+  ],
+  "belly": [
+   [
+    "belly-plate",
+    "fire_giant",
+    "ember"
    ]
   ],
   "shoulder": [
@@ -218,6 +284,11 @@
     "shoulder-scrap",
     "goblin",
     "rust"
+   ],
+   [
+    "shoulder-iron",
+    "fire_giant",
+    "ember"
    ],
    [
     "shoulder-guard",
@@ -259,6 +330,17 @@
     "bone"
    ],
    [
+    "collar-fire",
+    "fire_giant",
+    "ember",
+    "fire_giant"
+   ],
+   [
+    "collar-skulls",
+    "stone_giant",
+    "stone"
+   ],
+   [
     "collar-fur",
     "frost_giant",
     "frost",
@@ -293,6 +375,11 @@
     "feet-shin",
     "goblin",
     "rust"
+   ],
+   [
+    "feet-shin",
+    "stone_giant",
+    "stone"
    ],
    [
     "feet-shin",

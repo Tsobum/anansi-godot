@@ -67,6 +67,29 @@
   "bracer-humanoid",
   "collar-thorns"
  ],
+ "fire_giant": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-flames",
+  "shoulder-iron",
+  "collar-fire",
+  "belly-plate"
+ ],
+ "stone_giant": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-round",
+  "cloth-humanoid",
+  "bracer-plain",
+  "helmet-rock",
+  "beard-rock",
+  "collar-skulls",
+  "belly-buckle",
+  "feet-shin"
+ ],
  "frost_giant": [
   "body-humanoid",
   "chest-humanoid",
