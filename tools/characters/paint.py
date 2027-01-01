@@ -59,8 +59,8 @@ MAN = dict()
 WOMAN = dict(skin=((254, 234, 214), (251, 226, 204)), hair=(74, 54, 46), brow=((.66, 11.31), (.86, 11.35), (1.06, 11.34), (1.27, 11.27), (1.46, 11.15)), thick=.066)
 
 
-def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), brow=((.55, 11.08), (.95, 11.27), (1.42, 11.32)), thick=.1):
-    """The shared face: two eyes, no nose and no mouth. brow: points outward from the middle."""
+def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), brow=((.55, 11.08), (.95, 11.27), (1.42, 11.32)), thick=.1, bald=False):
+    """The shared face: two eyes, no nose and no mouth. brow: points outward from the middle. bald: without the shadow of the hair."""
     Q = 3; f = Image.new('RGB', (w * Q, h * Q), skin[0])
     blot = Image.fromarray((rs.rand(9, 11) * 255).astype('uint8')).resize(f.size, Image.BICUBIC); f = Image.composite(f, Image.new('RGB', f.size, skin[1]), blot)
     P = lambda u, v: ((u + 2.1) / 4.2 * w * Q, (12.54 - v) / 3.64 * h * Q); U = w * Q / 4.2
@@ -68,7 +68,7 @@ def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), 
     for s in (-1, 1): a, b = P(s * 1.45, 9.86); bd.ellipse([a - .38 * U, b - .24 * U, a + .38 * U, b + .24 * U], fill=150)
     f.paste((238, 150, 128), (0, 0), blush.filter(ImageFilter.GaussianBlur(.11 * U)))
     # shadow under the hair and round the edge
-    e = Image.new('L', f.size); ed = ImageDraw.Draw(e); ed.rectangle([0, 0, f.width, P(0, 11.72)[1]], fill=120); f.paste((226, 168, 138), (0, 0), e.filter(ImageFilter.GaussianBlur(.14 * U)))
+    e = Image.new('L', f.size); ed = ImageDraw.Draw(e); ed.rectangle([0, 0, f.width, P(0, 11.72)[1]], fill=0 if bald else 120); f.paste((226, 168, 138), (0, 0), e.filter(ImageFilter.GaussianBlur(.14 * U)))
     d = ImageDraw.Draw(f); INK = (58, 34, 28)
     for s in (-1, 1):
         a, b = P(s * 1.0, 10.5); d.ellipse([a - .2 * U, b - .36 * U, a + .2 * U, b + .36 * U], fill=(38, 26, 24)); d.ellipse([a - .13 * U, b + .02 * U, a + .13 * U, b + .3 * U], fill=(92, 58, 44)); d.ellipse([a - .10 * U, b - .2 * U, a + .10 * U, b + .1 * U], fill=(30, 20, 20)); d.ellipse([a - .09 * U, b - .28 * U, a + .03 * U, b - .1 * U], fill=(255, 252, 246))

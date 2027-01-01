@@ -23,9 +23,10 @@ def part(n):
 def bind(f):
     global BIND
     BIND = f
+NY = N     # height of the sheet
 def cell(n, u, v, inset=2.0):
     x, y, w, h = CELL[n]; u, v = min(max(u, 0), 1), min(max(v, 0), 1)
-    return ((x + inset + u * (w - 2 * inset)) / N, (y + inset + v * (h - 2 * inset)) / N)
+    return ((x + inset + u * (w - 2 * inset)) / N, (y + inset + v * (h - 2 * inset)) / NY)
 
 
 def put(tris, uvs, away, smooth=True, dark=0.0):
