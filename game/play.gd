@@ -1087,6 +1087,10 @@ func _sample_town(scene: String, beaten := 3) -> void:
 	if scene in ["raid", "boss", "countdown"]:
 		c.wave = 7
 		c.bosses_beaten = beaten
+		if beaten >= BossBook.SLOTS:
+			c.cycle = 1 + beaten / BossBook.SLOTS
+			c.cycle_bosses = beaten % BossBook.SLOTS
+			c.field.cycle = c.cycle
 		if scene == "boss":
 			c.start_raid()
 			c.field.raiders.clear()

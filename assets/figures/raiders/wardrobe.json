@@ -27,6 +27,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "chest-humanoid",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ],
   "cloth": [
@@ -50,6 +56,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "cloth-humanoid",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ],
   "bracer": [
@@ -73,6 +85,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "bracer-plain",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ],
   "heavy_bracer": [
@@ -98,6 +116,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "helmet-storm",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ],
   "shoulder": [
@@ -121,6 +145,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "shoulder-pelt",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ],
   "collar": [
@@ -134,6 +164,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "collar-beard",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ],
   "hair": [
@@ -159,6 +195,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "feet-gilded",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ],
   "hand": [
@@ -174,6 +216,12 @@
     "frost_giant",
     "frost",
     "frost_giant"
+   ],
+   [
+    "cape-mane",
+    "storm_giant",
+    "storm",
+    "storm_giant"
    ]
   ]
  }

@@ -42,5 +42,17 @@
   "collar-fur",
   "feet-shin",
   "cape-torn"
+ ],
+ "storm_giant": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-plain",
+  "helmet-storm",
+  "shoulder-pelt",
+  "collar-beard",
+  "feet-gilded",
+  "cape-mane"
  ]
 }
