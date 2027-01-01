@@ -5,7 +5,8 @@
   "hobgoblin",
   "goblin",
   "zombie",
-  "skeleton"
+  "skeleton",
+  "troll"
  ],
  "shapes": {
   "skeleton": [
@@ -48,6 +49,12 @@
     "skeleton",
     "grave",
     "skeleton"
+   ],
+   [
+    "chest-humanoid",
+    "troll",
+    "bone",
+    "troll"
    ],
    [
     "chest-humanoid",
@@ -95,6 +102,11 @@
    ],
    [
     "cloth-humanoid",
+    "troll",
+    "bone"
+   ],
+   [
+    "cloth-humanoid",
     "frost_giant",
     "frost",
     "frost_giant"
@@ -136,6 +148,11 @@
     "bracer-humanoid",
     "skeleton",
     "grave"
+   ],
+   [
+    "bracer-humanoid",
+    "troll",
+    "bone"
    ],
    [
     "bracer-humanoid",
@@ -235,6 +252,11 @@
     "collar-skulls",
     "skeleton",
     "grave"
+   ],
+   [
+    "collar-thorns",
+    "troll",
+    "bone"
    ],
    [
     "collar-fur",

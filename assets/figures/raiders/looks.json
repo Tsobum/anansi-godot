@@ -59,6 +59,14 @@
   "bracer-humanoid",
   "collar-skulls"
  ],
+ "troll": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "collar-thorns"
+ ],
  "frost_giant": [
   "body-humanoid",
   "chest-humanoid",
