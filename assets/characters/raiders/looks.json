@@ -1,0 +1,20 @@
+{
+ "ogre": [
+  "body-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "bracer2-heavy",
+  "shoulder-plate"
+ ],
+ "orc": [
+  "body-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-spiked",
+  "shoulder-spiked",
+  "collar-studded",
+  "feet-boots"
+ ]
+}
