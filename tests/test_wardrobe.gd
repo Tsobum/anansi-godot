@@ -5,14 +5,18 @@ var box := Wardrobe.new()
 var shapes := {}      # model file -> names of its nodes
 
 func before_all() -> void:
-	for file: String in [Wardrobe.HEROES + "shared_heroes.glb", Wardrobe.RAIDERS + "humanoid.glb"]:
+	for file: String in [Wardrobe.HEROES + "shared_heroes.glb", Wardrobe.RAIDERS + "humanoid.glb", Wardrobe.HEROES + "headgear.glb"]:
 		var bytes := FileAccess.get_file_as_bytes(file)
 		var json: Dictionary = JSON.parse_string(bytes.slice(20, 20 + bytes.decode_u32(12)).get_string_from_utf8())
-		shapes[file.get_base_dir() + "/"] = json.nodes.map(func(n: Dictionary) -> String: return n.name)
+		shapes["headgear" if file.ends_with("headgear.glb") else file.get_base_dir() + "/"] = json.nodes.map(func(n: Dictionary) -> String: return n.name)
 
 func _check(look: Dictionary, folder: String, owners: Callable) -> void:
 	for slot: String in look:
 		var one: Dictionary = look[slot]
+		if one.paint == "headgear":
+			for level: String in ["near", "raid", "far"]:
+				assert_true(one.shape + "_" + level in shapes.headgear, one.shape)
+			continue
 		for level: String in ["near", "raid", "far"]:
 			if level != "far" or slot in ["body", "head", "hair", "cape"]:      # small pieces may be left out from afar
 				assert_true(one.shape + "_" + level in shapes[folder], "%s_%s is a model" % [one.shape, level])

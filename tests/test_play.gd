@@ -208,7 +208,7 @@ func test_a_raid_is_shown_and_won() -> void:
 	_run(14.4)
 	assert_true(play.campaign.in_raid())
 	_run(2.0)
-	assert_gt(play.crowd._sheets.size(), 2)
+	assert_gt(play.crowd._sheets.size() + play.crowd.bodies._groups.size(), 2)
 	assert_string_contains(play.hud._strip_text.text, "Raid from the")
 	assert_true(play.hud._raid_bar.visible)
 	_run(70.0)

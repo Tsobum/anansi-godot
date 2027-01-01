@@ -7,7 +7,7 @@ func _initialize() -> void:
 	out = args[0]
 	_studio()
 	var level := args[1].get_slice(":", 0)
-	var looks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "shared/looks.json"))
+	var looks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/shared/looks.json"))
 	var all := _read("shared/shared_heroes.glb")
 	moves = (_read("hero_moves.glb").find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	await process_frame

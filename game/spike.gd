@@ -118,8 +118,9 @@ func start_bench(out: String, quit_after: bool) -> void:
 	_follow = -1
 	_bench = SpeedTest.new(self, out, quit_after)
 
-func set_scene(r: EnemyPaths.Rule, full: bool) -> void:
-	if r != rule or full != full_squads:
+func set_scene(r: EnemyPaths.Rule, full: bool, flat := false) -> void:
+	if r != rule or full != full_squads or flat != Bodies.flat:
+		Bodies.flat = flat
 		rule = r
 		full_squads = full
 		restart()

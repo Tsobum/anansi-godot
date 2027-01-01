@@ -1,11 +1,11 @@
 # The heroes' movements: clips of the Universal Animation Library 1 and 2 (Quaternius, CC0), carried over to our own skeleton (rig.py) and fitted to the chunky body.
-#   python3 tools/characters/moves.py UAL1_Standard.glb UAL2_Standard.glb     writes assets/characters/hero_moves.glb
+#   python3 tools/characters/moves.py UAL1_Standard.glb UAL2_Standard.glb     writes assets/figures/hero_moves.glb
 import os, sys, json, struct, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig
 from rig import V, AT, BONES, NAMES, SCALE
-OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/hero_moves.glb'
+OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/figures/hero_moves.glb'
 # our name: clips joined one after another, loop, how far straight arms are held off the body
 MOVES = {'idle': (('Idle_Loop',), True, 20), 'walk': (('Walk_Loop',), True, 20), 'ready': (('Sword_Idle',), True, 8), 'strike_1': (('Sword_Regular_A', 'Sword_Regular_A_Rec'), False, 8), 'strike_2': (('Sword_Regular_B', 'Sword_Regular_B_Rec'), False, 8), 'strike_3': (('Sword_Regular_C',), False, 8)}
 FPS = 30

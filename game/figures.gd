@@ -21,6 +21,10 @@ var battle: StressBattle
 var _sheets: Array[Sheet] = []
 var _shadow: MultiMesh
 var _shadow_buf: PackedFloat32Array
+var _bodies: Bodies
+var _looks: PackedStringArray ## for each fighter, "" = only a picture
+var _acts: Array[Bodies.Act] = []
+var _last := 0.0
 
 func show_battle(b: StressBattle) -> void:
 	battle = b
@@ -30,7 +34,15 @@ func show_battle(b: StressBattle) -> void:
 	if _meta.is_empty():
 		_meta = JSON.parse_string(FileAccess.get_file_as_string(ATLAS + "meta.json"))
 	var groups := {}
+	_bodies = Bodies.new()
+	add_child(_bodies)
+	_looks.resize(b.count)
+	_acts.clear()
 	for i in b.count:
+		_looks[i] = Bodies.look_of(b.sprite[i], "Wren" if i % 2 == 0 else "Bram", i)
+		_acts.append(Bodies.Act.new())
+		if _looks[i] != "":
+			continue
 		if not groups.has(b.sprite[i]):
 			groups[b.sprite[i]] = PackedInt32Array()
 		groups[b.sprite[i]].append(i)
@@ -134,4 +146,22 @@ func draw(alpha: float, time: float, yaw: float, units: bool) -> void:
 			buf[o + 14] = 1.0 if mirrored else 0.0
 			buf[o + 15] = 1.0 if b.enraged and b.kind[i] == StressBattle.BOSS else 0.0
 		s.multi.buffer = buf
+	var delta := clampf(time - _last, 0.0, 0.1)
+	_last = time
+	_bodies.begin()
+	for i in b.count:
+		if _looks[i] == "":
+			continue
+		if b.down[i] > 0.0 or (not units and b.kind[i] == StressBattle.UNIT):
+			_shadow_buf[i * 12 + 7] = -1000.0
+			continue
+		var p := b.prev[i].lerp(b.pos[i], alpha)
+		var h := lerpf(b.prev_height[i], b.height[i], alpha)
+		_shadow_buf[i * 12 + 3] = p.x
+		_shadow_buf[i * 12 + 7] = h + 0.03
+		_shadow_buf[i * 12 + 11] = p.y
+		var act := b.acting[i]
+		_bodies.step(_acts[i], Bodies.is_raider(_looks[i]), ["idle", "walk", "strike"][act], 1.5, b.face[i], delta, i)
+		_bodies.put(_looks[i], _acts[i], Vector3(p.x, h, p.y), HEIGHTS.get(b.sprite[i], 1.15), 0.0)
+	_bodies.done()
 	_shadow.buffer = _shadow_buf

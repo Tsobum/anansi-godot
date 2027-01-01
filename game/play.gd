@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|nexuses|contracts|airship|trees]] [--turn=degrees]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|nexuses|contracts|airship|trees]] [--turn=degrees] [--beaten=bosses so far] [--on=hero|raider|boss [--nth=number]] [--sprites: the old pictures instead of 3D characters]
 
 const STEP := 0.05
 const SIZE := 80
@@ -65,6 +65,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	Bodies.flat = args.has("sprites")
 	if not args.has("shot"):
 		load_settings()
 	if args.has("shot"):
@@ -386,6 +387,12 @@ func toggle_pause() -> void:
 func next_speed() -> void:
 	speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 	hud.show_numbers()
+
+## Another scene that measures how fast this device draws a big fight; its "game" button comes back here.
+func speed_test() -> void:
+	if not testing and not campaign.in_raid():
+		save()
+	get_tree().change_scene_to_file("res://game/spike.tscn")
 
 # ---------- orders ----------
 
@@ -878,7 +885,7 @@ func _take_shot(args: Dictionary) -> void:
 	_begin(7)
 	var scene: String = args.get("scene", "start")
 	if scene != "start":
-		_sample_town(scene)
+		_sample_town(scene, int(args.get("beaten", "3")))
 	if scene == "airraid":
 		paused = true # keep that moment
 		var ship_at: Vector3 = airships.ship.node.position
@@ -1017,12 +1024,17 @@ func _take_shot(args: Dictionary) -> void:
 	for i in 12:
 		await get_tree().process_frame
 	paused = true
+	if args.has("on"): # look at a fighter: hero, raider or boss
+		var who: Array = campaign.heroes if args.on == "hero" else campaign.field.raiders.filter(func(r: Raider) -> bool: return r.boss or args.on != "boss")
+		var one := crowd.where(who[int(args.get("nth", "0")) % who.size()])
+		rig.focus = Vector3(one.x, view.ground(one), one.y)
+		hud.visible = false
 	for i in 4:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(args.shot)
 	get_tree().quit()
 
-func _sample_town(scene: String) -> void:
+func _sample_town(scene: String, beaten := 3) -> void:
 	var c := campaign
 	c.gold = 900000
 	c.food = 3000
@@ -1074,7 +1086,7 @@ func _sample_town(scene: String) -> void:
 				break
 	if scene in ["raid", "boss", "countdown"]:
 		c.wave = 7
-		c.bosses_beaten = 3
+		c.bosses_beaten = beaten
 		if scene == "boss":
 			c.start_raid()
 			c.field.raiders.clear()

@@ -3,7 +3,7 @@ extends RefCounted
 ## Plays fixed views for a few seconds each and reports frames per second, so machines can be compared.
 
 const SETTLE := 1.5
-const MEASURE := 5.0
+const MEASURE := 3.5
 const TARGET_FPS := 60.0
 const PASS_FPS := 57.0 ## a screen capped at 60 averages just under 60
 const WARM_UP := 6.0 ## first view only: shaders compile and the app is still loading
@@ -26,7 +26,8 @@ func _init(g: Node3D, file: String, quit: bool) -> void:
 		for rule: EnemyPaths.Rule in [EnemyPaths.Rule.MAZE, EnemyPaths.Rule.BEELINE]:
 			for view: String in ["realm", "town", "hero", "night"]:
 				if not full or view == "town":
-					plan.append({"rule": rule, "full": full, "view": view})
+					for flat: bool in [true, false]: # old pictures, then 3D characters
+						plan.append({"rule": rule, "full": full, "view": view, "flat": flat})
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_next()
 
@@ -36,7 +37,7 @@ func _next() -> void:
 	_frames = PackedFloat32Array()
 	if _i < plan.size():
 		var p := plan[_i]
-		game.set_scene(p.rule, p.full)
+		game.set_scene(p.rule, p.full, p.flat)
 		game.look(p.view)
 		game.hud.message("Speed test %d of %d, hands off..." % [_i + 1, plan.size()])
 
@@ -55,7 +56,7 @@ func frame(delta: float) -> bool:
 	for f in _frames:
 		total += f
 	results.append({
-		"scene": "%s%s, %s" % ["maze" if p.rule == EnemyPaths.Rule.MAZE else "open town", ", 480 units" if p.full else "", p.view],
+		"scene": "%s%s, %s" % ["maze" if p.rule == EnemyPaths.Rule.MAZE else "open town", ", 480 units" if p.full else "", p.view + (", pictures" if p.flat else ", 3D")],
 		"fps": snappedf(1000.0 * _frames.size() / total, 0.1),
 		"fps_worst_1pct": snappedf(1000.0 / _frames[int(_frames.size() * 0.99)], 0.1),
 		"sim_ms": snappedf(game.sim_ms, 0.01), "view_ms": snappedf(game.draw_ms, 0.01),
@@ -84,10 +85,11 @@ func _finish() -> void:
 	var text := "%s, %s, window %s\n" % [report.gpu, report.os, report.window]
 	for r in results:
 		low = minf(low, r.fps)
-		text += "%-28s %6.1f fps (worst 1%%: %.1f)\n" % [r.scene, r.fps, r.fps_worst_1pct]
+		text += "%-40s %6.1f fps (worst 1%%: %.1f)\n" % [r.scene, r.fps, r.fps_worst_1pct]
 	text += "Slowest scene: %.0f fps, target %.0f: %s" % [low, TARGET_FPS, "PASS" if low >= PASS_FPS else "TOO SLOW"]
 	print(JSON.stringify(report))
 	game.hud.report(text)
+	game.set_scene(EnemyPaths.Rule.MAZE, false, false)
 	game.look("town")
 	if quit_after:
 		game.get_tree().quit()
