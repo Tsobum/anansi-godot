@@ -32,7 +32,7 @@ const PAIRS: Array[String] = ["thief", "assassin"]      ## one blade in each han
 ## How a shape is held; all others as a blade.
 const HELD := {"great_sword": "heavy", "double_axe": "heavy", "macuahuitl": "heavy", "double_hammer": "blade", "spear": "pole", "flared_spear": "pole", "pitchfork": "pole", "halberd": "pole", "wizard_staff": "staff", "bow": "bow", "crossbow": "crossbow"}
 const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"], "beast": ["beast_strike_1", "beast_strike_2"], "wyvern": ["wyvern_strike_1", "wyvern_strike_2"], "manticore": ["manticore_strike_1", "manticore_strike_2"], "kosmik": ["kosmik_strike_1", "kosmik_strike_2"], "purger": ["purger_strike_1", "purger_strike_2"], "waffy": ["waffy_strike_1", "waffy_strike_2"]}
-const ONCE := {"hurt": ["hurt_1", "hurt_2"], "fall": ["fall_1", "fall_2"]}      ## played once, whatever they hold; who has fallen stays down. Not for beasts
+const ONCE := {"hurt": ["hurt_1", "hurt_2"], "fall": ["fall_1", "fall_2"], "call": ["call"], "slump": ["fall_coil"]}      ## played once, whatever they hold; who has fallen stays down. Beasts have one of their own for each. "call": a boss uses its power; "slump": how Medusa falls, whose coil stays on the ground
 const FPS := 30.0
 const BLEND := 0.16     ## seconds from one movement into the next
 
@@ -161,8 +161,9 @@ func step(a: Act, raider: bool, want: String, pace: float, face: Vector2, delta:
 	a.t += delta * pace
 	var held: String = a.arms[0]
 	var hits: Array = HITS[held]
-	if ONCE.has(want):
-		var some: Array = ONCE[want]
+	var once := ONCE.has(want)
+	if once:
+		var some: Array = ONCE[want] if held not in BEAST_FILES else [held + "_" + want]
 		want = a.clip if a.clip in some else some[posmod(n, some.size())]
 	elif want == "strike":
 		want = a.clip if a.clip in hits and a.t * FPS < _clips[a.clip][1] - 1 else hits[posmod(n + int(a.t * 7.0), hits.size())]
@@ -178,7 +179,7 @@ func step(a: Act, raider: bool, want: String, pace: float, face: Vector2, delta:
 	a.left = maxf(0.0, a.left - delta)
 	var clip: Array = _clips[want]
 	var at := int(a.t * FPS)
-	at = mini(at, int(clip[1]) - 1) if want.begins_with("hurt") or want.begins_with("fall") else at % (int(clip[1]) - 1)
+	at = mini(at, int(clip[1]) - 1) if once else at % (int(clip[1]) - 1)
 	a.row = clip[0] + at + (_rows if raider else 0)
 	var yaw := atan2(face.x, face.y)
 	a.yaw = yaw if a.yaw == INF else lerp_angle(a.yaw, yaw, 1.0 - exp(-12.0 * delta))
@@ -486,7 +487,7 @@ static func _bake() -> void:
 		_rows += q[0].size()
 	var out := PackedFloat32Array()
 	var common := 0
-	for clip in ["idle", "walk"] + STRIKES + ONCE.hurt + ONCE.fall:
+	for clip in ["idle", "walk"] + STRIKES + ONCE.hurt + ONCE.fall + ONCE.call + ONCE.slump:
 		common = maxi(common, int(_clips[clip][0]) + int(_clips[clip][1]))
 	var beast := _rows + common
 	var more_rows := 0

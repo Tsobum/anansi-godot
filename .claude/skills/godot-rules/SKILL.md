@@ -8,7 +8,7 @@ description: Work on the Godot build of Anansi - the game screen (game/, UI, 3D 
 ## Commands
 
 ```bash
-tools/test.sh                          # everything, one process per file, about 40 s (fetches GUT the first time)
+tools/test.sh                          # everything, one process per file, 2 to 4 minutes (fetches GUT the first time)
 tools/test.sh -gselect=test_effects    # one file
 godot --headless -s tools/raid_speed.gd   # cost of a step
 tools/shots.sh <folder>                # screenshots of the test scene (needs xvfb)
@@ -31,11 +31,12 @@ Cloud sessions start without Godot: the steps in `.github/workflows/ci.yml` down
 | Income, upkeep, population / quests / gear, workshops, drops | `sim/ledger.gd` / `sim/quests.gd` / `sim/armoury.gd` |
 | The game screen, orders, input | `game/play.gd` |
 | Land, fog, buildings in 3D | `game/town_view.gd`, `game/building_models.gd` |
-| Fighters, shots, words | `game/crowd.gd` |
+| Fighters, shots, words, who flinches, falls or calls | `game/crowd.gd` |
+| 3D characters: looks, movements, weapons in hand | `game/bodies.gd`, armour and hair `game/wardrobe.gd`, makers in `tools/characters` (README) |
 | Panels and their texts | `game/ui/pages.gd` (frame: `hud.gd`) |
 | Pathing, breaching | `sim/flow_field.gd`, `sim/enemy_paths.gd`, `sim/town.gd` |
 
-`sim/stress_*.gd`, `game/spike*`, `figures.gd` are the throwaway speed test.
+`sim/stress_*.gd`, `game/spike*` are the throwaway speed test.
 
 ## Bonuses are data
 

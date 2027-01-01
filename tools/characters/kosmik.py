@@ -26,7 +26,7 @@ for s, k in ((1, '.L'), (-1, '.R')):
     B['Feel' + k] = ('Head', at(878, 425, s * 48))
     for a, J in JOINTS.items():
         for n, i in enumerate(J): B[a + str(n + 1) + k] = (a + str(n) + k if n else 'Hips', out(a, s, mid(a, i)))
-rig.BONES, rig.NAMES, rig.AT = B, list(B), {k: v[1] for k, v in B.items()}; beast.B, beast.AT = B, rig.AT
+rig.BONES, rig.NAMES, rig.AT = B, list(B), {k: v[1] for k, v in B.items()}; beast.B, beast.AT = B, rig.AT; beast.LIGHT += ('A', 'B', 'C', 'D')
 beast.SOLES = [(a + '2' + k, out(a, s, p)) for a in 'AC' for s, k in ((1, '.L'), (-1, '.R')) for p in ((284, 998), (340, 984), (250, 984))]
 
 
@@ -125,9 +125,29 @@ def lash(t):       # rears up, feelers wide, and strikes with beak and one front
     for s, k in ((1, '.L'), (-1, '.R')): d['Feel' + k] = (b((.34, -40), (.52, -12), (.66, 12)), s * b((.34, 24), (.52, 10)), 0)
     d['A1.R'] = bend('A', -1, b((.34, 46), (.5, 62), (.62, 12))); d['A2.R'] = bend('A', -1, b((.34, -30), (.5, 44), (.62, 10))); return d, (0, b((.34, -.6), (.52, .9), (.68, .7)))
 
+def hurt(t):       # the soft body gives way and springs back, all arms fly out
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d = flow(t, 1.5); d.update({'Hips': (b((.25, -14), (.6, 5)), b((.25, 9)), b((.25, -6))), 'Head': (b((.25, -12), (.6, 8)), b((.25, -12)), b((.25, 9), (.6, -4))), 'Mantle': (b((.25, -16), (.6, 10)), 0, b((.3, 9)))})
+    for s, k in ((1, '.L'), (-1, '.R')):
+        for a, u in (('A', 14), ('B', 26), ('C', 12), ('D', 24)): d[a + '1' + k] = bend(a, s, b((.25, u), (.6, u * .3))); d[a + '2' + k] = bend(a, s, b((.25, u * (-.8 if a in 'AC' else 1.2))))
+        d['Feel' + k] = (b((.25, -26), (.6, 12)), 0, 0)
+    return d, (0, b((.25, -1.2), (.6, -.6)))
+def fall(t):       # one last rise, then the arms slide apart and he sinks down between them
+    b = lambda *q: keys(t, (0, 0), *q); o = max(0, 1 - 1.6 * t); d = flow(t, o); d.update({'Hips': (b((.25, -10), (.6, 20), (.75, 13), (1, 16)), b((.6, 10), (1, 12)), b((.25, 4), (.65, -20), (1, -23))), 'Head': (b((.25, -14), (.65, 36), (.78, 27), (1, 32)), 0, b((.65, -16), (1, -19))), 'Mantle': (b((.25, -10), (.68, 34), (.8, 24), (1, 30)), 0, b((.68, -12), (1, -14)))})
+    for s, k in ((1, '.L'), (-1, '.R')):
+        for a, up, tip in (('A', 88, -8), ('C', 84, -10), ('B', 66, -14), ('D', 34, -46)): d[a + '1' + k] = bend(a, s, b((.25, 8 if a in 'AC' else 24), (.62, up), (1, up))); d[a + '2' + k] = bend(a, s, b((.25, 16), (.66, tip), (1, tip)))
+        d['D3' + k] = bend('D', s, b((.25, 20), (.7, -24), (1, -24))); d['Feel' + k] = (b((.25, -24), (.7, 34), (1, 34)), 0, 0)
+    return d, (b((.25, .5), (.5, 0), (1, 0)), 0)
+def call(t):       # rises with all free arms spread and trembling: his copies come
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d = flow(t, 1.6); w = b((.35, 0), (.45, 1), (.75, 1)); d.update({'Hips': (b((.18, 8), (.42, -8), (.76, -7)), 5 * S_(4 * t) * w, 0), 'Head': (b((.18, 12), (.42, -13), (.76, -11)), 0, 3 * S_(6 * t) * w), 'Mantle': (b((.18, 10), (.42, -9), (.76, -8)) + 3 * S_(8 * t) * w, 0, 0)})
+    for s, k in ((1, '.L'), (-1, '.R')):
+        for a, u in (('B', 52), ('D', 26)): d[a + '1' + k] = bend(a, s, b((.18, -8), (.42, u), (.76, u)) + 5 * S_(6 * t + (.5 if s < 0 else 0)) * w, b((.42, 10), (.76, 10))); d[a + '2' + k] = bend(a, s, b((.18, -16), (.42, 24), (.76, 24)) + 8 * S_(6 * t - .2) * w)
+        d['D3' + k] = bend('D', s, b((.18, -14), (.42, 22), (.76, 22)) + 10 * S_(6 * t - .4) * w); d['Feel' + k] = (b((.42, -30), (.76, -28)), s * b((.42, 16), (.76, 16)), 0)
+        for a in 'AC': d[a + '1' + k] = bend(a, s, b((.18, 8), (.42, -5), (.76, -5))); d[a + '2' + k] = bend(a, s, b((.18, -8), (.42, 5), (.76, 5)))
+    return d, (0, 0)
+
 
 if __name__ == '__main__':
     out_, kept = {}, {}
     for LV, lv in enumerate(K.SIZE): m = K.unwrap(kosmik(), (0, 0, 1024, 1024), 'px'); kept[lv] = m; out_['body-kosmik_' + lv] = {**{k: v for k, v in m.items() if k != 'px'}, 'idx': m['idx'].ravel()}
-    rig.write(OUT + 'kosmik.glb', out_, {'kosmik_idle': beast.clip(90, stand), 'kosmik_walk': beast.clip(40, walk), 'kosmik_strike_1': beast.clip(32, slam), 'kosmik_strike_2': beast.clip(34, lash, ('A2.R',))}); print('kosmik', len(B), 'bones', '/'.join(str(len(m['idx'])) for m in kept.values()))
+    rig.write(OUT + 'kosmik.glb', out_, {'kosmik_idle': beast.clip(90, stand), 'kosmik_walk': beast.clip(40, walk), 'kosmik_strike_1': beast.clip(32, slam), 'kosmik_strike_2': beast.clip(34, lash, ('A2.R',)), **beast.once('kosmik', kept['far'], hurt, fall, call)}); print('kosmik', len(B), 'bones', '/'.join(str(len(m['idx'])) for m in kept.values()))
     if len(sys.argv) > 1: paint(kept, sys.argv[1])

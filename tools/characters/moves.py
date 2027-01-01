@@ -1,5 +1,5 @@
 # The heroes' movements: clips of the Universal Animation Library 1 and 2 (Quaternius, CC0), and for getting hurt and falling KayKit Character Animations (Kay Lousberg, CC0), carried over to our own skeleton (rig.py) and fitted to the chunky body.
-#   python3 tools/characters/moves.py UAL1_Standard.glb UAL2_Standard.glb Rig_Medium_General.glb     writes assets/figures/hero_moves.glb
+#   python3 tools/characters/moves.py UAL1_Standard.glb UAL2_Standard.glb Rig_Medium_General.glb Rig_Medium_Simulation.glb     writes assets/figures/hero_moves.glb
 import os, sys, json, struct, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +8,7 @@ from rig import V, AT, BONES, NAMES, SCALE
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/figures/hero_moves.glb'
 # our name: clips joined one after another, loop, how far straight arms are held off the body
 MOVES = {'idle': (('Idle_Loop',), True, 20), 'walk': (('Walk_Loop',), True, 20), 'ready': (('Sword_Idle',), True, 8), 'strike_1': (('Sword_Regular_A', 'Sword_Regular_A_Rec'), False, 8), 'strike_2': (('Sword_Regular_B', 'Sword_Regular_B_Rec'), False, 8), 'strike_3': (('Sword_Regular_C',), False, 8),
-         'hurt_1': (('Hit_A',), False, 8), 'hurt_2': (('Hit_B',), False, 8), 'fall_1': (('Death_A',), False, 4), 'fall_2': (('Death_B',), False, 4)}
+         'hurt_1': (('Hit_A',), False, 8), 'hurt_2': (('Hit_B',), False, 8), 'fall_1': (('Death_A',), False, 4), 'fall_2': (('Death_B',), False, 4), 'call': (('Cheering',), False, 8)}
 FPS = 30
 POINT = (AT['Hand.R'] - AT['Fore.R']) / np.linalg.norm(AT['Hand.R'] - AT['Fore.R']) * 1.3 + V(.34, 0, .1 + 7.5 - 1.55)     # the sword's point, seen from the hand (plate_hero.py)
 
@@ -144,6 +144,7 @@ def carry(src, clips, loop, off):
                 m = turn(np.cross(g['Hand.R'][:, 2], V(0, 1, 0)), a) @ g['Hand.R']
                 if (V(0, hip, 0) + q['Hand.R'] + m @ POINT)[1] > .25: break
             g['Hand.R'] = m
+        if clips[0] == 'Cheering': g['Hand.R'] = g['Hips'] @ part_of(g['Hips'].T @ g['Hand.R'], .22)     # a staff stays upright, a blade points ahead and up
         w = (p['pelvis'][1] - rest['pelvis'][1]) * big; H.append(V(w[0], hip, w[2])); G.append(g)
         soles.append([H[-1] + q['Foot' + k] for k in ('.L', '.R')])
     n = len(G); t = np.arange(n) / FPS
@@ -185,9 +186,21 @@ def join(strike, ready, before=5, after=8):
         h[i, 1] += max(0, -min(soles_of(g, p))) * SCALE
     return np.arange(n + before) / FPS, q, h
 
+def slump(idle, n=42):
+    """How Medusa dies: the coil of her body stays where it lies, she rears up once and sinks down over it."""
+    _, Q, H = idle; ease = lambda x: x * x * (3 - 2 * x); k = lambda t, *K: np.interp(t, *zip(*K)); q = {b: [] for b in NAMES}
+    for i in range(n + 1):
+        t = i / n; e = lambda *K: k(t, *K); d = {'Chest': (e((0, 0), (.2, -14), (.34, -10), (.62, 88), (.72, 80), (1, 84)), e((.3, 0), (.62, 16), (1, 20))), 'Head': (e((0, 0), (.2, -18), (.5, 18), (.66, -14), (.8, 6), (1, 4)), e((.4, 0), (.8, 30), (1, 34)))}
+        for s, a in ((1, '.L'), (-1, '.R')): d['Arm' + a] = (e((0, 0), (.2, 24), (.55, -60), (.72, -104 - 12 * s), (1, -108 - 12 * s)), 0)
+        for b in NAMES: x, y = d.get(b, (0, 0)); q[b].append(quat(mat(Q[b][0]) @ turn(V(0, 1, 0), y) @ turn(V(1, 0, 0), x)))
+    for b in NAMES:
+        for i in range(1, n + 1):
+            if q[b][i] @ q[b][i - 1] < 0: q[b][i] = -q[b][i]
+    return np.arange(n + 1) / FPS, {b: np.array(v) for b, v in q.items()}, np.repeat(H[:1], n + 1, 0)
+
 
 if __name__ == '__main__':
     lib = [(Kay if 'Rig_' in f else Clips)(f) for f in sys.argv[1:]]; out = {}
     for name, (clips, loop, off) in MOVES.items():
         src = next(l for l in lib if clips[0] in l.clip); t, q, h, speed = carry(src, clips, loop, off); out[name] = join((t, q, h), out['ready']) if name.startswith('strike') else (t, q, h); t, q, h = out[name]; print('STAT', name, 'seconds', round(t[-1], 2), 'hips', h[:, 1].min().round(3), h[:, 1].max().round(3), 'speed over the ground', round(speed, 2) if name == 'walk' else '')
-    import holds; holds.add(sys.modules[__name__], FPS, out); rig.write(OUT, {}, out, {'drawn': holds.DRAWN, 'nock': (holds.NOCK * SCALE).tolist(), 'grip_l': (holds.GRIP['.L'] * SCALE).tolist(), 'grip_r': (holds.GRIP['.R'] * SCALE).tolist()})
+    out['fall_coil'] = slump(out['idle']); import holds; holds.add(sys.modules[__name__], FPS, out); rig.write(OUT, {}, out, {'drawn': holds.DRAWN, 'nock': (holds.NOCK * SCALE).tolist(), 'grip_l': (holds.GRIP['.L'] * SCALE).tolist(), 'grip_r': (holds.GRIP['.R'] * SCALE).tolist()})

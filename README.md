@@ -12,12 +12,12 @@ Godot **4.8** stable, GDScript, Compatibility renderer. Steam PC first. The earl
 ## G3 game screen (`game/play.tscn`, the main scene)
 Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `game/play.gd` runs a `Campaign` and turns taps, clicks and keys into its orders. The view only reads the rules.
-- `game/town_view.gd` land, lanes, roads, fog, strongholds, buildings. `game/building_models.gd` has one simple 3D recipe per building, growing by tier; an artist's models can replace `mesh(id, tier, footprint)`.
-- `game/crowd.gd` heroes with squads, raiders, bosses, shots, words. Sprite sheets (`assets/pix`) are shipped as plain WebP and unpacked when first needed.
+- `game/town_view.gd` land, lanes, roads, fog, strongholds, buildings. `game/building_models.gd` has one simple 3D recipe per building; 33 of them have real models (`tools/building_kit`).
+- `game/crowd.gd` heroes with squads, raiders, bosses, shots, words. Most are 3D (`game/bodies.gd`). For those without a model yet, sprite sheets (`assets/pix`) are shipped as plain WebP and unpacked when first needed.
 - `game/ui/` `hud.gd` is the frame (upright phone or wide screen), `pages.gd` the panels, `look.gd` the theme, `wheel_disc.gd` the wheel.
 - The map is 80x80, the strongholds in its corners; 32x32 is known in cycle 1 and the fog moves back 3 tiles a side in cycles 2 and 3 (`Campaign.known_tiles`). Raids come out of the fog.
 - `tests/test_play.gd` plays the screen without a display. `tools/shots.sh <folder> [names]` takes screenshots.
-- Not in yet: nights, art by an artist.
+- Not in yet: nights.
 
 ## G2 rules
 - **Done:** heroes, gear numbers, the effect system, whole raids (wave, then boss), all 21 bosses, all classes and fighting buildings; and the game around them: gold and food, building and upgrading, the Tavern, jobs, training, workshops, quests, strongholds, loot, ranks, subclass and path picks, cycles.
@@ -87,7 +87,7 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - **Ursula the Death Knight:** takes turns with Artur (`knights` in `sim/raid.gd`, kept in saved games). Same fight, her own name and model.
 - **No join lines:** `heal.py raiders|shared` is the last step of both makers: where front and back picture meet, a narrow band is painted anew from both sides and the tones are brought together. Long hair is bent round the head (`side_hair()`), so that no edge stands off. Check every character from the sides with `look_seams.gd -- OUT_FOLDER [NAME ...]`. Run `heal.py` once per fresh sheet, not again on a healed one.
 - **Weapons:** `Bodies.arms_of` chooses what a hero holds (their own weapon, else the first of the class) and how: blade, pair, heavy, pole, staff, bow, crossbow. Each weapon shape is one more draw call for everyone who holds it. Shapes: `tools/characters/weapons.py`, from the Low Poly Weapon Pack by Kickin' It Studios (free to use and change in games; the models may not be sold). Ways to hold, cast, thrust and shoot: `tools/characters/holds.py`, run by `moves.py`; the bowstring and the arrow are two extra bones made in `Bodies._bake`. Look at them: `look_weapons.gd -- OUT.png holds|all [side]`.
-- **Hurt and dying:** `hurt_1|2` and `fall_1|2` in `hero_moves.glb` come from KayKit Character Animations (Kay Lousberg, CC0), carried over by `moves.py`. `Crowd` shows a flinch after a hard blow and leaves the dead lying for a moment; the rules know nothing of it. Picture: `--scene=fallen --on=fallen`.
+- **Hurt and dying:** `hurt_1|2` and `fall_1|2` in `hero_moves.glb` come from KayKit Character Animations (Kay Lousberg, CC0), carried over by `moves.py`. `Crowd` shows a flinch after a hard blow and leaves the dead lying for a moment; the rules know nothing of it. Each beast has its own `_hurt`, `_fall` and `_call` (`once()` in `beast.py`, own ones in `kosmik.py`, `purger.py`, `wyvern.py`), Medusa slumps over her coil (`fall_coil`), and a boss that uses its power roars or raises its arms (`call`, also from KayKit; `Crowd.call_out`). Pictures: `--scene=fallen|bossfall --on=fallen`, `--scene=bosscall --on=boss`.
 - `tools/characters/shared.py` turns all single heroes into what the game draws: 4 bodies by armour and 58 light shared pieces (`assets/figures/shared/shared_heroes.glb`), a list of what each hero wears (`looks.json`) and a sheet of paint per hero and level. Shaders `hero_shared.gdshader`, `hero_shared_ink.gdshader`. `look_shared.gd` shows each hero before and after. On average 2,034 / 704 / 188 triangles.
 - `tools/characters/arctic_ranger_2.py` is the male arctic ranger: leather vest, full fur cloak, bear's head on his shoulder, blond braid (3,786 / 948 / 217 triangles).
 - `tools/characters/fire_ranger_2.py` is the female fire ranger: torn cream cloth, pouches, scarf, long black hair (3,470 / 742 / 197 triangles); gear `turban` and `brown_cloth` in `headgear.py`.

@@ -209,9 +209,29 @@ def thrust(t):
     b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d, m = flap(t, 1.1, 10); add(d, {'Hips': (b((.35, -6), (.52, 8), (.7, 6)), 0, b((.35, 4), (.52, -7), (.7, -6))), 'Neck': (b((.35, 4), (.52, 10)), b((.35, 6), (.52, 16), (.7, 12)), 0), 'RBody': (b((.35, -8), (.52, 24), (.68, 18)), b((.35, -20), (.52, 26), (.68, 20)), 0), 'RHead': (b((.52, -16), (.68, -12)), b((.35, 16), (.52, -22), (.68, -18)), 0), 'RArm': (b((.35, 30), (.52, -72), (.68, -62)), 0, 0), 'RFore': (b((.35, -22), (.52, 66), (.68, 58)), 0, 0),
         'Thigh.L': (b((.35, -16), (.52, -34), (.7, -26)), 0, 0), 'Thigh.R': (b((.35, -16), (.52, -34), (.7, -26)), 0, 0), 'Foot.L': (b((.52, -20)), 0, 0), 'Foot.R': (b((.52, -20)), 0, 0)}); return d, [m[0] + b((.35, .7), (.52, -.5)), b((.35, -.8), (.52, 1.3), (.7, 1.0))]
 
+def hurt(t):       # thrown back in the air, wings up; the rider holds on
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d, m = flap(t, 1.1, 10); add(d, {'Hips': (b((.25, -15), (.6, -5)), b((.25, 8)), b((.25, -9), (.6, 4))), 'Neck': (b((.25, -18), (.6, 9)), b((.25, 15), (.6, -5)), 0), 'Head': (b((.25, -12), (.6, 8)), b((.25, 16)), 0), 'Jaw': (b((.2, 18), (.6, 12)), 0, 0), 'RBody': (b((.25, -16), (.6, 10)), 0, b((.25, 8))), 'RHead': (b((.25, 12), (.6, -8)), 0, 0), 'RArm': (b((.25, -26)), 0, 0)})
+    for s, k in ((1, '.L'), (-1, '.R')): add(d, {'Wing1' + k: (0, 0, s * b((.25, 24), (.6, 6))), 'Wing2' + k: (0, 0, s * b((.25, 14))), 'Thigh' + k: (b((.25, -18)), 0, 0)})
+    return d, [m[0] + b((.25, .5), (.6, -.4)), b((.25, -1.6), (.6, -.8))]
+def fall(t):       # the wings fail, both drop from the sky and lie with the wings spread out
+    b = lambda *q: keys(t, (0, 0), *q); o = max(0, 1 - 4 * t); d = {k: tuple(np.array(v) * o) for k, v in flap(t)[0].items()}; add(d, {'Hips': (b((.18, -18), (.45, 16), (.56, -3), (1, 0)), b((.5, 10), (1, 12)), b((.2, -10), (.45, 13), (.56, 5), (1, 7))), 'Chest': (b((.18, -6), (.5, 2), (1, 2)), 0, 0), 'Neck': (b((.18, -22), (.45, -12), (.6, 17), (1, 15)), b((.5, 8), (1, 20)), 0), 'Head': (b((.18, -12), (.45, -10), (.62, 7), (1, 5)), b((.6, 6), (1, 14)), b((.62, -14), (1, -16))), 'Jaw': (-10 * (1 - o) + b((.15, 20), (.6, 8), (1, 6)), 0, 0),
+        'Tail1': (b((.25, 12), (.5, -14), (.65, 4), (1, 3)), b((.6, 8), (1, 9)), 0), 'Tail2': (b((.25, 14), (.5, -16), (.68, 4), (1, 2)), b((.6, 12), (1, 14)), 0), 'Tail3': (b((.25, 14), (.55, -18), (.72, 4), (1, 2)), b((.6, 14), (1, 17)), 0),
+        'RBody': (b((.18, -20), (.45, -26), (.6, 46), (.75, 38), (1, 42)), 0, b((.45, 0), (.62, -24), (1, -28))), 'RHead': (b((.2, 14), (.6, 24), (1, 28)), 0, 0), 'RArm': (b((.25, -50), (.62, 24), (1, 28)), 0, 0), 'RFore': (b((.3, 20), (.62, -10), (1, -12)), 0, 0)})
+    for s, k in ((1, '.L'), (-1, '.R')): add(d, {'Wing1' + k: (0, s * b((.5, 6), (1, 8)), s * b((.12, 10), (.4, 56), (.6, -9), (.7, -3), (1, -6))), 'Wing2' + k: (0, 0, s * b((.4, 26), (.62, -2), (1, -3))), 'Wing3' + k: (0, 0, s * b((.4, 22), (.66, 0), (1, 2))), 'Thigh' + k: (b((.35, -24), (.56, 58), (1, 62)), 0, s * b((.56, 14), (1, 16))), 'Calf' + k: (b((.56, -30), (1, -34)), 0, 0), 'Foot' + k: (b((.56, 34), (1, 38)), 0, 0)})
+    return d, [0, b((.2, -1.2), (.5, .2), (1, .4))]
+def drop(n, f, skin):
+    """From the height where it flies down to the ground: faster and faster, then it stays there."""
+    down = lambda t: min(1, max(0, (t - .14) / .38)) ** 2
+    def g(t): d, m = f(t); return d, [-down(t) * (HOVER + beast.lowest(d, skin)) + .5 * keys(t, (0, 0), (.14, 1), (.3, 0), (1, 0)), m[1]]
+    return clip(n, g)
+def call(t):       # rears up in the air, wings wide, and roars: the gale
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); w = b((.38, 0), (.46, 1), (.74, 1)); d, m = flap(2 * t, .8, 10); add(d, {'Hips': (b((.2, 8), (.42, -26), (.76, -23)), 0, 0), 'Neck': (b((.2, -14), (.42, 14), (.76, 12)), 3 * S_(8 * t) * w, 0), 'Head': (b((.2, 8), (.42, -6), (.76, -5)), 5 * S_(8 * t) * w, 0), 'Jaw': (b((.2, -6), (.42, 26), (.76, 24)), 0, 0), 'RBody': (b((.2, 4), (.42, 18), (.76, 16)), 0, 0), 'RArm': (b((.42, -96), (.76, -92)), 0, 0), 'RFore': (b((.42, 40), (.76, 38)), 0, 0)})
+    for s, k in ((1, '.L'), (-1, '.R')): add(d, {'Wing1' + k: (0, 0, s * b((.2, -10), (.42, 14), (.76, 12))), 'Wing2' + k: (0, 0, s * b((.42, 12), (.76, 10))), 'Thigh' + k: (b((.42, -12), (.76, -10)), 0, 0)})
+    return d, [m[0] + b((.2, -.4), (.42, .9), (.76, .8)), b((.42, -.5), (.76, -.4))]
+
 
 if __name__ == '__main__':
-    out, kept = {}, {}
+    out, kept = {}, {}; beast.B, beast.AT = B, AT
     for LV, lv in enumerate(K.SIZE): m = K.unwrap(wyvern(), (0, 0, 1024, 1024), 'px'); kept[lv] = m; out['body-wyvern_' + lv] = {**{k: v for k, v in m.items() if k != 'px'}, 'idx': m['idx'].ravel()}
-    rig.write(OUT + 'wyvern.glb', out, {'wyvern_idle': clip(32, idle), 'wyvern_walk': clip(26, fly), 'wyvern_strike_1': clip(30, bite), 'wyvern_strike_2': clip(32, thrust)}); print('wyvern', '/'.join(str(len(m['idx'])) for m in kept.values()))
+    rig.write(OUT + 'wyvern.glb', out, {'wyvern_idle': clip(32, idle), 'wyvern_walk': clip(26, fly), 'wyvern_strike_1': clip(30, bite), 'wyvern_strike_2': clip(32, thrust), 'wyvern_hurt': clip(17, hurt), 'wyvern_fall': drop(48, fall, beast.solid(kept['far'])), 'wyvern_call': clip(46, call)}); print('wyvern', '/'.join(str(len(m['idx'])) for m in kept.values()))
     if len(sys.argv) > 1: paint(kept, sys.argv[1])

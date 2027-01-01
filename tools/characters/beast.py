@@ -196,9 +196,44 @@ def blow(t):
     b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d = flow(t, 2.6); d.update({'Hips': (-b((.35, 7), (.55, 2)), b((.35, -6), (.55, 9)), 0), 'Chest': (-b((.35, 9), (.55, -3)), b((.35, -9), (.55, 15), (.7, 10)), 0), 'Head': (4 + b((.35, 6), (.55, 8)), b((.35, 8), (.55, -12)), 0), 'Jaw': (3 + b((.35, 22), (.6, 24)), 0, 0),
         'Arm.R': (b((.35, -78), (.53, -52), (.66, 4)), b((.35, -26), (.55, 34), (.7, 20)), 0), 'Fore.R': (b((.35, -34), (.53, -8)), 0, 0), 'Paw.R': (b((.35, 44), (.5, -22), (.66, 0)), 0, 0), 'Arm.L': (b((.35, 12), (.55, 10)), 0, 0), 'Thigh.L': (b((.35, 8), (.55, 6)), 0, 0), 'Thigh.R': (b((.35, 8), (.55, 6)), 0, 0)}); return d, (0, b((.35, -.5), (.55, .9)))
 
+# Movements that are played once: hurt, dying (ends lying down) and the call when a boss uses its power
+LIGHT = ('Smoke', 'Wing', 'Tail', 'Fire', 'Jaw', 'Feel', 'RArm', 'RFore')       # may sink into the ground a little when the body lies on it
+def solid(m):
+    """The points of a model that come to rest on the ground, with their bones."""
+    names = list(B); first = m['b'][np.arange(len(m['b'])), m['b'][:, 4:].argmax(1)].astype(int); ok = np.array([not names[i].startswith(LIGHT) for i in first]); return m['p'][ok] / rig.SCALE, m['b'][ok]
+def lowest(d, skin):
+    _, G = pose(d); p, b = skin; y = np.zeros(len(p)); M = [(G[k][0][1], G[k][1][1] - G[k][0][1] @ AT[k]) for k in B]; R, T = np.array([m[0] for m in M]), np.array([m[1] for m in M])
+    for c in range(4): i = b[:, c].astype(int); y += b[:, 4 + c] * ((R[i] * p).sum(1) + T[i])
+    return y.min()
+def dying(n, f, skin):
+    """As clip(), but from the first stagger on the body itself lies on the ground, not the paws."""
+    def g(t): d, move = f(t); _, G = pose(d); paws = min((G[b][1] + G[b][0] @ (q - AT[b]))[1] for b, q in SOLES); w = ease(min(1, t / .3)); return d, (move[0] + w * (paws - lowest(d, skin)), move[1])
+    return clip(n, g)
+def hurt(t):       # jerks back and throws the head aside
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d = flow(t, 2.2); hip = b((.25, -7), (.55, -3)); d.update({'Hips': (hip, b((.25, 5)), b((.25, -4))), 'Chest': (b((.25, -6)), b((.25, 8), (.6, 3)), b((.25, -5))), 'Head': (4 + b((.25, -20), (.6, 9)), b((.22, 26), (.6, -8)), b((.25, -10))), 'Jaw': (3 + b((.2, 24), (.6, 14)), 0, 0)})
+    for k in ('.L', '.R'): d['Arm' + k] = (b((.25, -20), (.6, -8)) - hip, 0, 0); d['Fore' + k] = (-b((.25, 12)), 0, 0); d['Paw' + k] = (b((.25, 16)), 0, 0); d['Thigh' + k] = (b((.25, -16), (.6, -7)) - hip, 0, 0); d['Calf' + k] = (b((.25, 14)), 0, 0); d['Foot' + k] = (b((.25, 6)), 0, 0)
+    return d, (0, b((.25, -1.3), (.6, -.7)))
+def fall(t):       # staggers, gives way and rolls onto the side
+    b = lambda *q: keys(t, (0, 0), *q); d = flow(t, max(0, 1.5 - 2 * t)); roll = b((.22, -7), (.62, 92), (.72, 80), (.82, 86), (1, 86)); d.update({'Hips': (b((.2, -6), (.5, 5), (.7, 0), (1, 0)), b((.6, 8), (1, 8)), roll), 'Chest': (b((.2, -6), (.6, 5), (1, 5)), 0, b((.25, 5), (.5, -12), (.7, 2), (1, 2))), 'Head': (4 + b((.2, -24), (.5, -6), (.7, 14), (1, 14)), b((.25, 14), (.6, -10), (1, -6)), b((.5, -22), (.72, 8), (1, 8))), 'Jaw': (3 + b((.2, 26), (.6, 10), (.8, 18), (1, 18)), 0, 0),
+        'Tail1': (b((.7, -8), (1, -8)), b((.7, 16), (1, 16)), 0), 'Tail2': (b((.7, -6), (1, -6)), b((.7, 20), (1, 20)), 0)})
+    for s, k in ((1, '.L'), (-1, '.R')):       # the legs give way, then stretch out limp; the upper ones sink down
+        u = 1 if s > 0 else .35; d['Arm' + k] = (b((.25, 14), (.5, -34), (.75, -30 * u - 8), (1, -30 * u - 8)), 0, -s * b((.5, 0), (.75, 14 * u), (1, 14 * u))); d['Fore' + k] = (-b((.45, 46), (.75, 20), (1, 20)), 0, 0); d['Paw' + k] = (b((.45, 40), (.75, 30), (1, 30)), 0, 0)
+        d['Thigh' + k] = (b((.25, -10), (.5, -30), (.75, 22 * u - 6), (1, 22 * u - 6)), 0, -s * b((.5, 0), (.75, 14 * u), (1, 14 * u))); d['Calf' + k] = (b((.45, 30), (.75, 14), (1, 14)), 0, 0); d['Foot' + k] = (b((.45, -10), (.75, 16), (1, 16)), 0, 0)
+        if 'Wing1' + k in B: d['Wing1' + k] = (0, 0, s * b((.3, 30), (.5, 40), (.75, 84 if s > 0 else 24), (1, 84 if s > 0 else 24))); d['Wing2' + k] = (0, 0, s * b((.3, 20), (.75, 14), (1, 14)))
+    return d, (0, b((.25, -.8), (.7, -.4), (1, -.4)))
+def call(t):       # crouches, then head up and a long roar
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); shake = 2.5 * S_(9 * t) * b((.4, 0), (.5, 1), (.72, 1)); d = flow(t, 2.4); hip = b((.2, 4), (.42, -13), (.76, -12)); d.update({'Hips': (hip, 0, 0), 'Chest': (b((.2, 6), (.42, -9), (.76, -8)), shake * .5, 0), 'Head': (4 + b((.2, 18), (.42, -30), (.76, -27)), shake * 1.6, 0), 'Jaw': (3 + b((.2, -3), (.42, 32), (.76, 30)), 0, 0)})
+    for s, k in ((1, '.L'), (-1, '.R')):
+        d['Arm' + k] = (b((.2, -6), (.42, -6), (.76, -6)) - hip, 0, s * b((.42, 5), (.76, 5))); d['Fore' + k] = (-b((.2, 12)), 0, 0); d['Paw' + k] = (b((.2, 14), (.42, 4), (.76, 4)), 0, 0); d['Thigh' + k] = (b((.2, -8), (.42, 3), (.76, 3)) - hip, 0, 0); d['Calf' + k] = (b((.2, 10)), 0, 0); d['Foot' + k] = (b((.2, -3), (.42, -3), (.76, -3)), 0, 0)
+        if 'Wing1' + k in B: d['Wing1' + k] = (0, 0, s * (b((.2, -14), (.42, 46), (.76, 40)) + shake)); d['Wing2' + k] = (0, 0, s * b((.2, -12), (.42, 22), (.76, 18)))
+    return d, (0, b((.2, -.5), (.42, .3), (.76, .3)))
+def once(move, m, *own):
+    """hurt, dying and call of one kind, ready to be written."""
+    h, f, c = own or (hurt, fall, call); return {move + '_hurt': clip(17, h), move + '_fall': dying(42, f, solid(m)), move + '_call': clip(46, c)}
+
 
 if __name__ == '__main__':
     name = sys.argv[1]; os.makedirs(OUT, exist_ok=True); out, kept = {}, {}
     for LV, lv in enumerate(K.SIZE): m = K.unwrap(shadow_feral(), (0, 0, 1024, 1024), 'px'); kept[lv] = m; out['body-' + name + '_' + lv] = {**{k: v for k, v in m.items() if k != 'px'}, 'idx': m['idx'].ravel()}
-    rig.write(OUT + 'beasts.glb', out, {'beast_idle': clip(90, stand), 'beast_walk': clip(52, run(.5, .75, .28)), 'beast_strike_1': clip(30, bite), 'beast_strike_2': clip(32, blow, ('Paw.R',))}); print(name, '/'.join(str(len(m['idx'])) for m in kept.values()))
+    rig.write(OUT + 'beasts.glb', out, {'beast_idle': clip(90, stand), 'beast_walk': clip(52, run(.5, .75, .28)), 'beast_strike_1': clip(30, bite), 'beast_strike_2': clip(32, blow, ('Paw.R',)), **once('beast', kept['far'])}); print(name, '/'.join(str(len(m['idx'])) for m in kept.values()))
     if len(sys.argv) > 2: paint_shadow_feral(kept, sys.argv[2:])
