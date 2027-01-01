@@ -31,6 +31,34 @@
   "feet-greaves",
   "bracer2-sword"
  ],
+ "goblin": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "shoulder-scrap",
+  "collar-skulls",
+  "feet-shin",
+  "bracer2-slung"
+ ],
+ "zombie": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-locks",
+  "collar-skulls"
+ ],
+ "skeleton": [
+  "body-bones",
+  "chest-bones",
+  "head-skull",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "collar-skulls"
+ ],
  "frost_giant": [
   "body-humanoid",
   "chest-humanoid",

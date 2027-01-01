@@ -1,6 +1,6 @@
 extends Node3D
 ## The game screen: runs a Campaign (the rules), shows it, and turns taps, clicks and keys into orders.
-## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|nexuses|contracts|airship|trees]] [--turn=degrees] [--beaten=bosses so far] [--on=hero|raider|boss [--nth=number]] [--sprites: the old pictures instead of 3D characters]
+## Command line, for screenshots: -- --shot=file.png [--scene=start|town|raid|boss] [--page=build|tavern|...] [--models[=farms|houses|gardens|arenas|markets|woods|temples|clerics|mages|inns|docks|granaries|barracks|mills|schools|scribes|keeps|mines|forges|armories|foresters|jewelers|thieves|guilds|casinos|reliquaries|observatories|nexuses|contracts|airship|trees]] [--turn=degrees] [--beaten=bosses so far] [--on=hero|raider|boss [--nth=number]] [--kind=goblin|...: every raider drawn as this kind] [--sprites: the old pictures instead of 3D characters]
 
 const STEP := 0.05
 const SIZE := 80
@@ -885,7 +885,7 @@ func _take_shot(args: Dictionary) -> void:
 	_begin(7)
 	var scene: String = args.get("scene", "start")
 	if scene != "start":
-		_sample_town(scene, int(args.get("beaten", "3")))
+		_sample_town(scene, int(args.get("beaten", "3")), args.get("kind", ""))
 	if scene == "airraid":
 		paused = true # keep that moment
 		var ship_at: Vector3 = airships.ship.node.position
@@ -1034,7 +1034,7 @@ func _take_shot(args: Dictionary) -> void:
 	get_viewport().get_texture().get_image().save_png(args.shot)
 	get_tree().quit()
 
-func _sample_town(scene: String, beaten := 3) -> void:
+func _sample_town(scene: String, beaten := 3, kind := "") -> void:
 	var c := campaign
 	c.gold = 900000
 	c.food = 3000
@@ -1102,6 +1102,8 @@ func _sample_town(scene: String, beaten := 3) -> void:
 			c.start_raid()
 		for i in 200 if scene == "raid" else 25 if scene == "countdown" else 150:
 			c.frame(STEP)
+			for r in c.field.raiders:
+				r.kind = r.kind if r.boss or kind == "" else kind
 			if not c.in_raid():
 				break
 			_field_events()

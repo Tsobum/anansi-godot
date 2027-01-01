@@ -8,7 +8,7 @@ func test_every_look_has_a_mesh() -> void:
 	var looks: Array[String] = ["frost_giant", "storm_giant"]
 	for c: String in Bodies.LOOKS:
 		looks.append_array(Bodies.LOOKS[c].m + Bodies.LOOKS[c].f)
-	for skin in ["ogre", "hobgoblin"]:
+	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton"]:
 		for i in Bodies.DRESSES:
 			looks.append("%s#%d" % [skin, i])
 	for look in looks:
@@ -25,7 +25,8 @@ func test_names_choose_the_look() -> void:
 	assert_eq(Bodies.look_of("boss_frost_giant", "", 4), "frost_giant")
 	assert_eq(Bodies.look_of("boss_chana", "", 4), "storm_giant")
 	assert_eq(Bodies.look_of("r_ogre", "", 0), "ogre#0")
-	assert_eq(Bodies.look_of("r_goblin", "", 0), "", "no model yet: the picture stays")
+	assert_eq(Bodies.look_of("r_goblin", "", 7), "goblin#1")
+	assert_eq(Bodies.look_of("r_troll", "", 0), "", "no model yet: the picture stays")
 	Bodies.flat = true
 	assert_eq(Bodies.look_of("mage", "Elara the Keen", 1), "")
 

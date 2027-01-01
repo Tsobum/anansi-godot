@@ -108,9 +108,10 @@ func with_piece(look: Dictionary, slot: String, one: Array, dye := NO_DYE) -> Di
 func random_raider(skin: String, seed_: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([skin, seed_])
-	var main: String = ["bone", "leather", "iron"][rng.randi() % 3]
+	var main: String = ["bone", "leather", "iron", "rust", "grave"][rng.randi() % 5]
 	var metal: Color = METALS[rng.randi() % METALS.size()]
-	var look := {"body": _piece("body-humanoid", skin), "head": _piece("head-humanoid", skin)}
+	var own: Array = _box.shapes.get(skin, ["body-humanoid", "head-humanoid"])
+	var look := {"body": _piece(own[0], skin), "head": _piece(own[1], skin)}
 	const OFTEN := {"chest": 1.0, "cloth": 1.0, "bracer": 0.85, "heavy_bracer": 0.3, "helmet": 0.7, "shoulder": 0.8, "collar": 0.4, "hair": 0.5, "feet": 0.7, "hand": 0.6}
 	for slot: String in raider_slots():
 		if rng.randf() > OFTEN.get(slot, 0.5):
@@ -122,5 +123,5 @@ func random_raider(skin: String, seed_: int) -> Dictionary:
 		var from := fitting if not fitting.is_empty() and rng.randf() < 0.65 else all
 		var one: Array = from[rng.randi() % from.size()]
 		var bare := one.size() > 3
-		look[slot] = _piece(one[0], one[1], NO_DYE if bare or slot in ["cloth", "hair", "bracer", "hand"] else metal)
+		look[slot] = _piece(one[0], one[1], NO_DYE if bare or slot in ["cloth", "hair", "bracer", "hand"] or one[1] == "goblin" and slot in ["collar", "feet"] else metal)
 	return look
