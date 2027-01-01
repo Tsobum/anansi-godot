@@ -14,7 +14,7 @@ LV = 0
 def pick(*a): return a[LV]
 B = {'Hips': (None, at(0, 740, 1070)), 'Spine': ('Hips', at(0, 660, 1060)), 'Chest': ('Spine', at(0, 560, 1045)), 'Head': ('Chest', at(0, 420, 925)), 'Fire1': ('Chest', at(0, 350, 1040)), 'Fire2': ('Fire1', at(0, 215, 1050))}
 for s, k in ((1, '.L'), (-1, '.R')): B.update({'Arm' + k: ('Chest', at(s * 180, 440, 1045)), 'Fore' + k: ('Arm' + k, at(s * 245, 605, 1105)), 'Hand' + k: ('Fore' + k, at(s * 290, 745, 1078)), 'Thigh' + k: ('Hips', at(s * 90, 755, 1068)), 'Calf' + k: ('Thigh' + k, at(s * 118, 880, 1058)), 'Foot' + k: ('Calf' + k, at(s * 128, 1000, 1068))})
-rig.BONES, rig.NAMES, rig.AT = B, list(B), {k: v[1] for k, v in B.items()}; beast.B, beast.AT = B, rig.AT
+rig.BONES, rig.NAMES, rig.AT = B, list(B), {k: v[1] for k, v in B.items()}; beast.B, beast.AT = B, rig.AT; beast.LIGHT += ('Fore', 'Hand')
 beast.SOLES = [('Foot' + k, at(s * x, 1050, z)) for s, k in ((1, '.L'), (-1, '.R')) for x in (95, 210) for z in (965, 1120)]
 
 
@@ -98,9 +98,22 @@ def rake(t):       # his right claw across from the side
     d['Arm.R'] = (-2 + b((.34, -62), (.46, -78), (.6, -58)), b((.34, -42), (.52, 38), (.66, 34)), -2 + b((.34, -22), (.52, -4))); d['Fore.R'] = (-5 + b((.34, -52), (.52, -14), (.66, -24)), 0, 0); d['Hand.R'] = (b((.34, 24), (.52, -18)), 0, 0); d['Arm.L'] = (-2 + b((.34, 14), (.52, 20)), 0, 2 + b((.34, 14), (.52, 8))); d['Fore.L'] = (-5 - b((.4, 26)), 0, 0)
     d['Thigh.L'] = (-b((.52, 14), (.68, 11)), b((.34, 10), (.52, -12)), 0); d['Calf.L'] = (b((.52, 16), (.68, 12)), 0, 0); d['Thigh.R'] = (b((.52, 4)), b((.34, 10), (.52, -12)), 0); return d, (0, b((.34, -.3), (.52, .7), (.68, .55)))
 
+def hurt(t):       # a step back, one arm before the chest
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d = flow(t, 2.4); d.update({'Hips': (b((.25, -8), (.6, -3)), b((.25, 9)), 0), 'Spine': (b((.25, -8), (.6, -3)), b((.25, 8)), 0), 'Chest': (b((.25, -10), (.6, 4)), b((.25, 12), (.6, 4)), 0), 'Head': (b((.25, -14), (.6, 10)), b((.22, 18), (.6, -6)), b((.25, -8)))})
+    for s, k in ((1, '.L'), (-1, '.R')): d['Arm' + k] = (-2 + b((.25, -34 if s > 0 else 20), (.6, -14 if s > 0 else 8)), 0, s * (2 + b((.25, 20), (.6, 8)))); d['Fore' + k] = (-5 - b((.25, 46 if s > 0 else 12), (.6, 18)), 0, 0); d['Thigh' + k] = (b((.25, -8 if s > 0 else 20), (.6, -3 if s > 0 else 8)), 0, 0); d['Calf' + k] = (b((.25, 18 if s > 0 else 10)), 0, 0); d['Foot' + k] = (b((.25, -4 if s > 0 else -18), (.6, -6)), 0, 0)
+    return d, (0, b((.25, -1.2), (.6, -.7)))
+def fall(t):       # down on his knees, then flat on his face
+    b = lambda *q: keys(t, (0, 0), *q); d = flow(t, max(.25, 2 - 2 * t)); d.update({'Hips': (b((.14, -7), (.4, 6), (.52, 12), (.78, 92), (.86, 84), (1, 86)), b((.5, 6), (1, 10)), 0), 'Spine': (b((.14, -6), (.42, 12), (.78, 0), (1, 0)), 0, 0), 'Chest': (b((.14, -9), (.42, 16), (.78, -4), (1, -3)), 0, 0), 'Head': (b((.14, -16), (.42, 20), (.72, -16), (.84, 4), (1, 0)), b((.6, 0), (.84, 34), (1, 38)), 0)})
+    for s, k in ((1, '.L'), (-1, '.R')): d['Arm' + k] = (-2 + b((.14, 18), (.42, 6), (.66, -56), (.84, -118 if s > 0 else 8), (1, -122 if s > 0 else 12)), 0, s * (2 + b((.14, 22), (.42, 6), (.84, 22), (1, 24)))); d['Fore' + k] = (-5 - b((.42, 10), (.66, 30), (.84, 22), (1, 20)), 0, 0); d['Thigh' + k] = (b((.14, 2), (.4, -14), (.52, -12), (.78, 2), (1, 4)), 0, s * b((.8, 7), (1, 8))); d['Calf' + k] = (b((.14, 8), (.4, 92), (.52, 88), (.78, 14), (1, 6)), 0, 0); d['Foot' + k] = (b((.4, 36), (.78, 44), (1, 46)), 0, 0)
+    return d, (0, b((.4, .2), (.8, .8), (1, .8)))
+def call(t):       # both claws to the sky, the fire on his head flares: his elementals come
+    b = lambda *q: keys(t, (0, 0), *q, (1, 0)); w = b((.36, 0), (.46, 1), (.74, 1)); d = flow(t, 1 + 2 * w); d.update({'Hips': (b((.2, 8), (.44, -5), (.76, -4)), 0, 0), 'Spine': (b((.2, 10), (.44, -7), (.76, -6)), 0, 0), 'Chest': (b((.2, 12), (.44, -12), (.76, -11)), 2 * S_(8 * t) * w, 0), 'Head': (b((.2, 12), (.44, -18), (.76, -16)), 3 * S_(8 * t) * w, 0)})
+    for s, k in ((1, '.L'), (-1, '.R')): d['Arm' + k] = (-2 + b((.2, 12), (.44, -142), (.76, -138)) + 4 * S_(8 * t) * w, 0, s * (2 + b((.2, 6), (.44, -24), (.76, -24)))); d['Fore' + k] = (-5 - b((.2, 44), (.44, 16), (.76, 18)), 0, 0); d['Hand' + k] = (b((.44, 26), (.76, 24)), 0, 0); d['Thigh' + k] = (-b((.2, 20)), 0, s * b((.44, 6), (.76, 6))); d['Calf' + k] = (b((.2, 26)), 0, 0); d['Foot' + k] = (-b((.2, 14)), 0, -s * b((.44, 6), (.76, 6)))
+    return d, (0, 0)
+
 
 if __name__ == '__main__':
     out, kept = {}, {}
     for LV, lv in enumerate(K.SIZE): m = K.unwrap(purger(), (0, 0, 1024, 1024), 'px'); kept[lv] = m; out['body-purger_' + lv] = {**{k: v for k, v in m.items() if k != 'px'}, 'idx': m['idx'].ravel()}
-    rig.write(OUT + 'purger.glb', out, {'purger_idle': beast.clip(90, stand), 'purger_walk': beast.clip(44, walk), 'purger_strike_1': beast.clip(36, slam), 'purger_strike_2': beast.clip(34, rake)}); print('purger', len(B), 'bones', '/'.join(str(len(m['idx'])) for m in kept.values()))
+    rig.write(OUT + 'purger.glb', out, {'purger_idle': beast.clip(90, stand), 'purger_walk': beast.clip(44, walk), 'purger_strike_1': beast.clip(36, slam), 'purger_strike_2': beast.clip(34, rake), **beast.once('purger', kept['far'], hurt, fall, call)}); print('purger', len(B), 'bones', '/'.join(str(len(m['idx'])) for m in kept.values()))
     if len(sys.argv) > 1: paint(kept, sys.argv[1])

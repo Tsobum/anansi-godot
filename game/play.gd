@@ -596,6 +596,8 @@ func _field_events() -> void:
 				boss_name = e.name
 				hud.toast("%s has come!" % e.name, Look.BAD)
 				sfx.play("roar")
+			"boss_cast":
+				crowd.call_out(e.boss)
 			"razed":
 				_lost(e.building, "There was no open road, so the raiders broke through it.")
 				sfx.play("breach")
@@ -1084,14 +1086,14 @@ func _sample_town(scene: String, beaten := 3, kind := "") -> void:
 			airships.fly(STEP)
 			if i > 600 and airships.bombs.any(func(b: Dictionary) -> bool: return b.t > 0.42 and b.t < 0.51 and (b.from as Vector3).distance_to(b.to) < 6.0 and (b.to as Vector3).z > (b.from as Vector3).z):
 				break
-	if scene in ["raid", "boss", "countdown", "fallen"]:
+	if scene in ["raid", "boss", "countdown", "fallen", "bossfall", "bosscall"]:
 		c.wave = 7
 		c.bosses_beaten = beaten
 		if beaten >= BossBook.SLOTS:
 			c.cycle = 1 + beaten / BossBook.SLOTS
 			c.cycle_bosses = beaten % BossBook.SLOTS
 			c.field.cycle = c.cycle
-		if scene == "boss":
+		if scene in ["boss", "bossfall", "bosscall"]:
 			c.start_raid()
 			c.field.raiders.clear()
 			c.field.call_boss()
@@ -1109,6 +1111,17 @@ func _sample_town(scene: String, beaten := 3, kind := "") -> void:
 			_field_events()
 			crowd.draw(STEP)
 			airships.fly(STEP)
+			if scene in ["bossfall", "bosscall"] and i == 149: # a boss uses its power or has just been beaten
+				var boss: Raider = c.field.raiders.filter(func(r: Raider) -> bool: return r.boss)[0]
+				crowd._bodies[boss].hurt = 0.0
+				if scene == "bosscall":
+					crowd.call_out(boss)
+				else:
+					boss.hp = 0.0
+					c.field.raiders.erase(boss)
+				for k in 15 if scene == "bosscall" else 45:
+					crowd.draw(STEP)
+				paused = true
 			if scene == "fallen" and crowd.fallen() >= 4 and crowd.open_grave() > 1.6: # a raid at the moment when one lies where all can see it
 				paused = true
 				break

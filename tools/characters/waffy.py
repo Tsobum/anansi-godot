@@ -74,5 +74,5 @@ def maul(t):       # up on the hind legs, both paws high, and down
 if __name__ == '__main__':
     out, kept = {}, {}
     for LV, lv in enumerate(K.SIZE): m = K.unwrap(waffy(), (0, 0, 1024, 1024), 'px'); kept[lv] = m; out['body-waffy_' + lv] = {**{k: v for k, v in m.items() if k != 'px'}, 'idx': m['idx'].ravel()}
-    rig.write(OUT + 'waffy.glb', out, {'waffy_idle': beast.clip(90, beast.stand), 'waffy_walk': beast.clip(46, beast.walk), 'waffy_strike_1': beast.clip(30, beast.bite), 'waffy_strike_2': beast.clip(38, maul)}); print('waffy', len(B), 'bones', '/'.join(str(len(m['idx'])) for m in kept.values()))
+    rig.write(OUT + 'waffy.glb', out, {'waffy_idle': beast.clip(90, beast.stand), 'waffy_walk': beast.clip(46, beast.walk), 'waffy_strike_1': beast.clip(30, beast.bite), 'waffy_strike_2': beast.clip(38, maul), **beast.once('waffy', kept['far'])}); print('waffy', len(B), 'bones', '/'.join(str(len(m['idx'])) for m in kept.values()))
     if len(sys.argv) > 1: paint(kept, sys.argv[1])

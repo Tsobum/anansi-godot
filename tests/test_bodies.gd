@@ -167,6 +167,26 @@ func test_a_beast_walks_on_its_own_legs() -> void:
 	b.done()
 	assert_eq(b.drawn, 1)
 
+func test_every_boss_is_hurt_calls_and_falls() -> void:
+	var b: Bodies = autofree(Bodies.new())
+	for look: String in Bodies.BEASTS.keys() + ["lich"]:
+		for want in ["hurt", "call", "fall"]:
+			var a := Bodies.Act.new()
+			if Bodies.is_beast(look):
+				a.arms = Bodies.paws(look)
+			for i in 80:
+				b.step(a, Bodies.is_raider(look), want, 1.0, Vector2(0, 1), 0.05, 1)
+			assert_string_contains(a.clip, want)
+			if Bodies.is_beast(look):
+				assert_eq(a.clip, Bodies.BEASTS[look] + "_" + want)
+			assert_eq(int(a.row), int(Bodies._clips[a.clip][0]) + int(Bodies._clips[a.clip][1]) - 1 + (Bodies._rows if Bodies.is_raider(look) else 0), "stays at its end")
+			assert_lt(int(a.row), Bodies._poses.get_height())
+	var coil := Bodies.Act.new()
+	for i in 80:
+		b.step(coil, true, "slump", 1.0, Vector2(0, 1), 0.05, 1)
+	assert_gt(Bodies._poses.get_image().get_pixel(1, int(coil.row)).g, 0.9, "Medusa's coil stays flat on the ground")
+	assert_lte(Bodies._poses.get_height(), 4096, "no phone reads a taller picture for sure")
+
 func test_who_follows_is_always_light() -> void:
 	var b: Bodies = add_child_autofree(Bodies.new())
 	b.begin()

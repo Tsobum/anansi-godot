@@ -1391,3 +1391,17 @@ func _who_dies_falls_over(crowd: Crowd) -> void:
 	for i in 120:
 		crowd.draw(0.05)
 	assert_eq(crowd.fallen(), 0, "and is gone after a while")
+	var boss := Raider.new()
+	boss.boss = true
+	boss.boss_id = "purger"
+	boss.max_hp = 100.0
+	boss.hp = 100.0
+	field.raiders.append(boss)
+	crowd.draw(0.05)
+	crowd.call_out(boss)
+	crowd.draw(0.05)
+	assert_eq(crowd._bodies[boss].act.clip, "purger_call", "a boss calls when it uses its power")
+	boss.hp = 0.0
+	field.raiders.erase(boss)
+	crowd.draw(0.05)
+	assert_eq(crowd._fallen[-1].act.clip, "purger_fall", "and falls in its own way")

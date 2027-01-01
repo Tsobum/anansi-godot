@@ -26,6 +26,7 @@ class Body:
 	var hp := -1.0 ## when last drawn
 	var hurt := 0.0 ## seconds left of a flinch
 	var calm := 0.0
+	var calls := 0.0 ## seconds left of the gesture with which a boss uses its power
 	var down := false
 	var face := Vector2(0, 1)
 	var front := Vector2(0, 1) ## where the squad stands before; turns slowly, so units march instead of whirling
@@ -204,9 +205,10 @@ func draw(delta: float) -> void:
 			b.look = Bodies.look_of(r.kind if r.kind == "boss_ursula" else sprite, "", _came)
 			if Bodies.is_beast(b.look):
 				b.act.arms = Bodies.paws(b.look)
+		b.calls -= delta
 		var tint := 1.0 if r.enraged else 2.0 if ours else 0.0
 		if b.look != "":
-			_stand(b.look, b.act, b.at, b.face, 3 if _flinches(b, r.hp, r.max_hp, delta) else 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
+			_stand(b.look, b.act, b.at, b.face, 3 if _flinches(b, r.hp, r.max_hp, delta) else 4 if b.calls > 0.0 else 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
 		else:
 			_put(sprite, b, 2 if r.attacking else 1, tint, 1.0, i * 0.41)
 		shadows = _shade(shadows, b.at, 2.4 if sprite.begins_with("boss_") else 1.0)
@@ -282,15 +284,21 @@ func _follow(b: Body, x: float, y: float, delta: float, quick: float) -> void:
 func _flinches(b: Body, hp: float, max_hp: float, delta: float) -> bool:
 	b.calm -= delta
 	b.hurt -= delta
-	if b.hp - hp > max_hp * HARD_HIT and hp > 0.0 and b.calm <= 0.0 and not Bodies.is_beast(b.look):
+	if b.hp - hp > max_hp * HARD_HIT and hp > 0.0 and b.calm <= 0.0 and b.calls <= 0.0:
 		b.calm = CALM
 		b.hurt = 0.55
 	b.hp = hp
 	return b.hurt > 0.0
 
+## A boss uses its power: it roars or raises its arms.
+func call_out(who: Object) -> void:
+	if _bodies.has(who) and _bodies[who].look != "":
+		var b: Body = _bodies[who]
+		b.calls = Bodies.length("call" if b.act.arms[0] == "" else b.act.arms[0] + "_call") / 1.2 ## at the pace of a fight
+
 ## Leaves a figure behind that falls, with the squad round it; the rules have already taken them away.
 func _fall(b: Body, tall: float, raider: bool, n: int) -> void:
-	if b.look == "" or Bodies.is_beast(b.look):
+	if b.look == "":
 		return
 	_fallen.append({"look": b.look, "act": b.act, "at": b.at, "face": b.face, "tall": tall, "raider": raider, "n": n, "plain": false, "t": 0.0})
 	for u in b.squad_acts.size():
@@ -329,7 +337,7 @@ func _room(at: Vector2) -> float:
 func _draw_fallen(delta: float, shadows: int) -> int:
 	for f in _fallen:
 		f.t += delta
-		bodies.step(f.act, f.raider, "fall", 1.0, f.face, delta, f.n)
+		bodies.step(f.act, f.raider, "slump" if f.look == "medusa" else "fall", 1.0, f.face, delta, f.n)
 		var gone := maxf(0.0, (f.t - Bodies.length(f.act.clip) - LIES) / SINKS)
 		f.gone = gone
 		bodies.put(f.look, f.act, Vector3(f.at.x, view.ground(f.at) - gone * 0.5 * f.tall, f.at.y), f.tall, 0.0, false, f.plain)
@@ -338,10 +346,10 @@ func _draw_fallen(delta: float, shadows: int) -> int:
 	_fallen = _fallen.filter(func(f: Dictionary) -> bool: return f.gone < 1.0)
 	return shadows
 
-## A 3D figure. anim: 0 stands, 1 walks, 2 fights, 3 is hurt. Its steps follow its speed as far as legs can go.
+## A 3D figure. anim: 0 stands, 1 walks, 2 fights, 3 is hurt, 4 uses its power. Its steps follow its speed as far as legs can go.
 func _stand(look: String, act: Bodies.Act, at: Vector2, face: Vector2, anim: int, tint: float, tall: float, speed: float, delta: float, n: int, lying: bool, plain := false) -> void:
 	var pace := 1.0 if anim == 0 else clampf(speed / (0.28 * maxf(tall, 0.1)), 0.7, 2.6) if anim == 1 else 1.2
-	bodies.step(act, Bodies.is_raider(look), ["idle", "walk", "strike", "hurt"][anim], pace, face, delta, n)
+	bodies.step(act, Bodies.is_raider(look), ["idle", "walk", "strike", "hurt", "call"][anim], pace, face, delta, n)
 	bodies.put(look, act, Vector3(at.x, view.ground(at), at.y), tall, tint, lying, plain)
 
 # ---------- sheets ----------
