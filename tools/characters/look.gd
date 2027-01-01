@@ -4,6 +4,9 @@ extends SceneTree
 ## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second; then, if wanted, the level, how far the camera looks down, and `turn` to turn once around).
 
 const LEVELS := ["near", "raid", "far"]
+const DIR := "res://assets/characters/"
+## the headgear and weapons of each hero
+const WEARS := {"knight": ["tiara"], "astrologer": ["veil"], "forest_ranger": ["hood"], "forest_ranger_2": ["quiver"], "mage": ["witch_hat"], "assassin_2": ["black_hood", "skull_mask"], "archer": ["green_hood"], "archer_2": ["hip_quiver"], "arctic_ranger": ["quiver"], "forest_ranger_3": ["leaf_hood", "quiver"], "cleric_2": ["white_hood"], "paladin_3": ["great_sword"], "pirate_2": ["hip_sword"], "fire_ranger": ["face_cloth", "back_sword"], "red_wizard": ["red_hood"], "fire_ranger_2": ["turban", "brown_cloth"]}
 var vp := SubViewport.new()
 var cam := Camera3D.new()
 var out := ""
@@ -17,34 +20,13 @@ func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
 	var args := OS.get_cmdline_user_args()
 	out = args[0]
-	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_8X
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(vp)
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("f4efe6")
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("c9d2e6")
-	env.environment.ambient_light_energy = 0.62
-	vp.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, 38, 0)
-	sun.light_color = Color("fff0d8")
-	sun.light_energy = 0.36
-	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.6
-	sun.directional_shadow_max_distance = 20.0
-	vp.add_child(sun)
-	cam.fov = 14
-	vp.add_child(cam)
+	_studio()
 	var who := args[2] if args.size() > 2 else "plate_hero"
 	body = _read({"cleric_mail": "cleric", "knight": "paladin"}.get(who, who) + ".glb")     # the same model, another sheet
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	paint = _sheet(who)
-	var wears: Array = {"knight": ["tiara"], "astrologer": ["veil"], "forest_ranger": ["hood"], "forest_ranger_2": ["quiver"], "mage": ["witch_hat"], "assassin_2": ["black_hood", "skull_mask"], "archer": ["green_hood"], "archer_2": ["hip_quiver"], "arctic_ranger": ["quiver"], "forest_ranger_3": ["leaf_hood", "quiver"], "cleric_2": ["white_hood"], "paladin_3": ["great_sword"], "pirate_2": ["hip_sword"], "fire_ranger": ["face_cloth", "back_sword"], "red_wizard": ["red_hood"], "fire_ranger_2": ["turban", "brown_cloth"]}.get(who, [])
+	var wears: Array = WEARS.get(who, [])
 	for g: String in wears:
 		gear.append(_read(g + ".glb"))
 		gear_paint = _sheet("headgear")
@@ -88,8 +70,32 @@ func _initialize() -> void:
 		await _shot("levels", three, 2.4, 18.0)
 	quit()
 
+func _studio() -> void:
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_8X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("f4efe6")
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("c9d2e6")
+	env.environment.ambient_light_energy = 0.62
+	vp.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, 38, 0)
+	sun.light_color = Color("fff0d8")
+	sun.light_energy = 0.36
+	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.6
+	sun.directional_shadow_max_distance = 20.0
+	vp.add_child(sun)
+	cam.fov = 14
+	vp.add_child(cam)
+
 func _sheet(file: String) -> ImageTexture:
-	var img := Image.load_from_file("res://assets/characters/" + file + ".png")
+	var img := Image.load_from_file(DIR + file + (".webp" if file.begins_with("shared/") else ".png"))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 

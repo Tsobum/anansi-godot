@@ -1,0 +1,317 @@
+{
+"astrologer": [
+"body-cloth",
+"head-all",
+"hair-paladin",
+"skirt-all",
+"belt-astrologer"
+],
+"astrologer_2": [
+"body-cloth",
+"head-all",
+"hair-cleric_3",
+"cape-archer_2",
+"skirt-all",
+"shoulders-assassin_2",
+"collar-thief_2",
+"belt-astrologer_2"
+],
+"cleric": [
+"body-cloth",
+"head-all",
+"hair-cleric",
+"skirt-all",
+"mantle-cleric",
+"belt-forest_ranger_3"
+],
+"mage": [
+"body-cloth",
+"head-all",
+"hair-mage",
+"skirt-all",
+"mantle-mage"
+],
+"mage_2": [
+"body-cloth",
+"head-all",
+"hair-cleric_3",
+"cape-archer_2",
+"skirt-all",
+"shoulders-assassin_2",
+"collar-thief_2",
+"belt-mage_2"
+],
+"red_wizard": [
+"body-cloth",
+"head-all",
+"hair-red_wizard_3",
+"cape-archer_2",
+"skirt-all",
+"mantle-forest_ranger_3",
+"belt-red_wizard"
+],
+"red_wizard_2": [
+"body-cloth",
+"head-bald",
+"skirt-all",
+"mantle-forest_ranger_3",
+"collar-red_wizard_3",
+"belt-red_wizard_2"
+],
+"red_wizard_3": [
+"body-cloth",
+"head-all",
+"hair-red_wizard_3",
+"cape-archer_2",
+"skirt-all",
+"mantle-forest_ranger_3",
+"collar-red_wizard_3",
+"belt-red_wizard_3"
+],
+"arctic_ranger": [
+"body-leather",
+"head-all",
+"hair-arctic_ranger",
+"skirt-all",
+"shoulders-assassin_2",
+"collar-arctic_ranger",
+"belt-forest_ranger_3"
+],
+"arctic_ranger_2": [
+"body-leather",
+"head-all",
+"hair-arctic_ranger_2",
+"cape-archer_2",
+"skirt-all",
+"mantle-arctic_ranger_2",
+"belt-fire_ranger",
+"bear-arctic_ranger_2"
+],
+"assassin": [
+"body-leather",
+"head-all",
+"hair-assassin",
+"skirt-all",
+"shoulders-assassin"
+],
+"assassin_2": [
+"body-leather",
+"head-all",
+"hair-assassin_2",
+"skirt-all",
+"shoulders-assassin_2",
+"belt-forest_ranger_3"
+],
+"druid": [
+"body-leather",
+"head-all",
+"hair-druid",
+"cape-archer_2",
+"skirt-all",
+"mantle-forest_ranger_3",
+"collar-fire_ranger_2",
+"belt-forest_ranger_3",
+"beard-druid"
+],
+"druid_2": [
+"body-leather",
+"head-all",
+"hair-pirate",
+"cape-archer_2",
+"skirt-all",
+"mantle-forest_ranger_3",
+"collar-red_wizard_3",
+"belt-paladin"
+],
+"fire_ranger": [
+"body-leather",
+"head-all",
+"hair-cleric_3",
+"cape-archer_2",
+"skirt-all",
+"mantle-fire_ranger",
+"shoulders-fire_ranger",
+"collar-fire_ranger_2",
+"belt-fire_ranger"
+],
+"fire_ranger_2": [
+"body-leather",
+"head-all",
+"hair-fire_ranger_2",
+"skirt-all",
+"collar-fire_ranger_2",
+"belt-fire_ranger_2"
+],
+"forest_ranger": [
+"body-leather",
+"head-all",
+"hair-forest_ranger",
+"cape-archer_2",
+"shoulders-assassin_2",
+"collar-red_wizard_3",
+"belt-forest_ranger"
+],
+"forest_ranger_2": [
+"body-leather",
+"head-all",
+"hair-forest_ranger_2",
+"cape-archer_2",
+"shoulders-assassin_2",
+"collar-forest_ranger_2",
+"belt-forest_ranger_3"
+],
+"forest_ranger_3": [
+"body-leather",
+"head-all",
+"hair-red_wizard_3",
+"cape-archer_2",
+"skirt-all",
+"mantle-forest_ranger_3",
+"belt-forest_ranger_3"
+],
+"pirate": [
+"body-leather",
+"head-all",
+"hair-pirate",
+"cape-archer_2",
+"mantle-forest_ranger_3",
+"belt-forest_ranger_3"
+],
+"pirate_2": [
+"body-leather",
+"head-all",
+"hair-cleric_3",
+"cape-archer_2",
+"mantle-forest_ranger_3",
+"collar-red_wizard_3",
+"belt-paladin"
+],
+"thief": [
+"body-leather",
+"head-all",
+"hair-thief",
+"skirt-all",
+"belt-paladin"
+],
+"thief_2": [
+"body-leather",
+"head-all",
+"hair-cleric_3",
+"skirt-all",
+"collar-thief_2",
+"belt-forest_ranger_3"
+],
+"cleric_2": [
+"body-mail",
+"head-all",
+"hair-red_wizard_3",
+"cape-archer_2",
+"skirt-all",
+"mantle-forest_ranger_3",
+"belt-fire_ranger"
+],
+"cleric_3": [
+"body-mail",
+"head-all",
+"hair-cleric_3",
+"cape-archer_2",
+"skirt-all",
+"shoulders-paladin_2",
+"belt-fire_ranger"
+],
+"archer": [
+"body-plate",
+"head-all",
+"hair-forest_ranger",
+"cape-archer_2",
+"skirt-all",
+"shoulders-paladin_2",
+"collar-forest_ranger_2",
+"belt-fire_ranger"
+],
+"archer_2": [
+"body-plate",
+"head-all",
+"hair-fighter_2",
+"cape-archer_2",
+"skirt-all",
+"mantle-forest_ranger_3",
+"shoulders-archer_2",
+"belt-forest_ranger_3"
+],
+"fighter_2": [
+"body-plate",
+"head-all",
+"hair-fighter_2",
+"skirt-all",
+"shoulders-paladin_2",
+"belt-fighter_2"
+],
+"paladin": [
+"body-plate",
+"head-all",
+"hair-paladin",
+"cape-archer_2",
+"skirt-all",
+"shoulders-paladin_2",
+"belt-paladin"
+],
+"paladin_2": [
+"body-plate",
+"head-all",
+"hair-paladin_2",
+"skirt-all",
+"shoulders-paladin_2",
+"collar-paladin_2",
+"belt-fire_ranger"
+],
+"paladin_3": [
+"body-plate",
+"head-all",
+"hair-cleric_3",
+"cape-archer_2",
+"skirt-all",
+"shoulders-paladin_2",
+"collar-paladin_3",
+"belt-paladin_3"
+],
+"paladin_4": [
+"body-plate",
+"head-all",
+"hair-cleric_3",
+"cape-archer_2",
+"skirt-all",
+"shoulders-paladin_2",
+"collar-fire_ranger_2",
+"belt-paladin_4"
+],
+"plate_hero": [
+"body-plate",
+"head-all",
+"hair-plate_hero",
+"skirt-all",
+"shoulders-paladin_2",
+"collar-forest_ranger_2",
+"belt-fire_ranger",
+"helmet-plate_hero",
+"sword-plate_hero",
+"tail-plate_hero"
+],
+"cleric_mail": [
+"body-cloth",
+"head-all",
+"hair-cleric",
+"skirt-all",
+"mantle-cleric",
+"belt-forest_ranger_3"
+],
+"knight": [
+"body-plate",
+"head-all",
+"hair-paladin",
+"cape-archer_2",
+"skirt-all",
+"shoulders-paladin_2",
+"belt-paladin"
+]
+}
