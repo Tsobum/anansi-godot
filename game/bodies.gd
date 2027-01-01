@@ -32,6 +32,7 @@ const PAIRS: Array[String] = ["thief", "assassin"]      ## one blade in each han
 ## How a shape is held; all others as a blade.
 const HELD := {"great_sword": "heavy", "double_axe": "heavy", "macuahuitl": "heavy", "double_hammer": "blade", "spear": "pole", "flared_spear": "pole", "pitchfork": "pole", "halberd": "pole", "wizard_staff": "staff", "bow": "bow", "crossbow": "crossbow"}
 const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"], "beast": ["beast_strike_1", "beast_strike_2"], "wyvern": ["wyvern_strike_1", "wyvern_strike_2"], "manticore": ["manticore_strike_1", "manticore_strike_2"], "kosmik": ["kosmik_strike_1", "kosmik_strike_2"], "purger": ["purger_strike_1", "purger_strike_2"], "waffy": ["waffy_strike_1", "waffy_strike_2"]}
+const ONCE := {"hurt": ["hurt_1", "hurt_2"], "fall": ["fall_1", "fall_2"]}      ## played once, whatever they hold; who has fallen stays down. Not for beasts
 const FPS := 30.0
 const BLEND := 0.16     ## seconds from one movement into the next
 
@@ -147,6 +148,12 @@ func begin() -> void:
 		for p in cam.get_frustum():
 			_sides.append(p)
 
+## How long a movement takes, in seconds.
+static func length(clip: String) -> float:
+	if _clips.is_empty():
+		_bake()
+	return (int(_clips[clip][1]) - 1) / FPS
+
 ## Moves on: what it wants to do now, how fast (1 = as recorded) and where it looks.
 func step(a: Act, raider: bool, want: String, pace: float, face: Vector2, delta: float, n: int) -> void:
 	if _clips.is_empty():
@@ -154,7 +161,10 @@ func step(a: Act, raider: bool, want: String, pace: float, face: Vector2, delta:
 	a.t += delta * pace
 	var held: String = a.arms[0]
 	var hits: Array = HITS[held]
-	if want == "strike":
+	if ONCE.has(want):
+		var some: Array = ONCE[want]
+		want = a.clip if a.clip in some else some[posmod(n, some.size())]
+	elif want == "strike":
 		want = a.clip if a.clip in hits and a.t * FPS < _clips[a.clip][1] - 1 else hits[posmod(n + int(a.t * 7.0), hits.size())]
 		if want == a.clip and a.t * FPS >= _clips[want][1] - 1:
 			a.t = 0.0
@@ -167,7 +177,9 @@ func step(a: Act, raider: bool, want: String, pace: float, face: Vector2, delta:
 		a.clip = want
 	a.left = maxf(0.0, a.left - delta)
 	var clip: Array = _clips[want]
-	a.row = clip[0] + int(a.t * FPS) % (int(clip[1]) - 1) + (_rows if raider else 0)
+	var at := int(a.t * FPS)
+	at = mini(at, int(clip[1]) - 1) if want.begins_with("hurt") or want.begins_with("fall") else at % (int(clip[1]) - 1)
+	a.row = clip[0] + at + (_rows if raider else 0)
 	var yaw := atan2(face.x, face.y)
 	a.yaw = yaw if a.yaw == INF else lerp_angle(a.yaw, yaw, 1.0 - exp(-12.0 * delta))
 
@@ -474,7 +486,7 @@ static func _bake() -> void:
 		_rows += q[0].size()
 	var out := PackedFloat32Array()
 	var common := 0
-	for clip in ["idle", "walk"] + STRIKES:
+	for clip in ["idle", "walk"] + STRIKES + ONCE.hurt + ONCE.fall:
 		common = maxi(common, int(_clips[clip][0]) + int(_clips[clip][1]))
 	var beast := _rows + common
 	var more_rows := 0

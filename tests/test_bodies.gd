@@ -62,6 +62,26 @@ func test_steps_and_strikes() -> void:
 	b.step(high, true, "idle", 1.0, Vector2(0, 1), 0.05, 3)
 	assert_gt(high.row, float(Bodies._rows) - 1.0, "raiders have their own skeleton")
 
+func test_hurt_and_fall_play_once() -> void:
+	var b: Bodies = autofree(Bodies.new())
+	for raider in [false, true]:
+		for want in ["hurt", "fall"]:
+			var kinds := {}
+			for n in 2:
+				var a := Bodies.Act.new()
+				a.arms = ["bow", "bow", ""]
+				var last := -1.0
+				for i in 80:
+					b.step(a, raider, want, 1.0, Vector2(0, 1), 0.05, n)
+					assert_gte(a.row, last, "never starts again")
+					last = a.row
+				kinds[a.clip] = true
+				assert_eq(int(a.row), int(Bodies._clips[a.clip][0]) + int(Bodies._clips[a.clip][1]) - 1 + (Bodies._rows if raider else 0), "stays at its end")
+				var hips := Bodies._poses.get_image().get_region(Rect2i(0, int(a.row), 3, 1))
+				var upright := hips.get_pixel(1, 0).g
+				assert_true(upright < 0.5 if want == "fall" else upright > 0.8, "%s: %f" % [a.clip, upright])
+			assert_eq(kinds.size(), 2, "not all the same way")
+
 func test_everyone_is_drawn() -> void:
 	var b: Bodies = add_child_autofree(Bodies.new())
 	b.begin()

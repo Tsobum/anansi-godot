@@ -209,6 +209,7 @@ func test_a_raid_is_shown_and_won() -> void:
 	assert_true(play.campaign.in_raid())
 	_run(2.0)
 	assert_gt(play.crowd._sheets.size() + play.crowd.bodies._groups.size(), 2)
+	_who_dies_falls_over(play.crowd)
 	assert_string_contains(play.hud._strip_text.text, "Raid from the")
 	assert_true(play.hud._raid_bar.visible)
 	_run(70.0)
@@ -1366,3 +1367,27 @@ func test_the_screen_shows_every_building_through_a_boss_raid() -> void:
 	assert_true(play.view.ruins.is_empty())
 	var copy := SaveGame.unpack(play.data, JSON.parse_string(SaveGame.text(c)))
 	assert_eq(copy.town.living().size(), all, "and come back when the town is loaded")
+
+func _who_dies_falls_over(crowd: Crowd) -> void:
+	var field := crowd.campaign.field
+	var r: Raider = field.raiders[0]
+	r.kind = "ogre"
+	crowd._bodies.erase(r)
+	crowd.draw(0.05)
+	r.hp = r.max_hp * 0.7
+	crowd.draw(0.05)
+	assert_gt(crowd._bodies[r].hurt, 0.0, "a hard blow makes it reel")
+	assert_true(crowd._bodies[r].act.clip.begins_with("hurt"))
+	crowd._bodies[r].hurt = 0.0
+	r.hp *= 0.7
+	crowd.draw(0.05)
+	assert_lte(crowd._bodies[r].hurt, 0.0, "but not at every blow")
+	var before := crowd.fallen()
+	r.hp = 0.0
+	field.raiders.erase(r)
+	crowd.draw(0.05)
+	assert_eq(crowd.fallen(), before + 1)
+	assert_true(crowd._fallen[-1].act.clip.begins_with("fall"))
+	for i in 120:
+		crowd.draw(0.05)
+	assert_eq(crowd.fallen(), 0, "and is gone after a while")
