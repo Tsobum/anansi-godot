@@ -13,7 +13,10 @@ const LOOKS := {"fighter": {"m": ["plate_hero"], "f": ["fighter_2"]}, "archer": 
 	"paladin": {"m": ["paladin_3", "paladin_4"], "f": ["paladin", "paladin_2"]}}
 const WOMEN: Array[String] = ["Caelen", "Elara", "Fiora", "Helena", "Jora", "Lyra", "Nadia", "Petra", "Sera", "Talia", "Vesper", "Wren"]
 const RAIDERS := {"r_ogre": "ogre", "r_hobgoblin": "hobgoblin", "r_goblin": "goblin", "r_zombie": "zombie", "r_skeleton": "skeleton", "r_troll": "troll", "r_fire_giant": "fire_giant", "r_stone_giant": "stone_giant", "r_half_giant": "half_giant"}      ## these dress by chance
-const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2"}
+const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2", "boss_shadow_feral": "shadow_feral"}
+const BEASTS: Array[String] = ["shadow_feral"]      ## on four legs
+const BEAST_FILE := "beasts/beasts.glb"
+const PAWS := ["beast", "", ""]      ## how a beast moves, in the place of weapons
 const DRESSES := 6      ## how many different outfits walk about for each kind of raider; the first is as the owner drew him
 const HIGH := 1.6       ## a model's height
 const STRIKES: Array[String] = ["strike_1", "strike_2", "strike_3"]
@@ -29,7 +32,7 @@ const FIRST := {"fighter": "arming_sword", "knight": "great_sword", "paladin": "
 const PAIRS: Array[String] = ["thief", "assassin"]      ## one blade in each hand
 ## How a shape is held; all others as a blade.
 const HELD := {"great_sword": "heavy", "double_axe": "heavy", "macuahuitl": "heavy", "double_hammer": "blade", "spear": "pole", "flared_spear": "pole", "pitchfork": "pole", "halberd": "pole", "wizard_staff": "staff", "bow": "bow", "crossbow": "crossbow"}
-const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"]}
+const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"], "beast": ["beast_strike_1", "beast_strike_2"]}
 const FPS := 30.0
 const BLEND := 0.16     ## seconds from one movement into the next
 
@@ -111,11 +114,17 @@ static func pieces_of(look: String) -> Dictionary:
 	return all
 
 static func _pieces_of(look: String) -> Dictionary:
+	if is_beast(look):
+		return {"body": {"shape": "body-" + look, "paint": look, "dye": Color(0, 0, 0, 0)}}
 	if look.contains("#"):
 		var skin := look.get_slice("#", 0)
 		var n := int(look.get_slice("#", 1))
 		return wardrobe().raider(skin) if n == 0 else wardrobe().random_raider(skin, n)
 	return wardrobe().hero(look) if look in wardrobe().hero_names() else wardrobe().raider(look)
+
+## Four-legged: a model and movements of its own.
+static func is_beast(look: String) -> bool:
+	return look in BEASTS
 
 static func is_raider(look: String) -> bool:
 	return look.get_slice("#", 0) in wardrobe().raider_names()
@@ -160,12 +169,13 @@ func step(a: Act, raider: bool, want: String, pace: float, face: Vector2, delta:
 	var yaw := atan2(face.x, face.y)
 	a.yaw = yaw if a.yaw == INF else lerp_angle(a.yaw, yaw, 1.0 - exp(-12.0 * delta))
 
-func put(look: String, a: Act, at: Vector3, tall: float, tint: float, lying := false) -> void:
+## plain: always the lightest model, however close, for the many who only follow.
+func put(look: String, a: Act, at: Vector3, tall: float, tint: float, lying := false, plain := false) -> void:
 	for p in _sides:
 		if p.distance_to(at) > tall * 1.6:
 			return
 	var px := tall * _scale_px / maxf(0.1, _eye.distance_to(at))
-	var level := 1 if _scale_px == 0.0 else 0 if px > 150.0 else 1 if px > 48.0 else 2
+	var level := 2 if plain else 1 if _scale_px == 0.0 else 0 if px > 150.0 else 1 if px > 48.0 else 2
 	var turn := Basis(Vector3.UP, a.yaw)
 	if lying:
 		turn = turn * Basis(Vector3.RIGHT, -PI * 0.5)
@@ -253,7 +263,7 @@ static func _gear(level: int, which := "headgear") -> Texture2DArray:
 
 static func _picture(look: String, who: String, level: int) -> Image:
 	var img := Image.new()
-	img.load_webp_from_buffer(FileAccess.get_file_as_bytes(FIGURES + ("raiders/" if is_raider(look) else "shared/") + who + "_" + LEVELS[level] + ".webp"))
+	img.load_webp_from_buffer(FileAccess.get_file_as_bytes(FIGURES + ("beasts/" if is_beast(look) else "raiders/" if is_raider(look) else "shared/") + who + "_" + LEVELS[level] + ".webp"))
 	img.convert(Image.FORMAT_RGBA8)
 	img.generate_mipmaps()
 	return img
@@ -262,7 +272,7 @@ static func _picture(look: String, who: String, level: int) -> Image:
 static func mesh_of(look: String, level: int) -> ArrayMesh:
 	if _clips.is_empty():
 		_bake()
-	var file := "raiders/humanoid.glb" if is_raider(look) else "shared/shared_heroes.glb"
+	var file := BEAST_FILE if is_beast(look) else "raiders/humanoid.glb" if is_raider(look) else "shared/shared_heroes.glb"
 	var names := _names(look)
 	var spots := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -464,7 +474,12 @@ static func _bake() -> void:
 	var common := 0
 	for clip in ["idle", "walk"] + STRIKES:
 		common = maxi(common, int(_clips[clip][0]) + int(_clips[clip][1]))
-	out.resize((_rows + common) * (bones + 2) * 12)
+	var beast := _rows + common
+	var more_rows := 0
+	var wild := _open(BEAST_FILE)
+	for a: Dictionary in wild.json.animations:
+		more_rows += int(wild.json.accessors[int(a.samplers[0].output)].count)
+	out.resize((beast + more_rows) * (bones + 2) * 12)
 	var more: Dictionary = f.json.extras
 	var grip_l := Vector3(more.grip_l[0], more.grip_l[1], more.grip_l[2])
 	var grip_r := Vector3(more.grip_r[0], more.grip_r[1], more.grip_r[2])
@@ -519,4 +534,47 @@ static func _bake() -> void:
 						out[o + 2] = w.basis.z[axis]
 						out[o + 3] = w.origin[axis]
 						o += 4
-	_poses = ImageTexture.create_from_image(Image.create_from_data((bones + 2) * 3, _rows + common, false, Image.FORMAT_RGBAF, out.to_byte_array()))
+	_bake_beasts(out, beast, (bones + 2) * 12)
+	_poses = ImageTexture.create_from_image(Image.create_from_data((bones + 2) * 3, beast + more_rows, false, Image.FORMAT_RGBAF, out.to_byte_array()))
+
+## The beasts' movements on their own skeleton, in the rows after all others.
+static func _bake_beasts(out: PackedFloat32Array, row: int, wide: int) -> void:
+	var f := _open(BEAST_FILE)
+	var nodes: Array = f.json.nodes
+	var rest: Array[Vector3] = []
+	var home: Array[Vector3] = []
+	var from: Array[int] = []
+	for n: Dictionary in nodes:
+		if n.has("translation"):
+			rest.append(Vector3(n.translation[0], n.translation[1], n.translation[2]))
+			from.append(-1)
+	for i in rest.size():
+		for k: float in nodes[i].get("children", []):
+			from[int(k)] = i
+	for i in rest.size():      # parents come first in the file
+		home.append(rest[i] + (home[from[i]] if from[i] >= 0 else Vector3.ZERO))
+	for a: Dictionary in f.json.animations:
+		var turns := {}
+		var hips := PackedVector3Array()
+		for ch: Dictionary in a.channels:
+			var values := _part(f, a.samplers[int(ch.sampler)].output)
+			if ch.target.path == "rotation":
+				turns[int(ch.target.node)] = values.to_vector4_array()
+			else:
+				hips = values.to_vector3_array()
+		_clips[a.name] = [row, hips.size()]
+		for t in hips.size():
+			var now: Array[Transform3D] = []
+			for i in rest.size():
+				var v: Vector4 = turns[i][t]
+				var mine := Transform3D(Basis(Quaternion(v.x, v.y, v.z, v.w).normalized()), hips[t] if i == 0 else rest[i])
+				now.append(now[from[i]] * mine if from[i] >= 0 else mine)
+				var b := now[i].basis
+				var w := now[i] * -home[i]
+				for axis in 3:
+					var o := row * wide + (i * 3 + axis) * 4
+					out[o] = b.x[axis]
+					out[o + 1] = b.y[axis]
+					out[o + 2] = b.z[axis]
+					out[o + 3] = w[axis]
+			row += 1

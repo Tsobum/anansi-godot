@@ -8,7 +8,7 @@ const TALL := {"r_ogre": 1.75, "r_troll": 1.7, "r_half_giant": 2.0, "r_stone_gia
 	"r_dire_wolf": 1.2, "pet_dire_wolf": 1.3, "pet_scorpion": 1.3, "r_giant_ant": 1.0, "r_giant_toad": 1.2, "r_carrion_crawler": 1.2, "r_giant_scorpion": 1.25, "druid_bear": 1.6}
 const KINDS := {"raider": "r_goblin", "ogre": "r_ogre", "hero_twin": "fighter", "copy": "mage"}
 const BOSSES := {"minotaur_champ": "minotaur", "lich": "dark_lich"} ## whose picture has another name
-const SQUAD_SIZE := 0.74
+const SQUAD_SIZE := 0.58 ## who follows a hero is smaller and always the lightest model (#454)
 
 class Sheet:
 	var multi: MultiMesh
@@ -154,7 +154,7 @@ func draw(delta: float) -> void:
 			b.front = b.front.slerp(b.face.normalized(), 1.0 - exp(-2.5 * delta)).normalized() if absf(b.front.angle_to(b.face)) < 3.0 else b.front.rotated(0.05)
 			for u in Squads.drawn(others):
 				var a := u * 2.4 + i
-				var spot := b.at - b.front * 0.55 + Vector2(cos(a), sin(a)) * (0.30 + 0.13 * sqrt(u))
+				var spot := b.at - b.front * 0.55 + Vector2(cos(a), sin(a)) * (0.26 + 0.105 * sqrt(u))
 				if u >= b.squad.size():
 					b.squad.append(spot)
 					b.squad_acts.append(Bodies.Act.new())
@@ -165,7 +165,7 @@ func draw(delta: float) -> void:
 				var small := SQUAD_SIZE * smoothstep(0.0, 0.45, b.age)
 				if solid:
 					b.squad_acts[u].arms = b.act.arms
-					_stand(b.look, b.squad_acts[u], b.squad[u], gap if moving else b.face, 1 if moving else anim if anim != 1 else 0, 0.0, small * _tall(sprite), step.length() / maxf(delta, 0.001), delta, i + u * 5 + 1, false)
+					_stand(b.look, b.squad_acts[u], b.squad[u], gap if moving else b.face, 1 if moving else anim if anim != 1 else 0, 0.0, small * _tall(sprite), step.length() / maxf(delta, 0.001), delta, i + u * 5 + 1, false, true)
 				else:
 					_put_at(sprite, b.squad[u], gap if moving else b.face, 1 if moving else anim, 0.0, small, i * 0.37 + u * 0.21)
 				shadows = _shade(shadows, b.squad[u], 0.7)
@@ -189,6 +189,8 @@ func draw(delta: float) -> void:
 		if b.look == "" and b.age <= delta:
 			_came += 1
 			b.look = Bodies.look_of(sprite, "", _came)
+			if Bodies.is_beast(b.look):
+				b.act.arms = Bodies.PAWS
 		var tint := 1.0 if r.enraged else 2.0 if ours else 0.0
 		if b.look != "":
 			_stand(b.look, b.act, b.at, b.face, 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
@@ -258,10 +260,10 @@ func _follow(b: Body, x: float, y: float, delta: float, quick: float) -> void:
 		b.face = gap
 
 ## A 3D figure. anim: 0 stands, 1 walks, 2 fights. Its steps follow its speed as far as legs can go.
-func _stand(look: String, act: Bodies.Act, at: Vector2, face: Vector2, anim: int, tint: float, tall: float, speed: float, delta: float, n: int, lying: bool) -> void:
+func _stand(look: String, act: Bodies.Act, at: Vector2, face: Vector2, anim: int, tint: float, tall: float, speed: float, delta: float, n: int, lying: bool, plain := false) -> void:
 	var pace := 1.0 if anim == 0 else clampf(speed / (0.28 * maxf(tall, 0.1)), 0.7, 2.6) if anim == 1 else 1.2
 	bodies.step(act, Bodies.is_raider(look), ["idle", "walk", "strike"][anim], pace, face, delta, n)
-	bodies.put(look, act, Vector3(at.x, view.ground(at), at.y), tall, tint, lying)
+	bodies.put(look, act, Vector3(at.x, view.ground(at), at.y), tall, tint, lying, plain)
 
 # ---------- sheets ----------
 
