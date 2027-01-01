@@ -58,14 +58,17 @@ def body():
     for s in (1, -1): leg(s); arm(s)
 
 
-def leg(s, knee=True):
+def leg(s, knee=True, low=False):
+    """low: leggings down to a low shoe, no boot."""
     K = '.L' if s > 0 else '.R'; x = 1.6 * s; bind(rig.leg(K)); n = pick(9, 5, 3); mid = lambda m: V(x, m[1], 0)
     P = lambda y, r, dx=0.0, z=0.0: [V(x + dx * s + math.sin(q) * r, y, z + math.cos(q) * r) for q in np.linspace(0, 2 * math.pi, n + 1)]
+    if H.L == 2 and low: grid([P(4.4, 1.05, -.25), P(.75, .9)], lambda u, v: cell('pants', tri(u * 2), v), mid); grid([P(.85, .85), P(.02, .95, 0, .35)], lambda u, v: cell('foot', tri(u * 2), v), mid); return
     if H.L == 2: grid([P(4.4, 1.05, -.25), P(2.2, 1.05)], lambda u, v: cell('pants', tri(u * 2), v), mid); grid([P(2.3, 1.0), P(.02, .95, 0, .35)], lambda u, v: cell('boot', tri(u * 2), v), mid); return
-    grid([P(*r) for r in pick([(4.7, 1.0, -.35), (3.5, 1.1, -.08), (2.75, 1.16, .02), (2.2, .92)], [(4.6, 1.0, -.3), (2.9, 1.16), (2.2, .95)])], lambda u, v: cell('pants', tri(u * 2), v), mid)
-    grid([P(*r) for r in pick([(1.62, .8), (.95, .78, 0, .03), (.45, .84, 0, .08)], [(1.6, .82), (.45, .84, 0, .08)])], lambda u, v: cell('boot', tri(u * 2), v), mid)
-    grid([P(*r) for r in pick([(2.3, .95), (2.26, 1.08), (1.46, 1.02)], [(2.3, 1.06), (1.46, 1.02)])], lambda u, v: cell('bootcuff', tri(u * 2), v), mid)
-    if H.L == 0: grid([P(1.46, 1.02), P(1.52, .8)], lambda u, v: cell('boot', tri(u * 2), .1), V(x, 3, 0), dark=.35)
+    if low: grid([P(*r) for r in pick([(4.7, 1.0, -.35), (3.5, 1.1, -.08), (2.6, 1.12, .02), (1.5, .98), (.62, .84, 0, .06)], [(4.6, 1.0, -.3), (2.7, 1.12), (.62, .84, 0, .06)])], lambda u, v: cell('pants', tri(u * 2), v), mid)
+    else: grid([P(*r) for r in pick([(4.7, 1.0, -.35), (3.5, 1.1, -.08), (2.75, 1.16, .02), (2.2, .92)], [(4.6, 1.0, -.3), (2.9, 1.16), (2.2, .95)])], lambda u, v: cell('pants', tri(u * 2), v), mid)
+    if not low: grid([P(*r) for r in pick([(1.62, .8), (.95, .78, 0, .03), (.45, .84, 0, .08)], [(1.6, .82), (.45, .84, 0, .08)])], lambda u, v: cell('boot', tri(u * 2), v), mid)
+    if not low: grid([P(*r) for r in pick([(2.3, .95), (2.26, 1.08), (1.46, 1.02)], [(2.3, 1.06), (1.46, 1.02)])], lambda u, v: cell('bootcuff', tri(u * 2), v), mid)
+    if H.L == 0 and not low: grid([P(1.46, 1.02), P(1.52, .8)], lambda u, v: cell('boot', tri(u * 2), .1), V(x, 3, 0), dark=.35)
     # knee plate: a hexagon with a ridge
     if knee: bind(lambda q: {'Calf' + K: .55, 'Thigh' + K: .45}); o = [(.5, 0), (.97, .27), (.98, .7), (.5, 1), (.02, .7), (.03, .27)]; c = V(x, 2.36, 1.52); k = [V(x + (u - .5) * 1.4, 3.02 - 1.36 * v, 1.26 - .42 * abs(u - .5) * 2) for u, v in o]; put([(k[i], k[(i + 1) % 6], c) for i in range(6)], [(cell('knee', *o[i]), cell('knee', *o[(i + 1) % 6]), cell('knee', .45, .42)) for i in range(6)], V(x, 2.36, .2), False)
     # boot
