@@ -23,6 +23,14 @@
   "skeleton": [
    "body-bones",
    "head-skull"
+  ],
+  "lich": [
+   "body-bones",
+   "head-skull"
+  ],
+  "lich_2": [
+   "body-bones",
+   "head-skull"
   ]
  },
  "pieces": {
@@ -96,6 +104,30 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "chest-humanoid",
+    "death_knight",
+    "death",
+    "death_knight"
+   ],
+   [
+    "chest-humanoid",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "chest-bones",
+    "lich",
+    "lich",
+    "lich"
+   ],
+   [
+    "chest-bones",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "cloth": [
@@ -161,6 +193,30 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "cloth-humanoid",
+    "death_knight",
+    "death",
+    "death_knight"
+   ],
+   [
+    "cloth-humanoid",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "cloth-robe",
+    "lich",
+    "lich",
+    "lich"
+   ],
+   [
+    "cloth-robe",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "bracer": [
@@ -225,6 +281,30 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "bracer-humanoid",
+    "death_knight",
+    "death",
+    "death_knight"
+   ],
+   [
+    "bracer-humanoid",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "bracer-humanoid",
+    "lich",
+    "lich",
+    "lich"
+   ],
+   [
+    "bracer-humanoid",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "heavy_bracer": [
@@ -279,6 +359,30 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "helmet-hair",
+    "death_knight",
+    "death",
+    "death_knight"
+   ],
+   [
+    "helmet-hair2",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "helmet-crown",
+    "lich",
+    "lich",
+    "lich"
+   ],
+   [
+    "helmet-nemes",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "beard": [
@@ -287,6 +391,12 @@
     "stone_giant",
     "stone",
     "stone_giant"
+   ],
+   [
+    "beard-nemes",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "belly": [
@@ -299,6 +409,12 @@
     "belly-badge",
     "half_giant",
     "arena"
+   ],
+   [
+    "belly-crest",
+    "death_knight",
+    "death",
+    "death_knight"
    ]
   ],
   "shoulder": [
@@ -338,6 +454,30 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "shoulder-skull",
+    "death_knight",
+    "death",
+    "death_knight"
+   ],
+   [
+    "shoulder-guard",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "shoulder-thorns",
+    "lich",
+    "lich",
+    "lich"
+   ],
+   [
+    "shoulder-thorns",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "collar": [
@@ -393,6 +533,24 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "collar-skulls",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "collar-mantle",
+    "lich",
+    "lich",
+    "lich"
+   ],
+   [
+    "collar-mantle2",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "hair": [
@@ -439,6 +597,24 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "feet-cop",
+    "death_knight",
+    "death",
+    "death_knight"
+   ],
+   [
+    "feet-cop",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "feet-greave",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ],
   "hand": [
@@ -465,6 +641,32 @@
     "storm_giant",
     "storm",
     "storm_giant"
+   ],
+   [
+    "cape-dread",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ]
+  ],
+  "bracer2": [
+   [
+    "bracer2-slab",
+    "death_knight_2",
+    "death",
+    "death_knight_2"
+   ],
+   [
+    "bracer2-staff",
+    "lich",
+    "lich",
+    "lich"
+   ],
+   [
+    "bracer2-orb",
+    "lich_2",
+    "lich",
+    "lich_2"
    ]
   ]
  }
