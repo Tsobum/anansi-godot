@@ -41,6 +41,8 @@ func show_battle(b: StressBattle) -> void:
 	for i in b.count:
 		_looks[i] = Bodies.look_of(b.sprite[i], "Wren" if i % 2 == 0 else "Bram", i)
 		_acts.append(Bodies.Act.new())
+		if Bodies.LOOKS.has(b.sprite[i]):
+			_acts[i].arms = Bodies.arms_of(b.sprite[i])
 		if _looks[i] != "":
 			continue
 		if not groups.has(b.sprite[i]):

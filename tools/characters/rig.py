@@ -45,7 +45,7 @@ def four(w):
     w = sorted(((v, NAMES.index(k)) for k, v in w.items() if v > .004), reverse=True)[:4]; s = sum(v for v, _ in w); w += [(0, 0)] * (4 - len(w)); return [i for _, i in w] + [v / s for v, _ in w]
 
 
-def write(path, meshes, moves=None):
+def write(path, meshes, moves=None, extras=None):
     """meshes: name -> dict p n uv shade way b(8) idx, in game size. moves: name -> (times, {bone: quaternions}, hips places)."""
     blob, views, acc, out = b'', [], [], []
     def add(a, kind, ty, target=None, mm=False, unit=False):
@@ -70,6 +70,7 @@ def write(path, meshes, moves=None):
         anim.append({'name': name, 'samplers': sam, 'channels': ch})
     j = {'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': [0] + list(range(len(NAMES), len(nodes)))}], 'nodes': nodes, 'skins': [skin], 'accessors': acc, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}
     if out: j['meshes'] = out
+    if extras: j['extras'] = extras
     if anim: j['animations'] = anim
     j = json.dumps(j).encode(); j += b' ' * (-len(j) % 4)
     open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(blob)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(blob), b'BIN\0') + blob)

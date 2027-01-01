@@ -162,4 +162,4 @@ if __name__ == '__main__':
     lib = [Clips(f) for f in sys.argv[1:]]; out = {}
     for name, (clips, loop, off) in MOVES.items():
         src = next(l for l in lib if clips[0] in l.clip); t, q, h, speed = carry(src, clips, loop, off); out[name] = join((t, q, h), out['ready']) if name.startswith('strike') else (t, q, h); t, q, h = out[name]; print('STAT', name, 'seconds', round(t[-1], 2), 'hips', h[:, 1].min().round(3), h[:, 1].max().round(3), 'speed over the ground', round(speed, 2) if name == 'walk' else '')
-    rig.write(OUT, {}, out)
+    import holds; holds.add(sys.modules[__name__], FPS, out); rig.write(OUT, {}, out, {'drawn': holds.DRAWN, 'nock': (holds.NOCK * SCALE).tolist(), 'grip_l': (holds.GRIP['.L'] * SCALE).tolist(), 'grip_r': (holds.GRIP['.R'] * SCALE).tolist()})
