@@ -57,6 +57,7 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `tools/characters/paladin_3.py` is the male paladin: white plate with gold, dragon shoulder, fur collar, full blue cloak (3,414 / 847 / 200 triangles). His great sword is the gear model `great_sword` of `headgear.py`.
 - `tools/characters/paladin_4.py` is the second male paladin: golden plate, griffin shoulders, white scarf, moustache, full white cloak (3,110 / 770 / 213 triangles).
 - `tools/characters/astrologer_2.py` is the male astrologer: black coat with gold edges, sun and moon, high collar, full night-sky cloak with golden compasses (2,930 / 674 / 197 triangles).
+- `tools/characters/pirate_2.py` is the male pirate: linen shirt, belts, gauntlets, full brown hooded cloak with a torn hem (2,740 / 644 / 185 triangles); his sheathed sword is the gear `hip_sword` (188 / 120 / 12).
 - New models are made in `tools/building_kit` (its README says how). `tools/fit_building.gd` only fits models from the older kit, like tier 2 of the bath.
 - Balance: `tools/balance.gd` plays whole cycle 1 campaigns by itself and compares the classes; any number can be tried from the command line (its header shows how).
 - Sound: `game/music.gd` plays "Brand New Day" in peace and "Battle Theme" in raids; in a browser the page streams `music/*.mp3` (CI copies them), elsewhere they come from `assets/music`. `game/sfx.gd` makes every sound itself from its `BOOK`; `HEARD` in `play.gd` says which event makes which. Loudness is in the menu.

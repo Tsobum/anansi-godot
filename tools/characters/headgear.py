@@ -1,5 +1,5 @@
 # Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE] [leaf_hood PICTURE] [white_hood PICTURE] [great_sword PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb, leaf_hood.glb, white_hood.glb, great_sword.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) the archer the third forest ranger, the second cleric or the third paladin also their patches in the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE] [leaf_hood PICTURE] [white_hood PICTURE] [great_sword PICTURE] [hip_sword PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb, leaf_hood.glb, white_hood.glb, great_sword.glb, hip_sword.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) the archer the third forest ranger, the second cleric the third paladin or the second pirate also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +11,7 @@ from flat import tri
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/'
 H.N = 1024; H.CELL = {'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20),
     'crown': (516, 0, 300, 220), 'brim': (516, 224, 240, 88), 'under': (516, 316, 240, 88), 'ribbon': (516, 408, 160, 40), 'star': (820, 0, 120, 124), 'cat': (820, 128, 128, 108), 'fur': (820, 240, 96, 72), 'ear': (920, 240, 48, 64),
-    'blackF': (0, 516, 252, 216), 'blackB': (0, 736, 252, 232), 'mask': (256, 516, 300, 324), 'greenF': (560, 516, 252, 216), 'greenB': (560, 736, 252, 232), 'leafF': (816, 516, 204, 176), 'leafB': (816, 696, 204, 188), 'sprig': (764, 316, 192, 176), 'whiteF': (256, 844, 204, 176), 'whiteB': (816, 888, 204, 136), 'blue': (560, 972, 64, 48), 'blade': (516, 452, 240, 56), 'grip': (632, 972, 96, 32), 'gem': (736, 972, 32, 32)}     # gold: across a stroke of metal
+    'blackF': (0, 516, 252, 216), 'blackB': (0, 736, 252, 232), 'mask': (256, 516, 300, 324), 'greenF': (560, 516, 252, 216), 'greenB': (560, 736, 252, 232), 'leafF': (816, 516, 204, 176), 'leafB': (816, 696, 204, 188), 'sprig': (764, 316, 192, 176), 'whiteF': (256, 844, 204, 176), 'whiteB': (816, 888, 204, 136), 'blue': (560, 972, 64, 48), 'blade': (516, 452, 240, 56), 'grip': (632, 972, 96, 32), 'gem': (736, 972, 32, 32), 'scabbard': (464, 848, 88, 28), 'gripblue': (464, 880, 88, 28), 'gripbrown': (464, 912, 88, 28), 'black': (464, 944, 88, 60), 'sand': (772, 972, 40, 32)}     # gold: across a stroke of metal
 
 
 flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232)),
@@ -54,6 +54,10 @@ def painted(what, path):
         s.save(OUT + 'headgear.png'); return
     if what == 'great_sword':
         q = {'blade': ('b', ((757, 701), (287, 1411), (373, 1469), (843, 759)), (240, 56)), 'grip': ('b', ((960, 478), (852, 630), (880, 650), (988, 496)), (96, 32)), 'gem': ('b', ((830, 668), (848, 688), (834, 706), (816, 690)), (32, 32))}
+        for k, c in flat.straight(pic, q).items(): s.paste(c, H.CELL[k][:2])
+        s.save(OUT + 'headgear.png'); return
+    if what in ('hip_sword', 'back_sword'):
+        q = {'scabbard': ('f', ((372, 1190), (258, 1428), (296, 1446), (416, 1208)), (88, 28)), 'gripblue': ('f', ((488, 1002), (436, 1100), (456, 1112), (509, 1010)), (88, 28))} if what == 'hip_sword' else {'gripbrown': ('b', ((945, 562), (855, 672), (884, 694), (978, 588)), (88, 28)), 'sand': ('b', ((1000, 630), (1016, 630), (1018, 700), (1002, 700)), (40, 32))}
         for k, c in flat.straight(pic, q).items(): s.paste(c, H.CELL[k][:2])
         s.save(OUT + 'headgear.png'); return
     if what == 'hood':
@@ -215,6 +219,19 @@ def quiver(a=V(2.5, 9.35, -2.95), b=V(.15, 5.45, -3.12), size=1.0, hold=rig.only
         S = [V(.95, 6.6, -2.55), V(-.1, 7.35, -2.62), V(-1.2, 8.15, -2.56), V(-1.95, 8.75, -2.1)][::pick(1, 3)]; grid([[q + V(.09, .15, 0), q - V(.09, .15, 0)] for q in S], lambda u, v: cell('strap', v, u), lambda m: m + V(0, 0, 1), smooth=False)
 
 
+def sheathed(a, b, grip, follow, up=V(0, 0, 1)):
+    """A sword in its sheath. a: the middle of its guard, b: the end of the sheath."""
+    H.part('Sword'); bind(follow); long = np.linalg.norm(b - a); d = (b - a) / long; x = np.cross(d, up); x /= np.linalg.norm(x); at = lambda t, s=0.0: a + d * t + x * s; n = pick(6, 4, 3)
+    H.tube([at(.1), at(long * .5), at(long - 1.0)], [.36, .34, .31], n, 'scabbard', .5, False, 1, 0, up) if H.L < 2 else H.tube([at(0), at(long)], [.38, .2], 3, 'scabbard', .6, False, 1, 0, up)
+    H.tube([at(-.1), at(-1.75)], [.19, .17], n, grip, 1, False, 1, 0, up)
+    if H.L == 2: return
+    H.tube([at(long - 1.05), at(long - .45), at(long)], [.37, .33, .03], n, 'gold', .6, False, 1, 0, up); H.tube([at(-1.7), at(-1.85), at(-2.1), at(-2.25)], [.2, .3, .32, .16], pick(6, 4), 'gold', 1, True, 1, 0, up)
+    for s in (1, -1): H.tube([at(0), at(-.03, .5 * s), at(-.18, .95 * s), at(-.22, 1.15 * s)], [.24, .13, .15, .17], pick(5, 3), 'gold', .8, True, 1, 0, up)
+
+
+def hip_sword(): sheathed(V(-2.1, 4.95, 1.75), V(-3.55, .95, .35), 'gripblue', rig.skirt)     # the pirate's, at his right hip
+
+
 def hip_quiver(): quiver(V(-3.0, 5.5, -.75), V(-2.15, 3.35, -1.5), .72, rig.skirt, False)     # a small one at the right hip, with the same paint
 
 
@@ -279,4 +296,4 @@ def cat():
 
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver), ('leaf_hood', leaf_hood), ('white_hood', white_hood), ('great_sword', great_sword)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver), ('leaf_hood', leaf_hood), ('white_hood', white_hood), ('great_sword', great_sword), ('hip_sword', hip_sword)): H.OUT = OUT + name; H.save(flat.build((f,)))
