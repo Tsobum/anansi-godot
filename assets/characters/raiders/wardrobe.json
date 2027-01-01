@@ -1,0 +1,130 @@
+{
+ "skins": [
+  "ogre",
+  "orc",
+  "hobgoblin"
+ ],
+ "pieces": {
+  "chest": [
+   [
+    "chest-humanoid",
+    "ogre",
+    "bone",
+    "ogre"
+   ],
+   [
+    "chest-humanoid",
+    "orc",
+    "leather"
+   ],
+   [
+    "chest-humanoid",
+    "hobgoblin",
+    "iron"
+   ]
+  ],
+  "cloth": [
+   [
+    "cloth-humanoid",
+    "ogre",
+    "bone"
+   ],
+   [
+    "cloth-humanoid",
+    "orc",
+    "leather"
+   ],
+   [
+    "cloth-humanoid",
+    "hobgoblin",
+    "iron"
+   ]
+  ],
+  "bracer": [
+   [
+    "bracer-humanoid",
+    "ogre",
+    "bone"
+   ],
+   [
+    "bracer-humanoid",
+    "orc",
+    "leather"
+   ],
+   [
+    "bracer-humanoid",
+    "hobgoblin",
+    "iron"
+   ]
+  ],
+  "heavy_bracer": [
+   [
+    "bracer2-heavy",
+    "ogre",
+    "bone"
+   ]
+  ],
+  "helmet": [
+   [
+    "helmet-spiked",
+    "orc",
+    "leather"
+   ],
+   [
+    "helmet-visor",
+    "hobgoblin",
+    "iron"
+   ]
+  ],
+  "shoulder": [
+   [
+    "shoulder-plate",
+    "ogre",
+    "bone"
+   ],
+   [
+    "shoulder-spiked",
+    "orc",
+    "leather"
+   ],
+   [
+    "shoulder-layered",
+    "hobgoblin",
+    "iron"
+   ]
+  ],
+  "collar": [
+   [
+    "collar-studded",
+    "orc",
+    "leather"
+   ]
+  ],
+  "hair": [
+   [
+    "collar-studded",
+    "hobgoblin",
+    "iron"
+   ]
+  ],
+  "feet": [
+   [
+    "feet-boots",
+    "orc",
+    "leather"
+   ],
+   [
+    "feet-greaves",
+    "hobgoblin",
+    "iron"
+   ]
+  ],
+  "hand": [
+   [
+    "bracer2-sword",
+    "hobgoblin",
+    "iron"
+   ]
+  ]
+ }
+}
