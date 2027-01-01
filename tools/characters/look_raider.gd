@@ -2,8 +2,8 @@ extends "res://tools/characters/look.gd"
 ## A raider of the shared humanoid body:  godot --path . --script res://tools/characters/look_raider.gd -- OUT_FOLDER NAME
 ## bare.png (only the body, loincloth and bracers) and armour.png: four sides; levels.png (near, raid, far); moves.png
 
-const BARE := ["body", "head", "cloth", "bracer"]
-const ARMOUR := ["body", "head", "cloth", "bracer", "bracer2", "plate"]
+var bare: Array = []
+var full: Array = []
 
 func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
@@ -11,24 +11,26 @@ func _initialize() -> void:
 	out = args[0]
 	_studio()
 	var who := args[1]
+	full = JSON.parse_string(FileAccess.get_file_as_string(DIR + "raiders/looks.json"))[who]
+	bare = full.filter(func(w: String) -> bool: return w.ends_with("-humanoid"))
 	var all := _read("raiders/humanoid.glb")
 	moves = (_read("hero_moves.glb").find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	await process_frame
-	for set_: Array in [["bare", BARE], ["armour", ARMOUR]]:
+	for set_: Array in [["bare", bare], ["armour", full]]:
 		var row := []
 		for i in 4:
 			row.append([all, set_[1], who, ["near", [30.0, 180.0, -45.0, -90.0][i], (i - 1.5) * 1.5], 1.0])
 		await _row(set_[0], row, Vector2i(2000, 700), 2.1, 8.0)
 	var row := []
 	for i in 6:
-		row.append([all, ARMOUR, who, [LEVELS[i / 2], [30.0, 200.0][i % 2], (i - 2.5) * 1.5, "idle", 0.1], 1.0])
+		row.append([all, full, who, [LEVELS[i / 2], [30.0, 200.0][i % 2], (i - 2.5) * 1.5, "idle", 0.1], 1.0])
 	await _row("levels", row, Vector2i(2400, 600), 2.25, 10.0)
 	row = []
 	var names := ["idle", "walk", "walk", "strike_1", "strike_1", "strike_2", "strike_3"]
 	var n := 0
 	for m in names:
 		if moves.has_animation(m):
-			row.append([all, ARMOUR, who, ["near", 30.0, (n - 3) * 1.7, m, moves.get_animation(m).length * [0.3, 0.1, 0.6, 0.35, 0.6, 0.4, 0.95][n]], 1.0])
+			row.append([all, full, who, ["near", 30.0, (n - 3) * 1.7, m, moves.get_animation(m).length * [0.3, 0.1, 0.6, 0.35, 0.6, 0.4, 0.95][n]], 1.0])
 		n += 1
 	await _row("moves", row, Vector2i(2600, 600), 2.5, 10.0)
 	quit()
@@ -41,7 +43,7 @@ func _row(name_: String, what: Array, size: Vector2i, tall: float, down: float) 
 		var w: Array = one[3]
 		body = one[0].duplicate()
 		for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-			if not str(mi.name).get_slice("-", 0) in one[1]:
+			if not str(mi.name).rsplit("_", true, 1)[0] in one[1]:
 				mi.free()
 		paint = _sheet("shared/../raiders/%s_%s" % [one[2], w[0]])
 		gear.clear()
