@@ -56,3 +56,38 @@ func test_everyone_is_drawn() -> void:
 	b.done()
 	assert_eq(b.drawn, 30)
 	assert_gt(b.triangles, 10000)
+
+func test_weapons_in_hand() -> void:
+	var shapes := Bodies.SHAPES.values() + Bodies.FIRST.values()
+	for shape: String in shapes:
+		if shape == "":
+			continue
+		for level in [0, 1, 2]:
+			assert_between(Bodies.weapon_mesh(shape, false, level).get_meta("triangles"), 10, [401, 101, 61][level], shape)
+	for c: String in Bodies.LOOKS:
+		assert_ne(Bodies.arms_of(c)[1], "", c + " starts with a weapon")
+	assert_eq(Bodies.arms_of("thief"), ["pair", "dagger", "dagger"])
+	assert_eq(Bodies.arms_of("archer"), ["bow", "bow", ""])
+	var data := MasterData.new()
+	for row: Dictionary in data.rows("Equipment"):
+		if Item.slot_of(row.equipment_type) == Item.WEAPON:
+			assert_has(Bodies.SHAPES, row.equipment_type, row.id)
+			if row.kind == "family" and row.equipment_type != "Fist Weapons":
+				assert_has(Bodies.SHAPES, row.id)
+	assert_eq(Bodies.arms_of("fighter", {Item.WEAPON: Item.new(data, "wpn_halberd")}), ["pole", "halberd", ""])
+	assert_eq(Bodies.arms_of("thief", {Item.WEAPON: Item.new(data, "wpn_knife"), Item.OFF_HAND: Item.new(data, "wpn_short_sword")}), ["pair", "kukri", "leaf_blade"])
+
+func test_every_hold_moves() -> void:
+	var b: Bodies = add_child_autofree(Bodies.new())
+	for held: String in Bodies.HITS:
+		var a := Bodies.Act.new()
+		a.arms = [held, "arming_sword" if held != "" else "", ""]
+		for want in ["idle", "walk", "strike"]:
+			b.step(a, false, want, 1.0, Vector2(0, 1), 0.05, 1)
+			assert_has(Bodies._clips, a.clip)
+			if want == "strike":
+				assert_has(Bodies.HITS[held], a.clip)
+		b.begin()
+		b.put("knight", a, Vector3.ZERO, 1.15, 0.0)
+		b.done()
+		assert_eq(b.drawn, 1, "a weapon is not a fighter")

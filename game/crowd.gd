@@ -142,6 +142,7 @@ func draw(delta: float) -> void:
 		var solid := b.look != "" and not h.bear
 		var size := (1.35 if h.is_avatar() else 1.0) * smoothstep(0.0, 0.45, b.age)
 		if solid:
+			b.act.arms = Bodies.arms_of(h.class_id, h.gear)
 			_stand(b.look, b.act, b.at, b.face, 0 if down else anim, tint, size * _tall(sprite), b.speed, delta, i, down)
 		else:
 			_put(sprite, b, anim, tint, size, i * 0.37)
@@ -163,6 +164,7 @@ func draw(delta: float) -> void:
 				var moving := step.length() > 0.35 * delta
 				var small := SQUAD_SIZE * smoothstep(0.0, 0.45, b.age)
 				if solid:
+					b.squad_acts[u].arms = b.act.arms
 					_stand(b.look, b.squad_acts[u], b.squad[u], gap if moving else b.face, 1 if moving else anim if anim != 1 else 0, 0.0, small * _tall(sprite), step.length() / maxf(delta, 0.001), delta, i + u * 5 + 1, false)
 				else:
 					_put_at(sprite, b.squad[u], gap if moving else b.face, 1 if moving else anim, 0.0, small, i * 0.37 + u * 0.21)

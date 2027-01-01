@@ -17,6 +17,19 @@ const BOSSES := {"boss_frost_giant": "frost_giant"}
 const DRESSES := 6      ## how many different outfits walk about for each kind of raider; the first is as the owner drew him
 const HIGH := 1.6       ## a model's height
 const STRIKES: Array[String] = ["strike_1", "strike_2", "strike_3"]
+## What a weapon of the game looks like (#375: few shapes), by its family, else by its type.
+const SHAPES := {"wpn_flamberge": "great_sword", "wpn_short_sword": "leaf_blade", "wpn_iron_sword": "arming_sword", "wpn_steel_blade": "offset_sword", "wpn_rapier": "arming_sword", "wpn_cutlass": "cutlass", "wpn_scimitar": "scimitar",
+	"wpn_katana": "kriegmesser", "wpn_daito": "kriegmesser", "wpn_wakizashi": "kriegmesser", "wpn_ninjato": "kriegmesser", "wpn_knife": "kukri", "wpn_dagger": "dagger", "wpn_mace_sun": "war_hammer", "wpn_hammer": "double_hammer", "wpn_morningstar": "spiked_club",
+	"wpn_war_club": "macuahuitl", "wpn_great_axe": "double_axe", "wpn_spear": "spear", "wpn_lance": "flared_spear", "wpn_trident": "pitchfork", "wpn_halberd": "halberd", "wpn_oak_staff": "wizard_staff", "wpn_crystal_rod": "wizard_staff",
+	"wpn_bow": "bow", "wpn_long_bow": "bow", "wpn_crossbow": "crossbow",
+	"One-handed Sword": "arming_sword", "One-handed Mace / Flail": "war_hammer", "Dagger": "dagger", "Two-handed Weapon": "great_sword", "Katana": "kriegmesser", "Staff": "wizard_staff", "Bow": "bow", "Fist Weapons": ""}
+## What they carry before they own a weapon.
+const FIRST := {"fighter": "arming_sword", "knight": "great_sword", "paladin": "great_sword", "cleric": "war_hammer", "mage": "wizard_staff", "astrologer": "wizard_staff", "red_wizard": "wizard_staff", "druid": "wizard_staff",
+	"thief": "dagger", "assassin": "kukri", "pirate": "cutlass", "archer": "bow", "forest_ranger": "bow", "fire_ranger": "bow", "arctic_ranger": "bow"}
+const PAIRS: Array[String] = ["thief", "assassin"]      ## one blade in each hand
+## How a shape is held; all others as a blade.
+const HELD := {"great_sword": "heavy", "double_axe": "heavy", "macuahuitl": "heavy", "double_hammer": "blade", "spear": "pole", "flared_spear": "pole", "pitchfork": "pole", "halberd": "pole", "wizard_staff": "staff", "bow": "bow", "crossbow": "crossbow"}
+const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"]}
 const FPS := 30.0
 const BLEND := 0.16     ## seconds from one movement into the next
 
@@ -30,11 +43,15 @@ class Act:
 	var old := 0.0
 	var left := 0.0
 	var yaw := INF
+	var arms: Array = NONE      ## how the weapon is held, what is in the right hand, what in the left
+
+const NONE := ["", "", ""]
 
 class Group:
 	var multi: MultiMesh
 	var buffer := PackedFloat32Array()
 	var used := 0
+	var weapon := false
 
 static var _box: Wardrobe
 static var _files := {}       ## model file -> {bytes, json, mesh by name}
@@ -68,7 +85,32 @@ static func look_of(sprite: String, who: String, n: int) -> String:
 		return "%s#%d" % [RAIDERS[sprite], posmod(n, DRESSES)]
 	return BOSSES.get(sprite, "")
 
+## What a hero holds: how, in the right hand, in the left. `gear`: what they own, by slot.
+static func arms_of(class_id: String, gear: Dictionary = {}) -> Array:
+	var shape: String = FIRST.get(class_id, "")
+	var left := ""
+	if gear.has(Item.WEAPON):
+		var it: Item = gear[Item.WEAPON]
+		shape = SHAPES.get(it.family, SHAPES.get(it.type, shape))
+	var held: String = HELD.get(shape, "blade" if shape != "" else "")
+	if held == "blade":
+		var other: Item = gear.get(Item.OFF_HAND)
+		if other != null:
+			left = SHAPES.get(other.family, SHAPES.get(other.type, ""))
+		elif class_id in PAIRS:
+			left = shape
+		if left != "":
+			held = "pair"
+	return [held, shape, left]
+
 static func pieces_of(look: String) -> Dictionary:
+	var all := _pieces_of(look)
+	for slot: String in all.keys():      # swords painted on the back: now they are held
+		if slot == "sword" or all[slot].shape in ["back-great_sword", "back-hip_sword"]:
+			all.erase(slot)
+	return all
+
+static func _pieces_of(look: String) -> Dictionary:
 	if look.contains("#"):
 		var skin := look.get_slice("#", 0)
 		var n := int(look.get_slice("#", 1))
@@ -85,7 +127,7 @@ func begin() -> void:
 	drawn = 0
 	_loaded = false
 	for g: Group in _groups.values():
-		g.used = 0
+		g.buffer.clear()
 	_sides.clear()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam != null:
@@ -99,14 +141,18 @@ func step(a: Act, raider: bool, want: String, pace: float, face: Vector2, delta:
 	if _clips.is_empty():
 		_bake()
 	a.t += delta * pace
+	var held: String = a.arms[0]
+	var hits: Array = HITS[held]
 	if want == "strike":
-		want = a.clip if a.clip.begins_with("strike") and a.t * FPS < _clips[a.clip][1] - 1 else STRIKES[posmod(n + int(a.t * 7.0), 3)]
+		want = a.clip if a.clip in hits and a.t * FPS < _clips[a.clip][1] - 1 else hits[posmod(n + int(a.t * 7.0), hits.size())]
 		if want == a.clip and a.t * FPS >= _clips[want][1] - 1:
 			a.t = 0.0
+	elif held != "":
+		want = ("pole" if held == "staff" else held) + "_" + want
 	if want != a.clip:
 		a.old = a.row
 		a.left = BLEND if a.clip != "" else 0.0
-		a.t = 0.0 if want.begins_with("strike") else fposmod(n * 0.37, 1.0) if a.clip == "" else 0.0
+		a.t = fposmod(n * 0.37, 1.0) if a.clip == "" else 0.0
 		a.clip = want
 	a.left = maxf(0.0, a.left - delta)
 	var clip: Array = _clips[want]
@@ -120,41 +166,31 @@ func put(look: String, a: Act, at: Vector3, tall: float, tint: float, lying := f
 			return
 	var px := tall * _scale_px / maxf(0.1, _eye.distance_to(at))
 	var level := 1 if _scale_px == 0.0 else 0 if px > 150.0 else 1 if px > 48.0 else 2
-	var g := _group(look, level)
-	if g.used >= g.multi.instance_count:
-		g.multi.instance_count *= 2
-		g.buffer.resize(g.multi.instance_count * 16)
-	var o := g.used * 16
-	g.used += 1
 	var turn := Basis(Vector3.UP, a.yaw)
 	if lying:
 		turn = turn * Basis(Vector3.RIGHT, -PI * 0.5)
 		at.y += 0.16 * tall
 	turn = turn.scaled(Vector3.ONE * tall / HIGH)
-	var buf := g.buffer
-	buf[o] = turn.x.x
-	buf[o + 1] = turn.y.x
-	buf[o + 2] = turn.z.x
-	buf[o + 3] = at.x
-	buf[o + 4] = turn.x.y
-	buf[o + 5] = turn.y.y
-	buf[o + 6] = turn.z.y
-	buf[o + 7] = at.y
-	buf[o + 8] = turn.x.z
-	buf[o + 9] = turn.y.z
-	buf[o + 10] = turn.z.z
-	buf[o + 11] = at.z
-	buf[o + 12] = a.row
-	buf[o + 13] = a.old
-	buf[o + 14] = a.left / BLEND
-	buf[o + 15] = tint
+	var x := turn.x
+	var y := turn.y
+	var z := turn.z
+	var one := PackedFloat32Array([x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z, a.row, a.old, a.left / BLEND, tint])
+	_group(look, level).buffer.append_array(one)
+	if a.arms[1] != "":      # weapons follow the same bones, so they take the same place
+		_group("right:" + a.arms[1], level).buffer.append_array(one)
+	if a.arms[2] != "":
+		_group("left:" + a.arms[2], level).buffer.append_array(one)
 
 func done() -> void:
 	for g: Group in _groups.values():
+		g.used = g.buffer.size() / 16
+		if g.used > g.multi.instance_count:
+			g.multi.instance_count = nearest_po2(g.used)
 		g.multi.visible_instance_count = g.used
 		if g.used > 0:
+			g.buffer.resize(g.multi.instance_count * 16)
 			g.multi.buffer = g.buffer
-			drawn += g.used
+			drawn += 0 if g.weapon else g.used
 			triangles += g.used * int(g.multi.mesh.get_meta("triangles"))
 
 # ---------- looks ----------
@@ -162,19 +198,19 @@ func done() -> void:
 func _group(look: String, level: int) -> Group:
 	var key := "%s/%d" % [look, level]
 	if not _groups.has(key):
-		if level == 0 and not _sheets.has(_sheet_key(look, 0)):      # big sheets one at a time, so that zooming in never stutters
+		if level == 0 and not look.contains(":") and not _sheets.has(_sheet_key(look, 0)):      # big sheets one at a time, so that zooming in never stutters
 			if _loaded:
 				return _group(look, 1)
 			_loaded = true
 		var g := Group.new()
+		g.weapon = look.contains(":")
 		g.multi = MultiMesh.new()
 		g.multi.transform_format = MultiMesh.TRANSFORM_3D
 		g.multi.use_custom_data = true
-		g.multi.mesh = mesh_of(look, level)
+		g.multi.mesh = weapon_mesh(look.get_slice(":", 1), look.begins_with("left"), level) if g.weapon else mesh_of(look, level)
 		g.multi.instance_count = 8
 		g.multi.visible_instance_count = 0
 		g.multi.custom_aabb = AABB(Vector3(-10, -5, -10), Vector3(120, 30, 120))
-		g.buffer.resize(8 * 16)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = g.multi
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -206,12 +242,12 @@ static func _stack(look: String, level: int) -> Texture2DArray:
 		_sheets[key] = tex
 	return _sheets[key]
 
-## The sheet of all headgear, as a stack of one.
-static func _gear(level: int) -> Texture2DArray:
-	var key := "headgear/" + LEVELS[level]
+## The sheet of all headgear (or weapons), as a stack of one.
+static func _gear(level: int, which := "headgear") -> Texture2DArray:
+	var key := which + "/" + LEVELS[level]
 	if not _sheets.has(key):
 		var tex := Texture2DArray.new()
-		tex.create_from_images([_picture("fighter", "headgear", level)])
+		tex.create_from_images([_picture("fighter", which, level)])
 		_sheets[key] = tex
 	return _sheets[key]
 
@@ -281,19 +317,67 @@ static func mesh_of(look: String, level: int) -> ArrayMesh:
 		arrays[Mesh.ARRAY_CUSTOM2] = ways
 		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 	arrays[Mesh.ARRAY_INDEX] = index
+	return _finish(arrays, flags, level, _stack(look, level), _gear(level))
+
+## A weapon as a mesh that follows the hand. All are made for the right hand, the bow for the left; the other hand's is its mirror image.
+static func weapon_mesh(shape: String, left: bool, level: int) -> ArrayMesh:
+	if _clips.is_empty():
+		_bake()
+	var m := _mesh("shared/weapons.glb", shape + "_" + LEVELS[level])
+	var spots: PackedVector3Array = m.spots
+	var normals: PackedVector3Array = m.normals
+	var joints: PackedByteArray = m.joints
+	var ways: PackedFloat32Array = m.ways
+	var index: PackedInt32Array = m.index
+	var uv2 := PackedVector2Array()
+	for i in spots.size():
+		uv2.append(Vector2(-1, m.shade[i * 4] / 255.0))
+	if left:
+		var hand := _bone("Hand.L")
+		for i in spots.size():
+			spots[i].x = -spots[i].x
+			normals[i].x = -normals[i].x
+			ways[i * 4] = -ways[i * 4]
+			joints[i * 4] = hand
+	else:
+		for i in range(0, index.size(), 3):
+			var k := index[i + 1]
+			index[i + 1] = index[i + 2]
+			index[i + 2] = k
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = spots
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = m.uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_CUSTOM0] = joints
+	arrays[Mesh.ARRAY_CUSTOM1] = m.shares
+	arrays[Mesh.ARRAY_INDEX] = index
+	var flags := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var dyes := PackedByteArray()
+	dyes.resize(spots.size() * 4)
+	arrays[Mesh.ARRAY_CUSTOM3] = dyes
+	flags |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
+	if level == 0:
+		arrays[Mesh.ARRAY_CUSTOM2] = ways
+		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+	return _finish(arrays, flags, level, _gear(level, "weapons"), _gear(level, "weapons"))
+
+static func _finish(arrays: Array, flags: int, level: int, paint: Texture2DArray, gear: Texture2DArray) -> ArrayMesh:
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 	mesh.set_meta("triangles", index.size() / 3)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://game/shaders/body.gdshader")
 	mat.set_shader_parameter("poses", _poses)
-	mat.set_shader_parameter("paint", _stack(look, level))
-	mat.set_shader_parameter("gear", _gear(level))
+	mat.set_shader_parameter("paint", paint)
+	mat.set_shader_parameter("gear", gear)
 	if level == 0:
 		var ink := ShaderMaterial.new()
 		ink.shader = preload("res://game/shaders/body_ink.gdshader")
 		ink.set_shader_parameter("poses", _poses)
-		ink.set_shader_parameter("paint", _stack(look, level))
+		ink.set_shader_parameter("paint", paint)
 		mat.next_pass = ink
 	mesh.surface_set_material(0, mat)
 	return mesh
@@ -346,7 +430,15 @@ static func _mesh(file: String, name_: String) -> Dictionary:
 	return {"spots": _part(f, at.POSITION).to_vector3_array(), "normals": _part(f, at.NORMAL).to_vector3_array(), "uv": _part(f, at.TEXCOORD_0).to_vector2_array(),
 		"joints": _part(f, at.JOINTS_0), "shares": _part(f, at.WEIGHTS_0).to_float32_array(), "ways": _part(f, at.TANGENT).to_float32_array(), "shade": _part(f, at.COLOR_0), "index": index}
 
-## Every moment of every movement as places of the bones: a row for each, first on the heroes' skeleton, then on the raiders'.
+static func _bone(name_: String) -> int:
+	var nodes: Array = _open("hero_moves.glb").json.nodes
+	for i in nodes.size():
+		if nodes[i].name == name_:
+			return i
+	return -1
+
+## Every moment of every movement as places of the bones: a row for each, first on the heroes' skeleton, then on the raiders' (only the movements they use).
+## Two more bones for bows: the middle of the string, which goes to the right hand while the bow is drawn, and the arrow, which is only there then.
 static func _bake() -> void:
 	var f := _open("hero_moves.glb")
 	var bones := 0
@@ -369,7 +461,16 @@ static func _bake() -> void:
 		_clips[a.name] = [_rows, q[0].size()]
 		_rows += q[0].size()
 	var out := PackedFloat32Array()
-	out.resize(_rows * 2 * bones * 12)
+	var common := 0
+	for clip in ["idle", "walk"] + STRIKES:
+		common = maxi(common, int(_clips[clip][0]) + int(_clips[clip][1]))
+	out.resize((_rows + common) * (bones + 2) * 12)
+	var more: Dictionary = f.json.extras
+	var grip_l := Vector3(more.grip_l[0], more.grip_l[1], more.grip_l[2])
+	var grip_r := Vector3(more.grip_r[0], more.grip_r[1], more.grip_r[2])
+	var left := _bone("Hand.L")
+	var right := _bone("Hand.R")
+	var nock := Vector3(more.nock[0], more.nock[1], more.nock[2])
 	var o := 0
 	for file: String in ["shared/shared_heroes.glb", "raiders/humanoid.glb"]:
 		var nodes: Array = _open(file).json.nodes
@@ -388,6 +489,8 @@ static func _bake() -> void:
 		var now: Array[Transform3D] = []
 		now.resize(bones)
 		for clip: String in _clips:
+			if o >= _rows * (bones + 2) * 12 and int(_clips[clip][0]) >= common:
+				continue
 			for t in int(_clips[clip][1]):
 				for i in bones:
 					var v: Vector4 = turns[clip][i][t]
@@ -401,4 +504,19 @@ static func _bake() -> void:
 						out[o + 2] = b.z[axis]
 						out[o + 3] = w[axis]
 						o += 4
-	_poses = ImageTexture.create_from_image(Image.create_from_data(bones * 3, _rows * 2, false, Image.FORMAT_RGBAF, out.to_byte_array()))
+				var hand := Transform3D(now[left].basis, now[left] * -home[left])
+				var drawn_: bool = clip == "shoot" and more.drawn[t] > 0
+				var nocked := Transform3D(now[right].basis, now[right] * -home[right]) * grip_r
+				var string := hand
+				var arrow := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), nocked)
+				if drawn_:
+					string.origin += nocked - hand * nock
+					arrow.basis = Basis.looking_at(hand * grip_l - nocked, Vector3.UP, true)
+				for w: Transform3D in [string, arrow]:
+					for axis in 3:
+						out[o] = w.basis.x[axis]
+						out[o + 1] = w.basis.y[axis]
+						out[o + 2] = w.basis.z[axis]
+						out[o + 3] = w.origin[axis]
+						o += 4
+	_poses = ImageTexture.create_from_image(Image.create_from_data((bones + 2) * 3, _rows + common, false, Image.FORMAT_RGBAF, out.to_byte_array()))
