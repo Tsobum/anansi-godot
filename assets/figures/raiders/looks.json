@@ -125,6 +125,18 @@
   "bracer2-slab",
   "feet-cop"
  ],
+ "minotaur": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-bull",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-horns",
+  "shoulder-pauldron",
+  "collar-mane",
+  "belly-tasset",
+  "feet-cop"
+ ],
  "lich_2": [
   "body-bones",
   "chest-bones",

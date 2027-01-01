@@ -12,6 +12,10 @@
   "half_giant"
  ],
  "shapes": {
+  "minotaur": [
+   "body-humanoid",
+   "head-bull"
+  ],
   "half_giant": [
    "body-humanoid",
    "head-plain"
@@ -128,6 +132,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "chest-humanoid",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "cloth": [
@@ -217,6 +227,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "cloth-humanoid",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "bracer": [
@@ -305,6 +321,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "bracer-humanoid",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "heavy_bracer": [
@@ -383,6 +405,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "helmet-horns",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "beard": [
@@ -415,6 +443,12 @@
     "death_knight",
     "death",
     "death_knight"
+   ],
+   [
+    "belly-tasset",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "shoulder": [
@@ -478,6 +512,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "shoulder-pauldron",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "collar": [
@@ -551,6 +591,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "collar-mane",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "hair": [
@@ -615,6 +661,12 @@
     "lich_2",
     "lich",
     "lich_2"
+   ],
+   [
+    "feet-cop",
+    "minotaur",
+    "minotaur",
+    "minotaur"
    ]
   ],
   "hand": [
