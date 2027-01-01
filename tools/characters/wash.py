@@ -43,3 +43,8 @@ def patches(path, FLAT, CUT, rs, hair, fills, paper=205, light=(), before=None, 
         cut[k] = Image.fromarray(a).crop(b).resize(wh, Image.LANCZOS)
     for k in CUT: c = np.array(cut[k]); f = np.array(image(np.where(c.min(2) > (white if k in light else paper), 255, 0)).filter(ImageFilter.MaxFilter(5))) > 128; c[f] = np.median(c[~f], 0); cut[k] = image(c)     # without the paper beside them
     cut['strands'] = image(forest_ranger_3.tresses(rs, 240, 100, tone=tuple(min(v * 1.06 + 4, 250) for v in hair[2]), line_=hair[3])[:, 80:160]); return cut
+
+
+def over(pic, p, o, c, rs, r=3):
+    """Cloth of colour c painted over the outline o: for hair and other things that are models of their own."""
+    a = pic[p][0]; x0, y0, x1, y1 = min(x for x, _ in o) - 12, min(y for _, y in o) - 12, max(x for x, _ in o) + 12, max(y for _, y in o) + 12; m = blur(np.array(within(o, a)), r)[y0:y1, x0:x1, None] / 255; n = blur(rs.rand(y1 - y0, x1 - x0) * 255, 6)[:, :, None]; a[y0:y1, x0:x1] = np.clip(a[y0:y1, x0:x1] * (1 - m) + (np.array(c) + (n - n.mean()) * 2) * m, 0, 255)

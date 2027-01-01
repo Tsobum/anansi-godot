@@ -1,5 +1,5 @@
 # Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE] [leaf_hood PICTURE] [white_hood PICTURE] [great_sword PICTURE] [hip_sword PICTURE] [back_sword PICTURE] [red_hood PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb, leaf_hood.glb, white_hood.glb, great_sword.glb, hip_sword.glb, back_sword.glb, red_hood.glb, face_cloth.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) the archer the third forest ranger, the second cleric the third paladin the second pirate or the fire ranger also their patches in the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE] [leaf_hood PICTURE] [white_hood PICTURE] [great_sword PICTURE] [hip_sword PICTURE] [back_sword PICTURE] [red_hood PICTURE] [turban PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb, leaf_hood.glb, white_hood.glb, great_sword.glb, hip_sword.glb, back_sword.glb, red_hood.glb, face_cloth.glb, turban.glb, brown_cloth.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) the archer the third forest ranger, the second cleric the third paladin the second pirate, a red wizard or a fire ranger also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,14 +9,14 @@ from rig import V
 from plate_hero import put, grid, bind, pick, cell
 from flat import tri
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/characters/'
-H.N, H.NY = 1024, 1280; H.CELL = {'redF': (0, 1028, 290, 242), 'redB': (294, 1028, 290, 242), 'plum': (588, 1028, 64, 64), 'scroll': (656, 1028, 150, 48), 'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20),
+H.N, H.NY = 1024, 1280; H.CELL = {'turbanF': (812, 1028, 210, 150), 'turbanB': (588, 1098, 218, 172), 'mouth': (812, 1182, 150, 92), 'redF': (0, 1028, 290, 242), 'redB': (294, 1028, 290, 242), 'plum': (588, 1028, 64, 64), 'scroll': (656, 1028, 150, 48), 'gold': (0, 0, 128, 32), 'border': (136, 0, 200, 48), 'veil': (0, 56, 248, 412), 'hoodF': (256, 56, 252, 216), 'hoodB': (256, 276, 252, 232), 'quiver': (336, 0, 176, 52), 'arrow': (0, 470, 176, 40), 'shaft': (184, 470, 64, 16), 'strap': (184, 490, 64, 20),
     'crown': (516, 0, 300, 220), 'brim': (516, 224, 240, 88), 'under': (516, 316, 240, 88), 'ribbon': (516, 408, 160, 40), 'star': (820, 0, 120, 124), 'cat': (820, 128, 128, 108), 'fur': (820, 240, 96, 72), 'ear': (920, 240, 48, 64),
     'blackF': (0, 516, 252, 216), 'blackB': (0, 736, 252, 232), 'mask': (256, 516, 300, 324), 'greenF': (560, 516, 252, 216), 'greenB': (560, 736, 252, 232), 'leafF': (816, 516, 204, 176), 'leafB': (816, 696, 204, 188), 'sprig': (764, 316, 192, 176), 'whiteF': (256, 844, 204, 176), 'whiteB': (816, 888, 204, 136), 'blue': (560, 972, 64, 48), 'blade': (516, 452, 240, 56), 'grip': (632, 972, 96, 32), 'gem': (736, 972, 32, 32), 'scabbard': (464, 848, 88, 28), 'gripblue': (464, 880, 88, 28), 'gripbrown': (464, 912, 88, 28), 'black': (464, 944, 88, 60), 'sand': (772, 972, 40, 32)}     # gold: across a stroke of metal
 
 
 flat.FLAT = {**flat.FLAT, 'hoodF': ('f', (352, 192, 938, 712), (252, 216)), 'hoodB': ('b', (314, 192, 892, 736), (252, 232)),
-    'blackF': ('f', (365, 190, 925, 712), (252, 216)), 'blackB': ('b', (323, 190, 883, 736), (252, 232)), 'mask': ('f', (455, 335, 835, 745), (300, 324)), 'greenF': ('f', (352, 200, 938, 712), (252, 216)), 'greenB': ('b', (310, 200, 896, 736), (252, 232)), 'leafF': ('f', (335, 160, 955, 712), (204, 176)), 'leafB': ('b', (293, 160, 913, 736), (204, 188)), 'sprig': ('f', (335, 285, 515, 450), (192, 176)), 'whiteF': ('f', (315, 190, 975, 740), (204, 176)), 'whiteB': ('b', (273, 190, 933, 740), (204, 136)), 'redF': ('f', (315, 190, 975, 740), (290, 242)), 'redB': ('b', (273, 190, 933, 740), (290, 242))}
-flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1)), 'blackF': (V(0, 11.8, 0), V(.95, .97, 1)), 'blackB': (V(0, 11.8, 0), V(.88, .95, 1)), 'greenF': (V(0, 11.8, 0), V(.95, .95, 1)), 'greenB': (V(0, 11.8, 0), V(.88, .94, 1)), 'leafF': (V(0, 11.8, 0), V(1, .99, 1)), 'leafB': (V(0, 11.8, 0), V(.95, .97, 1)), 'whiteF': (V(0, 11.8, 0), V(.97, .97, 1)), 'whiteB': (V(0, 11.8, 0), V(.93, .96, 1)), 'redF': (V(0, 11.8, 0), V(.97, .97, 1)), 'redB': (V(0, 11.8, 0), V(.9, .96, 1))})     # keeps off its light rim
+    'blackF': ('f', (365, 190, 925, 712), (252, 216)), 'blackB': ('b', (323, 190, 883, 736), (252, 232)), 'mask': ('f', (455, 335, 835, 745), (300, 324)), 'greenF': ('f', (352, 200, 938, 712), (252, 216)), 'greenB': ('b', (310, 200, 896, 736), (252, 232)), 'leafF': ('f', (335, 160, 955, 712), (204, 176)), 'leafB': ('b', (293, 160, 913, 736), (204, 188)), 'sprig': ('f', (335, 285, 515, 450), (192, 176)), 'whiteF': ('f', (315, 190, 975, 740), (204, 176)), 'whiteB': ('b', (273, 190, 933, 740), (204, 136)), 'redF': ('f', (315, 190, 975, 740), (290, 242)), 'redB': ('b', (273, 190, 933, 740), (290, 242)), 'turbanF': ('f', (355, 185, 925, 545), (210, 150)), 'turbanB': ('b', (325, 185, 885, 610), (218, 172)), 'mouth': ('f', (478, 590, 814, 750), (150, 92))}
+flat.INNER.update({'hoodB': (V(0, 11.8, 0), V(.88, .95, 1)), 'blackF': (V(0, 11.8, 0), V(.95, .97, 1)), 'blackB': (V(0, 11.8, 0), V(.88, .95, 1)), 'greenF': (V(0, 11.8, 0), V(.95, .95, 1)), 'greenB': (V(0, 11.8, 0), V(.88, .94, 1)), 'leafF': (V(0, 11.8, 0), V(1, .99, 1)), 'leafB': (V(0, 11.8, 0), V(.95, .97, 1)), 'whiteF': (V(0, 11.8, 0), V(.97, .97, 1)), 'whiteB': (V(0, 11.8, 0), V(.93, .96, 1)), 'redF': (V(0, 11.8, 0), V(.97, .97, 1)), 'redB': (V(0, 11.8, 0), V(.9, .96, 1)), 'turbanF': (V(0, 12.4, 0), V(.9, .9, 1)), 'turbanB': (V(0, 12.4, 0), V(.88, .9, 1))})     # keeps off its light rim
 
 
 def painted(what, path):
@@ -37,6 +37,10 @@ def painted(what, path):
         s.paste(flat.straight(pic, {'scroll': ('f', ((694, 290), (842, 388), (814, 430), (672, 338)), (150, 48))})['scroll'], H.CELL['scroll'][:2])
         for k in ('redF', 'redB'): p, b, wh = flat.FLAT[k]; c = Image.fromarray(spread(pic[p][1], f, b) if p == 'f' else pic[p][1]).crop(b); s.paste((c if p == 'f' else c.transpose(Image.FLIP_LEFT_RIGHT)).resize(wh, Image.LANCZOS), H.CELL[k][:2])
         n = np.array(Image.fromarray((rs.rand(8, 8) * 255).astype('uint8')).resize((64, 64), Image.BICUBIC)).astype(float)[:, :, None] / 255 - .5; s.paste(Image.fromarray(np.clip(np.array((70, 62, 68)) * (1 + .35 * n), 0, 255).astype('uint8')), H.CELL['plum'][:2]); s.save(OUT + 'headgear.png'); return
+    if what == 'turban':     # and the cloth over mouth and chin
+        L = {'turbanF': [(374, 460), (384, 389), (410, 349), (426, 310), (485, 265), (537, 219), (602, 206), (651, 201), (707, 209), (746, 229), (772, 231), (811, 268), (853, 284), (866, 320), (891, 353), (891, 388), (907, 414), (899, 450), (907, 476), (883, 525), (804, 474), (749, 430), (690, 419), (602, 420), (547, 432), (472, 476), (405, 535), (390, 506)], 'turbanB': [(343, 414), (356, 353), (381, 320), (400, 274), (430, 268), (498, 229), (544, 206), (586, 201), (707, 219), (746, 235), (772, 265), (824, 310), (834, 346), (864, 388), (857, 421), (871, 457), (860, 506), (844, 532), (772, 568), (694, 591), (602, 596), (511, 592), (439, 568), (358, 526), (342, 493), (348, 454)], 'mouth': [(480, 624), (602, 597), (654, 592), (726, 603), (812, 624), (804, 672), (746, 721), (655, 742), (544, 714), (491, 672)]}
+        for k, h in L.items(): p, b, wh = flat.FLAT[k]; f = Image.new('L', (1248, 1664)); ImageDraw.Draw(f).polygon(h, fill=255); c = Image.fromarray(spread(pic[p][0], f.filter(ImageFilter.MinFilter(9)), b)).crop(b); s.paste(c.resize(wh, Image.LANCZOS), H.CELL[k][:2])
+        s.save(OUT + 'headgear.png'); return
     if what == 'leaf_hood':     # the leaves at its edge and the arrows are not part of the cloth
         for k in ('leafF', 'leafB'):
             p, b, wh = flat.FLAT[k]; c = pic[p][1].copy(); m = flat.MID[p]
@@ -262,6 +266,26 @@ def face_cloth():
     for s in (1, -1): R = [(V(.05 * s, 9.7, -2.42), .1), (V(.38 * s, 9.35, -2.72), .24), (V(.66 * s, 8.8, -2.9), .02)]; [grid([[c - V(w, 0, .07 * o), c + V(w, 0, -.07 * o)] for c, w in R], lambda u, v: cell('black', u, v), lambda m, o=o: m + V(0, 0, o)) for o in (1, -1)]
 
 
+def turban():
+    """Brown cloth wound round the head, with a knot behind and two torn ends that fly."""
+    H.part('Turban'); bind(rig.only('Head')); A = flat.all_round(pick(20, 10, 6)); line = lambda a: float(np.interp(abs(a), (0, 22, 40, 58, 85, 125, 160, 180), (12.22, 12.1, 11.75, 11.3, 11.0, 10.75, 10.45, 10.4)))
+    def at(a, t): yb = line(a); y = yb + (14.72 - yb) * math.sin(math.radians(90 * t)); r = float(np.interp(y - .25 * math.cos(math.radians(a)), (10.1, 10.9, 11.6, 12.5), (2.76, 2.96, 3.02, 3.0))) * math.sqrt(max(0, 1 - (max(0, y - 12.5) / 2.22) ** 2)) + .001; w = .055 * math.cos(t * 17 + math.sin(math.radians(a + 40)) * 2.2) * (1 - t) if H.L == 0 else 0; return flat.el(a, r * (1 + w), r * (.93 if abs(a) < 90 else .97) * (1 + w), y, 2.1)
+    flat.round_(at, pick((1, .9, .78, .64, .5, .37, .25, .12, 0), (1, .8, .5, .25, 0), (1, .6, 0)), 'turbanF', 'turbanB', A, lambda m: V(0, min(m[1], 12.6) - .2, 0))
+    if H.L == 2: return
+    e = [at(a, 0) for a in A]; grid([e, [p * V(.86, 1, .86) + V(0, .12, 0) for p in e]], lambda u, v: cell('turbanB', .3 + .4 * tri(u * 4), .85), V(0, 15, 0), dark=.35)
+    k = V(1.35, 10.5, -2.55); C = lambda u, v: cell('turbanB', .3 + .4 * v, .72 + .14 * u); H.tube([k + V(-.34, .12, .1), k + V(0, 0, -.12), k + V(.34, -.12, .1)], [.12, .3, .12], pick(6, 4), 'turbanB', .3, True)
+    for P, W in (((k, V(2.3, 9.75, -3.0), V(3.3, 9.55, -3.3), V(4.2, 9.65, -3.35), V(5.0, 9.05, -3.5)), (.3, .5, .56, .62, .3)), ((k, V(2.0, 9.3, -3.15), V(2.9, 8.5, -3.5), V(3.8, 8.3, -3.7), V(4.5, 7.5, -3.85)), (.3, .5, .6, .66, .26))):
+        R = []
+        for i, (p, w) in list(enumerate(zip(P, W)))[::pick(1, 2)]: d = P[min(i + 1, 4)] - P[max(i - 1, 0)]; n = V(-d[1], d[0], 0) / math.hypot(d[0], d[1]); j = d / np.linalg.norm(d) * (.34 if i == 4 and H.L == 0 else 0); R.append([p + n * w / 2 + j, p - j + V(0, 0, .05), p - n * w / 2 + j * .5])
+        for o in (1, -1): grid([[p - V(0, 0, .05 * o) for p in r] for r in R], C, lambda m, o=o: m + V(0, 0, o), smooth=False)
+
+
+def brown_cloth():
+    """The same cloth over mouth and chin."""
+    H.part('Mask'); bind(rig.only('Head')); A = flat.all_round(pick(16, 8, 5)); r = lambda y: float(np.interp(y, (8.65, 9.2, 9.65, 10.3), (1.25, 1.6, 1.98, 2.15))) + pick(.03, .06, .2); top = lambda a: 9.95 + .3 * max(0, math.cos(math.radians(a))) ** 12 + .2 * max(0, -math.cos(math.radians(a)))
+    grid([[flat.el(a, r(y(a)), r(y(a)) * .95 + .1 * k * max(0, math.cos(math.radians(a))) ** 20, y(a), 2.35) for a in A] for y, k in pick(((top, 1), (lambda a: 9.64, .6), (lambda a: 9.22, 0), (lambda a: 8.65, 0)), ((top, 1), (lambda a: 9.3, 0), (lambda a: 8.65, 0)), ((top, 1), (lambda a: 8.65, 0)))], lambda u, v: cell('mouth', .5 + .47 * math.sin(2 * math.pi * (u - .5)), .03 + .94 * v), lambda m: V(0, 9.9, 0))
+
+
 def hip_quiver(): quiver(V(-3.0, 5.5, -.75), V(-2.15, 3.35, -1.5), .72, rig.skirt, False)     # a small one at the right hip, with the same paint
 
 
@@ -326,4 +350,4 @@ def cat():
 
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver), ('leaf_hood', leaf_hood), ('white_hood', white_hood), ('great_sword', great_sword), ('hip_sword', hip_sword), ('red_hood', red_hood), ('back_sword', back_sword), ('face_cloth', face_cloth)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver), ('leaf_hood', leaf_hood), ('white_hood', white_hood), ('great_sword', great_sword), ('hip_sword', hip_sword), ('red_hood', red_hood), ('back_sword', back_sword), ('face_cloth', face_cloth), ('turban', turban), ('brown_cloth', brown_cloth)): H.OUT = OUT + name; H.save(flat.build((f,)))
