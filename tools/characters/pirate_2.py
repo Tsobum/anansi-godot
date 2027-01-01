@@ -83,11 +83,11 @@ def body():
 
 # ---------------------------------------------------------------- the cloak: over the shoulders, hood, back
 ROWS = ((33, 1.5, 1.45, (9.1, 9.15, 9.3, 9.3, 9.25)), (29, 2.5, 2.1, (8.75, 8.9, 9.1, 9.02, 8.9)), (28, 3.6, 2.45, (8.3, 8.45, 8.8, 8.45, 8.3)), (30, 4.8, 2.6, (7.9, 7.6, 7.15, 7.55, 7.9)))     # where it opens, how wide, how deep, its height at 0, 45, 90, 135 and 180 degrees
-def mantle(sides=(1, -1)):
-    H.part('Mantle'); n = pick(9, 5, 3)
+def mantle(sides=(1, -1), ROWS=ROWS, lines=(HX, HY, NX, NY), name='Mantle', torn=.06):
+    HX, HY, NX, NY = lines; H.part(name); n = pick(9, 5, 3)
     for s in sides:
         K = '.L' if s > 0 else '.R'; bind(lambda q: (lambda t: {'Chest': 1 - t, 'Shoulder' + K: .45 * t, 'Arm' + K: .55 * t})(rig.ramp(abs(q[0]), 1.5, 3.6)))
-        def at_(c, r): g, rx, rz, y = ROWS[r]; a = g + (180 - g) * c; return el(s * a, rx, rz, float(np.interp(a, (0, 45, 90, 135, 180), y)) + (.06 * math.cos(c * 24) if H.L == 0 and r == 3 else 0), 2.0)
+        def at_(c, r): g, rx, rz, y = ROWS[r]; a = g + (180 - g) * c; return el(s * a, rx, rz, float(np.interp(a, (0, 45, 90, 135, 180), y)) + (torn * math.cos(c * 24) if H.L == 0 and r == 3 else 0), 2.0)
         def uv(c, r): g = ROWS[r][0]; a = g + (180 - g) * c; k = 4 * ((90 - a) / (90 - g) if a < 90 else (a - 90) / 90); t = (.02, .3, .64, .97)[r]; i = range(5); px, py = [float(np.interp(k, i, n_)) * (1 - t) + float(np.interp(k, i, h_)) * t for n_, h_ in ((NX, HX), (NY, HY))]; return seen('mantle', V((px - 645) / flat.DOT, (flat.FEET - py) / flat.DOT, 0))
         Q = pick((0, 1, 2, 3), (0, 2, 3), (1, 3)); P = [[at_(c, r) for c in np.linspace(0, 1, n + 1)] for r in Q]; W = [[uv(c, r) for c in np.linspace(0, 1, n + 1)] for r in Q]; T, S = [], []
         for A, B, C, D in zip(P, P[1:], W, W[1:]):
