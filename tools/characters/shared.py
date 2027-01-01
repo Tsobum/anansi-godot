@@ -214,7 +214,7 @@ if __name__ == '__main__':
     kind = {h: a for a, g in ARMOUR.items() for h in g.split()}; label = {(s, b): s + '-' + (kind[b] if s == 'body' else ('bald' if b == 'red_wizard_2' else 'all') if s == 'head' else b) for s, b, _ in pieces}
     rig.write(OUT + 'shared_heroes.glb', {label[s, b] + '_' + lv: {**m, 'idx': m['idx'].ravel()} for (s, b, lv), m in pieces.items()})
     wears = {h: {s: shape[s][h] for s in SLOT if h in shape[s]} for h in H}; names = {**{h: h for h in H}, **RECOLOUR}
-    json.dump({n: [label[s, b] for s, b in wears[h].items()] for n, h in names.items()}, open(OUT + 'looks.json', 'w'), indent=0)
+    json.dump({n: [label[s, b] for s, b in wears[h].items()] for n, h in names.items()}, open(OUT + 'looks.json', 'w'), indent=0); import knight_2; knight_2.join()       # he has no single model
     for s in SLOT: print(s.ljust(10), len(set(shape[s].values())), 'shapes for', len(shape[s]), {b: '/'.join(str(len(pieces[s, b, l]['idx'])) if (s, b, l) in pieces else '0' for l in SIZE) for b in sorted(set(shape[s].values()))})
     for lv in SIZE: t = [sum(len(pieces[s, b, lv]['idx']) for s, b in w.items() if (s, b, lv) in pieces) for w in wears.values()]; print(lv, 'triangles a hero', min(t), sum(t) // len(t), max(t))
     from multiprocessing import Pool

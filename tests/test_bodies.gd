@@ -5,7 +5,7 @@ func after_each() -> void:
 	Bodies.flat = false
 
 func test_every_look_has_a_mesh() -> void:
-	var looks: Array[String] = ["frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
+	var looks: Array[String] = ["knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
 	for c: String in Bodies.LOOKS:
 		looks.append_array(Bodies.LOOKS[c].m + Bodies.LOOKS[c].f)
 	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton", "troll", "fire_giant", "stone_giant", "half_giant"]:
@@ -22,6 +22,8 @@ func test_every_look_has_a_mesh() -> void:
 func test_names_choose_the_look() -> void:
 	assert_eq(Bodies.look_of("mage", "Elara the Keen", 1), "mage")
 	assert_eq(Bodies.look_of("mage", "Bram the Keen", 1), "mage_2")
+	assert_eq(Bodies.look_of("knight", "Bram the Keen", 1), "knight_2")
+	assert_eq(Bodies.look_of("knight", "Elara the Keen", 1), "knight")
 	assert_eq(Bodies.look_of("boss_frost_giant", "", 4), "frost_giant")
 	assert_eq(Bodies.look_of("boss_chana", "", 4), "storm_giant")
 	assert_eq(Bodies.look_of("boss_dark_lich", "", 4), "lich")

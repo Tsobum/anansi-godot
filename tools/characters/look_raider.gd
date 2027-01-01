@@ -1,9 +1,11 @@
 extends "res://tools/characters/look.gd"
 ## A raider of the shared humanoid body:  godot --path . --script res://tools/characters/look_raider.gd -- OUT_FOLDER NAME
+## Also a hero who has no single model (knight_2).
 ## bare.png (only the body, loincloth and bracers) and armour.png: four sides; levels.png (near, raid, far); moves.png
 
 var bare: Array = []
 var full: Array = []
+var from := "raiders"
 
 func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
@@ -11,9 +13,11 @@ func _initialize() -> void:
 	out = args[0]
 	_studio()
 	var who := args[1]
-	full = JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/raiders/looks.json"))[who]
+	if who in JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/shared/looks.json")):
+		from = "shared"
+	full = JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/%s/looks.json" % from))[who]
 	bare = full.filter(func(w: String) -> bool: return w.ends_with("-humanoid"))
-	var all := _read("raiders/humanoid.glb")
+	var all := _read("raiders/humanoid.glb" if from == "raiders" else "shared/shared_heroes.glb")
 	moves = (_read("hero_moves.glb").find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	await process_frame
 	for set_: Array in [["bare", bare], ["armour", full]]:
@@ -45,7 +49,7 @@ func _row(name_: String, what: Array, size: Vector2i, tall: float, down: float) 
 		for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			if not str(mi.name).rsplit("_", true, 1)[0] in one[1]:
 				mi.free()
-		paint = _sheet("shared/../raiders/%s_%s" % [one[2], w[0]])
+		paint = _sheet("shared/../%s/%s_%s" % [from, one[2], w[0]])
 		gear.clear()
 		var h := _hero(w)
 		h.scale = Vector3.ONE * one[4]
