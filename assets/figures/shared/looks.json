@@ -313,5 +313,12 @@
 "skirt-all",
 "shoulders-paladin_2",
 "belt-paladin"
+],
+"knight_2": [
+"body-plate",
+"helmet-knight_2",
+"cape-archer_2",
+"skirt-all",
+"shoulders-knight_2"
 ]
 }

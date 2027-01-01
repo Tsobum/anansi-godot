@@ -5,7 +5,7 @@ extends Node3D
 
 const FIGURES := "res://assets/figures/"
 const LEVELS: Array[String] = ["near", "raid", "far"]
-const LOOKS := {"fighter": {"m": ["plate_hero"], "f": ["fighter_2"]}, "archer": {"m": ["archer"], "f": ["archer_2"]}, "knight": {"m": ["knight"], "f": ["knight"]},
+const LOOKS := {"fighter": {"m": ["plate_hero"], "f": ["fighter_2"]}, "archer": {"m": ["archer"], "f": ["archer_2"]}, "knight": {"m": ["knight_2"], "f": ["knight"]},
 	"cleric": {"m": ["cleric_3"], "f": ["cleric", "cleric_2", "cleric_mail"]}, "mage": {"m": ["mage_2"], "f": ["mage"]}, "astrologer": {"m": ["astrologer_2"], "f": ["astrologer"]},
 	"red_wizard": {"m": ["red_wizard_2"], "f": ["red_wizard", "red_wizard_3"]}, "thief": {"m": ["thief_2"], "f": ["thief"]}, "assassin": {"m": ["assassin_2"], "f": ["assassin"]},
 	"forest_ranger": {"m": ["forest_ranger", "forest_ranger_2"], "f": ["forest_ranger_3"]}, "fire_ranger": {"m": ["fire_ranger"], "f": ["fire_ranger_2"]},
