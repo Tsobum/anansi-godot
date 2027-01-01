@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero, cleric, cleric_mail, paladin, knight, astrologer, forest_ranger, thief, assassin, pirate, mage, assassin_2, fighter_2, archer, paladin_2, archer_2, arctic_ranger, forest_ranger_3, cleric_2, cleric_3, mage_2, paladin_3, paladin_4, astrologer_2 or forest_ranger_2)
+## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero, cleric, cleric_mail, paladin, knight, astrologer, forest_ranger, thief, assassin, pirate, mage, assassin_2, fighter_2, archer, paladin_2, archer_2, arctic_ranger, forest_ranger_3, cleric_2, cleric_3, mage_2, paladin_3, paladin_4, astrologer_2, pirate_2 or forest_ranger_2)
 ## Without `what`: front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far).
 ## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second; then, if wanted, the level, how far the camera looks down, and `turn` to turn once around).
 
@@ -44,7 +44,7 @@ func _initialize() -> void:
 	var other := _read("hero_moves.glb")
 	moves = (other.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	paint = _sheet(who)
-	var wears: Array = {"knight": ["tiara"], "astrologer": ["veil"], "forest_ranger": ["hood"], "forest_ranger_2": ["quiver"], "mage": ["witch_hat"], "assassin_2": ["black_hood", "skull_mask"], "archer": ["green_hood"], "archer_2": ["hip_quiver"], "arctic_ranger": ["quiver"], "forest_ranger_3": ["leaf_hood", "quiver"], "cleric_2": ["white_hood"], "paladin_3": ["great_sword"]}.get(who, [])
+	var wears: Array = {"knight": ["tiara"], "astrologer": ["veil"], "forest_ranger": ["hood"], "forest_ranger_2": ["quiver"], "mage": ["witch_hat"], "assassin_2": ["black_hood", "skull_mask"], "archer": ["green_hood"], "archer_2": ["hip_quiver"], "arctic_ranger": ["quiver"], "forest_ranger_3": ["leaf_hood", "quiver"], "cleric_2": ["white_hood"], "paladin_3": ["great_sword"], "pirate_2": ["hip_sword"]}.get(who, [])
 	for g: String in wears:
 		gear.append(_read(g + ".glb"))
 		gear_paint = _sheet("headgear")
