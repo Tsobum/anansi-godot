@@ -106,11 +106,12 @@ def light(m, want):
 def main(h, s): return next((p for p in SLOT[s][0] if p + '_near' in h), None) if s != 'body' else 'Body'
 
 
-def unwrap(m, box):
+def unwrap(m, box, keep=None):
     """A new layout for the whole piece, no two places on the same paint."""
     import xatlas
     x, y, w, h = box; side = int((w * h) ** .5); at = xatlas.Atlas(); at.add_mesh(m['p'].astype(np.float32) * 10, m['idx'].astype(np.uint32), m['n'].astype(np.float32)); c = xatlas.ChartOptions(); c.max_iterations = 4; c.normal_deviation_weight = 1.0; o = xatlas.PackOptions(); o.padding = 4; o.resolution = side; o.bruteForce = True
     at.generate(c, o); v, idx, uv = at[0]; r = {k: m[k][v] for k in ('p', 'n', 'shade', 'way', 'b')}; r['shade'] = np.ones(len(v)); uv = uv * [w - 6, h - 6] + [x + 3, y + 3]
+    if keep: r[keep] = m[keep][v]
     return {**r, 'uv': uv / 1024, 'idx': idx.astype(int)}
 
 
