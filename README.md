@@ -61,6 +61,9 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `tools/characters/fire_ranger.py` is the male fire ranger: sand-coloured cloth over black, leather shoulder plates, vials, full torn cloak (3,094 / 708 / 211 triangles); gear `face_cloth` (130 / 32 / 10) and `back_sword` (212 / 120 / 12). `wash.py` holds the painting steps the later heroes share.
 - `tools/characters/thief_2.py` is the male thief: long black coat with gold edges, straps, five pouches (2,580 / 628 / 181 triangles).
 - `tools/characters/druid.py` is the male druid: leather, leafy green cloak, torn skirt, full grey beard (3,302 / 794 / 203 triangles).
+- `tools/characters/druid_2.py` is the female druid: torn leafy skirt, full green cloak, curls with a braid behind (3,696 / 760 / 185 triangles).
+- `tools/characters/red_wizard.py` is the female red wizard: robe with golden scrolls, frilled cape, rope belt, full red cloak; her hood is `red_hood` in `headgear.py` (3,026 / 636 / 181 triangles).
+- `tools/characters/red_wizard_2.py` is the male red wizard: bald with pale blue signs, short cape with crystals, patterned coat, book at his hip (2,440 / 552 / 136 triangles).
 - New models are made in `tools/building_kit` (its README says how). `tools/fit_building.gd` only fits models from the older kit, like tier 2 of the bath.
 - Balance: `tools/balance.gd` plays whole cycle 1 campaigns by itself and compares the classes; any number can be tried from the command line (its header shows how).
 - Sound: `game/music.gd` plays "Brand New Day" in peace and "Battle Theme" in raids; in a browser the page streams `music/*.mp3` (CI copies them), elsewhere they come from `assets/music`. `game/sfx.gd` makes every sound itself from its `BOOK`; `HEARD` in `play.gd` says which event makes which. Loudness is in the menu.

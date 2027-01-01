@@ -25,11 +25,11 @@ def skin(rs): u = np.abs(np.linspace(-1, 1, 64))[None, :, None]; q = blur(rs.ran
 
 def within(o, a):
     from PIL import Image, ImageDraw
-    f = Image.new('L', (a.shape[1], a.shape[0])); ImageDraw.Draw(f).polygon(o, fill=255); return f
+    f = Image.new('L', (a.shape[1], a.shape[0])); [ImageDraw.Draw(f).polygon(p, fill=255) for p in (o if isinstance(o[0], list) else [o])]; return f
 
 
-def patches(path, FLAT, CUT, rs, hair, fills, paper=205, light=(), before=None):
-    """hair: outline of the face, outline of the nape, colour of the hair, colour of its lines. fills: patch -> its outline and the colour outside it. light: cuts of white cloth. before: changes the picture first."""
+def patches(path, FLAT, CUT, rs, hair, fills, paper=205, light=(), before=None, white=244):
+    """hair: outline of the face, outline of the nape, colour of the hair, colour of its lines. fills: patch -> its outline and the colour outside it. light: cuts of white cloth, white: what is paper there. before: changes the picture first."""
     from PIL import Image, ImageDraw, ImageFilter
     pic = flat.pictures(path); cut = flat.straight(pic, CUT)
     if before: before(pic)
@@ -41,5 +41,5 @@ def patches(path, FLAT, CUT, rs, hair, fills, paper=205, light=(), before=None):
             f = image(255 - np.array(f)); f = blur(np.array(f.filter(ImageFilter.MinFilter(7))), 2)[b[1]:b[3], b[0]:b[2], None] / 255; q = forest_ranger_3.tresses(rs, b[2] - b[0], b[3] - b[1], tone=hair[2], line_=hair[3]); a[b[1]:b[3], b[0]:b[2]] = np.clip(a[b[1]:b[3], b[0]:b[2]] * f + q * (1 - f), 0, 255)
         elif k in fills: o, c = fills[k]; f = blur(np.array(within(o, a)), 1)[:, :, None] / 255; n = blur(rs.rand(*a.shape[:2]) * 255, 6)[:, :, None] / 127 - 1; a = np.clip(a * f + np.array(c) * (1 + 1.2 * n) * (1 - f), 0, 255).astype('uint8')
         cut[k] = Image.fromarray(a).crop(b).resize(wh, Image.LANCZOS)
-    for k in CUT: c = np.array(cut[k]); f = np.array(image(np.where(c.min(2) > (244 if k in light else paper), 255, 0)).filter(ImageFilter.MaxFilter(5))) > 128; c[f] = np.median(c[~f], 0); cut[k] = image(c)     # without the paper beside them
+    for k in CUT: c = np.array(cut[k]); f = np.array(image(np.where(c.min(2) > (white if k in light else paper), 255, 0)).filter(ImageFilter.MaxFilter(5))) > 128; c[f] = np.median(c[~f], 0); cut[k] = image(c)     # without the paper beside them
     cut['strands'] = image(forest_ranger_3.tresses(rs, 240, 100, tone=tuple(min(v * 1.06 + 4, 250) for v in hair[2]), line_=hair[3])[:, 80:160]); return cut
