@@ -8,6 +8,11 @@ const TALL := {"r_ogre": 1.75, "r_troll": 1.7, "r_half_giant": 2.0, "r_stone_gia
 	"r_dire_wolf": 1.2, "pet_dire_wolf": 1.3, "pet_scorpion": 1.3, "r_giant_ant": 1.0, "r_giant_toad": 1.2, "r_carrion_crawler": 1.2, "r_giant_scorpion": 1.25, "druid_bear": 1.6}
 const KINDS := {"raider": "r_goblin", "ogre": "r_ogre", "hero_twin": "fighter"}
 const BOSSES := {"minotaur_champ": "minotaur", "lich": "dark_lich"} ## whose picture has another name
+const HARD_HIT := 0.06 ## a blow that takes this share of all health makes one flinch,
+const CALM := 2.5 ## but not again for so many seconds, so that fights stay readable
+const MANY_FALLEN := 60
+const LIES := 1.4 ## seconds on the ground before who has fallen sinks away
+const SINKS := 0.8
 const SQUAD_SIZE := 0.58 ## who follows a hero is smaller and always the lightest model (#454)
 
 class Sheet:
@@ -18,6 +23,10 @@ class Sheet:
 
 class Body:
 	var at: Vector2
+	var hp := -1.0 ## when last drawn
+	var hurt := 0.0 ## seconds left of a flinch
+	var calm := 0.0
+	var down := false
 	var face := Vector2(0, 1)
 	var front := Vector2(0, 1) ## where the squad stands before; turns slowly, so units march instead of whirling
 	var speed := 0.0
@@ -39,6 +48,7 @@ var bodies := Bodies.new()
 
 var _sheets := {}
 var _bodies := {}
+var _fallen: Array[Dictionary] = [] ## who has just died: they topple, lie there and sink away
 var _shadow: MultiMesh
 var _shots := MultiMesh.new()
 var _live_shots: Array[Dictionary] = []
@@ -130,6 +140,9 @@ func draw(delta: float) -> void:
 		var b := _body(h, h.x, h.y)
 		seen[h] = true
 		var down := h.status == Hero.Status.SLEEPING
+		if down and not b.down and b.age > 0.0 and raid:
+			_fall(b, _tall(h.class_id), false, i)
+		b.down = down
 		_follow(b, h.x, h.y, delta, 9.0)
 		if h.attacking and h.target != null and raid:
 			var foe := h.target as Raider
@@ -143,7 +156,7 @@ func draw(delta: float) -> void:
 		var size := (1.35 if h.is_avatar() else 1.0) * smoothstep(0.0, 0.45, b.age)
 		if solid:
 			b.act.arms = Bodies.arms_of(h.class_id, h.gear)
-			_stand(b.look, b.act, b.at, b.face, 0 if down else anim, tint, size * _tall(sprite), b.speed, delta, i, down)
+			_stand(b.look, b.act, b.at, b.face, 0 if down else 3 if _flinches(b, h.hp, h.max_hp, delta) else anim, tint, size * _tall(sprite), b.speed, delta, i, down)
 		else:
 			_put(sprite, b, anim, tint, size, i * 0.37)
 		shadows = _shade(shadows, b.at, 1.0)
@@ -193,11 +206,18 @@ func draw(delta: float) -> void:
 				b.act.arms = Bodies.paws(b.look)
 		var tint := 1.0 if r.enraged else 2.0 if ours else 0.0
 		if b.look != "":
-			_stand(b.look, b.act, b.at, b.face, 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
+			_stand(b.look, b.act, b.at, b.face, 3 if _flinches(b, r.hp, r.max_hp, delta) else 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
 		else:
 			_put(sprite, b, 2 if r.attacking else 1, tint, 1.0, i * 0.41)
 		shadows = _shade(shadows, b.at, 2.4 if sprite.begins_with("boss_") else 1.0)
 		bars.add(Vector3(b.at.x, view.ground(b.at) + tall + 0.22, b.at.y), r.hp / maxf(1.0, r.max_hp), Color(0.40, 0.66, 1.0) if ours else Color(0.92, 0.26, 0.20), 2.2 if sprite.begins_with("boss_") else 0.7)
+	for who: Object in _bodies.keys():
+		if not seen.has(who):
+			var b: Body = _bodies[who]
+			if who is Raider and who.hp <= 0.0:
+				_fall(b, _tall(sprite_of(who)), Bodies.is_raider(b.look), who.get_instance_id() % 97)
+			_bodies.erase(who)
+	shadows = _draw_fallen(delta, shadows)
 	for i in range(counts, _counts.size()):
 		_counts[i].visible = false
 	bars.done()
@@ -207,9 +227,6 @@ func draw(delta: float) -> void:
 		s.multi.visible_instance_count = s.used
 		if s.used > 0:
 			s.multi.buffer = s.buffer
-	for who: Object in _bodies.keys():
-		if not seen.has(who):
-			_bodies.erase(who)
 	_draw_shots(delta)
 	for w in _words:
 		if w.visible:
@@ -261,10 +278,70 @@ func _follow(b: Body, x: float, y: float, delta: float, quick: float) -> void:
 	if gap.length() > 0.02:
 		b.face = gap
 
-## A 3D figure. anim: 0 stands, 1 walks, 2 fights. Its steps follow its speed as far as legs can go.
+## Whether this one reels from a hard blow now. Only to look at: the rules go on.
+func _flinches(b: Body, hp: float, max_hp: float, delta: float) -> bool:
+	b.calm -= delta
+	b.hurt -= delta
+	if b.hp - hp > max_hp * HARD_HIT and hp > 0.0 and b.calm <= 0.0 and not Bodies.is_beast(b.look):
+		b.calm = CALM
+		b.hurt = 0.55
+	b.hp = hp
+	return b.hurt > 0.0
+
+## Leaves a figure behind that falls, with the squad round it; the rules have already taken them away.
+func _fall(b: Body, tall: float, raider: bool, n: int) -> void:
+	if b.look == "" or Bodies.is_beast(b.look):
+		return
+	_fallen.append({"look": b.look, "act": b.act, "at": b.at, "face": b.face, "tall": tall, "raider": raider, "n": n, "plain": false, "t": 0.0})
+	for u in b.squad_acts.size():
+		_fallen.append({"look": b.look, "act": b.squad_acts[u], "at": b.squad[u], "face": b.face, "tall": tall * SQUAD_SIZE, "raider": raider, "n": n + u, "plain": true, "t": 0.0})
+	b.act = Bodies.Act.new()
+	b.squad.clear()
+	b.squad_acts.clear()
+	if _fallen.size() > MANY_FALLEN:
+		_fallen = _fallen.slice(-MANY_FALLEN)
+
+## How many have just died and still lie there, and (for pictures) where the one most in the open does.
+func fallen() -> int:
+	return _fallen.size()
+
+func grave() -> Vector2:
+	var best := Vector2.ZERO
+	for f in _fallen:
+		if f.t > 0.7 and _room(f.at) >= open_grave():
+			best = f.at
+	return best
+
+## How far the living are from the one who lies most in the open.
+func open_grave() -> float:
+	var most := 0.0
+	for f in _fallen:
+		if f.t > 0.7 and not f.plain:
+			most = maxf(most, _room(f.at))
+	return most
+
+func _room(at: Vector2) -> float:
+	var least := INF
+	for b: Body in _bodies.values():
+		least = minf(least, b.at.distance_to(at))
+	return least
+
+func _draw_fallen(delta: float, shadows: int) -> int:
+	for f in _fallen:
+		f.t += delta
+		bodies.step(f.act, f.raider, "fall", 1.0, f.face, delta, f.n)
+		var gone := maxf(0.0, (f.t - Bodies.length(f.act.clip) - LIES) / SINKS)
+		f.gone = gone
+		bodies.put(f.look, f.act, Vector3(f.at.x, view.ground(f.at) - gone * 0.5 * f.tall, f.at.y), f.tall, 0.0, false, f.plain)
+		if gone <= 0.0:
+			shadows = _shade(shadows, f.at, 0.7 if f.plain else 2.4 if f.tall > 2.5 else 1.0)
+	_fallen = _fallen.filter(func(f: Dictionary) -> bool: return f.gone < 1.0)
+	return shadows
+
+## A 3D figure. anim: 0 stands, 1 walks, 2 fights, 3 is hurt. Its steps follow its speed as far as legs can go.
 func _stand(look: String, act: Bodies.Act, at: Vector2, face: Vector2, anim: int, tint: float, tall: float, speed: float, delta: float, n: int, lying: bool, plain := false) -> void:
 	var pace := 1.0 if anim == 0 else clampf(speed / (0.28 * maxf(tall, 0.1)), 0.7, 2.6) if anim == 1 else 1.2
-	bodies.step(act, Bodies.is_raider(look), ["idle", "walk", "strike"][anim], pace, face, delta, n)
+	bodies.step(act, Bodies.is_raider(look), ["idle", "walk", "strike", "hurt"][anim], pace, face, delta, n)
 	bodies.put(look, act, Vector3(at.x, view.ground(at), at.y), tall, tint, lying, plain)
 
 # ---------- sheets ----------

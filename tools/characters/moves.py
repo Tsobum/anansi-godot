@@ -1,5 +1,5 @@
-# The heroes' movements: clips of the Universal Animation Library 1 and 2 (Quaternius, CC0), carried over to our own skeleton (rig.py) and fitted to the chunky body.
-#   python3 tools/characters/moves.py UAL1_Standard.glb UAL2_Standard.glb     writes assets/figures/hero_moves.glb
+# The heroes' movements: clips of the Universal Animation Library 1 and 2 (Quaternius, CC0), and for getting hurt and falling KayKit Character Animations (Kay Lousberg, CC0), carried over to our own skeleton (rig.py) and fitted to the chunky body.
+#   python3 tools/characters/moves.py UAL1_Standard.glb UAL2_Standard.glb Rig_Medium_General.glb     writes assets/figures/hero_moves.glb
 import os, sys, json, struct, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -7,7 +7,8 @@ import rig
 from rig import V, AT, BONES, NAMES, SCALE
 OUT = os.path.dirname(os.path.abspath(__file__)) + '/../../assets/figures/hero_moves.glb'
 # our name: clips joined one after another, loop, how far straight arms are held off the body
-MOVES = {'idle': (('Idle_Loop',), True, 20), 'walk': (('Walk_Loop',), True, 20), 'ready': (('Sword_Idle',), True, 8), 'strike_1': (('Sword_Regular_A', 'Sword_Regular_A_Rec'), False, 8), 'strike_2': (('Sword_Regular_B', 'Sword_Regular_B_Rec'), False, 8), 'strike_3': (('Sword_Regular_C',), False, 8)}
+MOVES = {'idle': (('Idle_Loop',), True, 20), 'walk': (('Walk_Loop',), True, 20), 'ready': (('Sword_Idle',), True, 8), 'strike_1': (('Sword_Regular_A', 'Sword_Regular_A_Rec'), False, 8), 'strike_2': (('Sword_Regular_B', 'Sword_Regular_B_Rec'), False, 8), 'strike_3': (('Sword_Regular_C',), False, 8),
+         'hurt_1': (('Hit_A',), False, 8), 'hurt_2': (('Hit_B',), False, 8), 'fall_1': (('Death_A',), False, 4), 'fall_2': (('Death_B',), False, 4)}
 FPS = 30
 POINT = (AT['Hand.R'] - AT['Fore.R']) / np.linalg.norm(AT['Hand.R'] - AT['Fore.R']) * 1.3 + V(.34, 0, .1 + 7.5 - 1.55)     # the sword's point, seen from the hand (plate_hero.py)
 
@@ -57,6 +58,22 @@ class Clips:
         return out
 
 
+class Kay(Clips):
+    """KayKit's figure, told as if it had the library's bones: y along each limb, z where its joint bends to. It stands with its arms spread."""
+    BONES = {'pelvis': 'hips', 'spine_01': 'spine', 'spine_03': 'chest', 'Head': 'head', **{a + '_' + k: b + '.' + k for k in 'lr' for a, b in (('clavicle', 'chest'), ('upperarm', 'upperarm'), ('lowerarm', 'lowerarm'), ('hand', 'wrist'), ('thigh', 'upperleg'), ('calf', 'lowerleg'), ('foot', 'foot'))}}
+    BONES['clavicle_l'] = BONES['clavicle_r'] = 'chest'
+    def pose(self, o={}):
+        p = super().pose(o)
+        if not o: self.rest = p
+        out = {}
+        for a, b in self.BONES.items():
+            m, at = p[b]; side = 1 if a.endswith('_l') else -1; was = self.rest[b][0]
+            if a[:5] in ('upper', 'lower', 'hand_'): m = m @ was.T @ frame(V(side, 0, 0), V(0, 0, 1))
+            elif a[:5] in ('thigh', 'calf_'): m = m @ was.T @ frame(V(0, -1, 0), V(0, 0, -1))
+            out[a] = (m, at)
+        return out
+
+
 def frame(y, z): y = y / np.linalg.norm(y); z = z - y * (z @ y); z /= np.linalg.norm(z); return np.stack([np.cross(y, z), y, z], 1)
 def limbs():
     """How our limbs lie at rest, told the way the library tells it: y along the limb, z where the joint bends to."""
@@ -74,14 +91,25 @@ def soles_of(g, q):
     return F + [(q['Calf' + k] + g['Calf' + k] @ (V(AT['Calf' + k][0] + x, .6, z) - AT['Calf' + k]))[1] for k in ('.L', '.R') for x, z in ((-.75, .85), (.75, .85), (0, 1.15))]
 
 
+def skin():
+    """Corners of a plain hero with the bones they follow: who falls must lie on the ground, not in it."""
+    b = open(os.path.dirname(OUT) + '/shared/shared_heroes.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j, b = json.loads(b[20:20 + n]), b[28 + n:]; P, J, W = [], [], []
+    def part(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; return np.frombuffer(b[v['byteOffset']:v['byteOffset'] + v['byteLength']], {5126: np.float32, 5123: np.uint16, 5121: np.uint8}[a['componentType']]).reshape(a['count'], -1)
+    for m in j['meshes']:
+        if m['name'].endswith('_far') and m['name'].split('-')[0] in ('body', 'head'): a = m['primitives'][0]['attributes']; P.append(part(a['POSITION']) / SCALE); J.append(part(a['JOINTS_0'])); W.append(part(a['WEIGHTS_0']).astype(float))
+    return np.vstack(P), np.vstack(J), np.vstack(W)
+def lowest(g, q, body):
+    P, J, W = body; A = np.array([g.get(b, g['Chest']) for b in NAMES]); T = np.array([q[b] - a @ AT[b] for b, a in zip(NAMES, A)]); return (W * ((A[J] @ P[:, None, :, None])[..., 0] + T[J])[..., 1]).sum(1).min()
+
+
 def carry(src, clips, loop, off):
-    rest = src.pose(); F = limbs(); P = [p for i, c in enumerate(clips) for p in src.frames(c)[1 if i else 0:]]; leg = lambda p: np.linalg.norm(p['calf_l'][1] - p['thigh_l'][1]) + np.linalg.norm(p['foot_l'][1] - p['calf_l'][1])
+    rest = src.pose(); F = limbs(); hurt, fall = clips[0].startswith('Hit'), clips[0].startswith('Death'); body = skin() if fall else None; P = [p for i, c in enumerate(clips) for p in src.frames(c)[1 if i else 0:]]; leg = lambda p: np.linalg.norm(p['calf_l'][1] - p['thigh_l'][1]) + np.linalg.norm(p['foot_l'][1] - p['calf_l'][1])
     big = (AT['Thigh.L'][1] - AT['Foot.L'][1]) / leg(rest); G, H, soles = [], [], []
     for p in P:
         d = lambda n: p[n][0] @ rest[n][0].T; g = {'Hips': d('pelvis'), 'Spine': d('spine_01'), 'Chest': d('spine_03')}
         calm = clips[0] in ('Idle_Loop', 'Walk_Loop')     # he stands straighter than the library's man
-        g['Spine'] = straighten(g['Spine'], .6 if calm else .3); g['Chest'] = straighten(g['Chest'], .6 if calm else .3)
-        g['Head'] = straighten(g['Chest'] @ part_of(g['Chest'].T @ d('Head'), .8), .85)     # a big head turns a little less, and the helmet must not hide the face
+        if not (hurt or fall): g['Spine'] = straighten(g['Spine'], .6 if calm else .3); g['Chest'] = straighten(g['Chest'], .6 if calm else .3)
+        g['Head'] = d('Head') if hurt or fall else straighten(g['Chest'] @ part_of(g['Chest'].T @ d('Head'), .8), .85)     # a big head turns a little less, and the helmet must not hide the face
         for k, u, s in (('.L', 'l', 1), ('.R', 'r', -1)):
             g['Shoulder' + k] = g['Chest'] @ part_of(g['Chest'].T @ d('clavicle_' + u), .8)
             for b in ('Arm', 'Fore', 'Hand', 'Thigh', 'Calf'): n, f = F[b + k]; g[b + k] = p[n][0] @ f.T
@@ -99,12 +127,12 @@ def carry(src, clips, loop, off):
         for b in NAMES[1:]: a = BONES[b][0]; q[b] = q[a] + g[a] @ (AT[b] - AT[a])
         low = soles_of(g, q)
         was = [(p['foot_' + u][1] + d('foot_' + u) @ (V(0, 0, z) - V(0, rest['foot_' + u][1][1], 0)))[1] for u in 'lr' for z in (-.05, .2)]
-        hip = max(0, min(was)) * big - min(low)
-        for a in range(0, 60, 1):     # the scabbard tips back before it can touch the ground
+        hip = -lowest(g, q, body) if fall else max(0, min(was)) * big - min(low)
+        for a in range(0, 1 if fall else 60, 1):     # the scabbard tips back before it can touch the ground
             m = turn(g['Hips'][:, 0], a) @ g['Hips']
             if (V(0, hip, 0) + q['Scabbard'] + m @ (V(4.2, .9, -2.75) - AT['Scabbard']))[1] > .55: break
         g['Scabbard'] = m
-        for k in ('.L', '.R'):     # nor may the hands: the elbow bends more
+        for k in () if fall else ('.L', '.R'):     # nor may the hands: the elbow bends more
             reach = AT['Hand' + k] - AT['Fore' + k]; reach = reach * (1 + 2.1 / np.linalg.norm(reach)); low_ = g['Fore' + k] @ reach
             for a in range(0, 80, 2):
                 m = turn(np.cross(low_, V(0, 1, 0)), a)
@@ -159,7 +187,7 @@ def join(strike, ready, before=5, after=8):
 
 
 if __name__ == '__main__':
-    lib = [Clips(f) for f in sys.argv[1:]]; out = {}
+    lib = [(Kay if 'Rig_' in f else Clips)(f) for f in sys.argv[1:]]; out = {}
     for name, (clips, loop, off) in MOVES.items():
         src = next(l for l in lib if clips[0] in l.clip); t, q, h, speed = carry(src, clips, loop, off); out[name] = join((t, q, h), out['ready']) if name.startswith('strike') else (t, q, h); t, q, h = out[name]; print('STAT', name, 'seconds', round(t[-1], 2), 'hips', h[:, 1].min().round(3), h[:, 1].max().round(3), 'speed over the ground', round(speed, 2) if name == 'walk' else '')
     import holds; holds.add(sys.modules[__name__], FPS, out); rig.write(OUT, {}, out, {'drawn': holds.DRAWN, 'nock': (holds.NOCK * SCALE).tolist(), 'grip_l': (holds.GRIP['.L'] * SCALE).tolist(), 'grip_r': (holds.GRIP['.R'] * SCALE).tolist()})

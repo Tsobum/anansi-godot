@@ -1026,7 +1026,7 @@ func _take_shot(args: Dictionary) -> void:
 	paused = true
 	if args.has("on"): # look at a fighter: hero, raider or boss
 		var who: Array = campaign.heroes if args.on == "hero" else campaign.field.raiders.filter(func(r: Raider) -> bool: return r.boss or args.on != "boss")
-		var one := crowd.where(who[int(args.get("nth", "0")) % who.size()])
+		var one := crowd.where(who[int(args.get("nth", "0")) % who.size()]) if args.on != "fallen" else crowd.grave()
 		rig.focus = Vector3(one.x, view.ground(one), one.y)
 		hud.visible = false
 	for i in 4:
@@ -1084,7 +1084,7 @@ func _sample_town(scene: String, beaten := 3, kind := "") -> void:
 			airships.fly(STEP)
 			if i > 600 and airships.bombs.any(func(b: Dictionary) -> bool: return b.t > 0.42 and b.t < 0.51 and (b.from as Vector3).distance_to(b.to) < 6.0 and (b.to as Vector3).z > (b.from as Vector3).z):
 				break
-	if scene in ["raid", "boss", "countdown"]:
+	if scene in ["raid", "boss", "countdown", "fallen"]:
 		c.wave = 7
 		c.bosses_beaten = beaten
 		if beaten >= BossBook.SLOTS:
@@ -1100,7 +1100,7 @@ func _sample_town(scene: String, beaten := 3, kind := "") -> void:
 			c.field.raiders.clear()
 		else:
 			c.start_raid()
-		for i in 200 if scene == "raid" else 25 if scene == "countdown" else 150:
+		for i in 4000 if scene == "fallen" else 200 if scene == "raid" else 25 if scene == "countdown" else 150:
 			c.frame(STEP)
 			for r in c.field.raiders:
 				r.kind = r.kind if r.boss or kind == "" else kind
@@ -1109,4 +1109,7 @@ func _sample_town(scene: String, beaten := 3, kind := "") -> void:
 			_field_events()
 			crowd.draw(STEP)
 			airships.fly(STEP)
+			if scene == "fallen" and crowd.fallen() >= 4 and crowd.open_grave() > 1.6: # a raid at the moment when one lies where all can see it
+				paused = true
+				break
 	c.events.clear()
