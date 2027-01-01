@@ -458,7 +458,7 @@ func _town_events() -> void:
 				hud.toast("%s is ready." % hud.pages.name_of(e.building), Look.GOOD)
 				sfx.play("ready")
 			"upgraded":
-				hud.toast("Now a %s." % hud.pages.name_of(e.building), Look.GOOD)
+				hud.toast("Now %s." % Look.a(hud.pages.name_of(e.building)), Look.GOOD)
 				sfx.play("ready")
 			"collapsed":
 				_lost(e.building, "The shock waves at the Monolith brought it down.")
@@ -467,7 +467,7 @@ func _town_events() -> void:
 			"starved":
 				hud.toast("%s has starved to death." % e.hero.name, Look.BAD)
 			"job":
-				hud.toast("%s has learned the work of a %s." % [e.hero.name, e.hero.job], Look.GOOD)
+				hud.toast("%s has learned the work of %s." % [e.hero.name, Look.a(e.hero.job)], Look.GOOD)
 			"rock":
 				hud.toast("A new Rock Node: you can build one more Mine.", Look.SPUN)
 			"blessed":
@@ -503,7 +503,7 @@ func _town_events() -> void:
 			"rank":
 				var text := "Your town has made you %s.\n\n+%s gold and +%s food." % [e.rank.name, Look.num(e.rank.reward_gold), Look.num(e.rank.reward_food)]
 				if e.hero != null:
-					text += "\n%s, a %s, joins you for free." % [e.hero.name, Pages.class_label(e.hero)]
+					text += "\n%s, %s, joins you for free." % [e.hero.name, Look.a(Pages.class_label(e.hero))]
 				if int(e.rank.order) == 3:
 					text += "\n\nFrom now on, raids end with a boss."
 				hud.banner("You are now %s" % e.rank.name, text)

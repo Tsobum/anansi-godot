@@ -206,7 +206,7 @@ func _build(box: VBoxContainer) -> String:
 		var go := Look.button(_cost(price), func() -> void: hud.play.start_build(row.id), true, can)
 		box.add_child(Look.entry(_model_icon(row.id), "%s%s" % [row.name_l1, " (%d)" % have if have > 0 else ""], "%dx%d. %s" % [size.x, size.y, row.get("game_text", "")], [go] as Array[Control]))
 	for row in locked:
-		var why := "Reach the rank of Marquis" if row.get("class_req") == "thief" else "Needs a %s" % str(c.data.row("Buildings", row.requires).name_l1) if row.get("requires") and c.how_many(row.requires) == 0 else "Comes with a class you can choose later"
+		var why := "Reach the rank of Marquis" if row.get("class_req") == "thief" else "Needs %s" % Look.a(c.data.row("Buildings", row.requires).name_l1) if row.get("requires") and c.how_many(row.requires) == 0 else "Comes with a class you can choose later"
 		var e := Look.entry(Look.icon("lock", 34), row.name_l1, why)
 		e.modulate.a = 0.65
 		box.add_child(e)
@@ -230,7 +230,7 @@ func _tavern(box: VBoxContainer) -> String:
 		var scores := ""
 		for i in 6:
 			scores += "%s %d  " % [Hero.SCORES[i], h.scores[i]]
-		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 54), h.name, "%s, %s%s\n%s\nLeaves in %s" % [class_label(h), role_of(h), ", knows the work of a " + h.job if h.job != "" else "", scores.strip_edges(), Look.time(h.waits * 14.0 - c.clock)], [hire] as Array[Control]))
+		box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 54), h.name, "%s, %s%s\n%s\nLeaves in %s" % [class_label(h), role_of(h), ", knows the work of " + Look.a(h.job) if h.job != "" else "", scores.strip_edges(), Look.time(h.waits * 14.0 - c.clock)], [hire] as Array[Control]))
 	for t in c.tavern_due:
 		box.add_child(Look.entry(null, "An empty chair", "Somebody new arrives in %s" % Look.time(t * 14.0 - c.clock)))
 	return "Tavern"
@@ -279,7 +279,7 @@ func _hero(h: Hero, box: VBoxContainer) -> String:
 		hud.close()
 		return ""
 	h.refresh()
-	box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 84), "%s, level %d" % [class_label(h), h.level], "%s. %s.%s" % [role_of(h), _state(h), "\nKnows the work of a " + h.job if h.job != "" else ""]))
+	box.add_child(Look.entry(Look.picture(Crowd.portrait(h.class_id), 84), "%s, level %d" % [class_label(h), h.level], "%s. %s.%s" % [role_of(h), _state(h), "\nKnows the work of " + Look.a(h.job) if h.job != "" else ""]))
 	var need := h.level * int(c.data.tuning("XP_PER_LEVEL"))
 	var books := c.ledger()
 	var facts := GridContainer.new()
@@ -501,7 +501,7 @@ func lacking(q: Dictionary, r: Dictionary, party: Array[Hero]) -> String:
 		if not r.healer:
 			out.append("a healer")
 	if not r.job_ok:
-		out.append("a %s (without: %d%% less)" % [r.job, q.job_weight_pct])
+		out.append("%s (without: %d%% less)" % [Look.a(r.job), q.job_weight_pct])
 	if r.damage < r.need:
 		out.append("more damage (%s of %s)" % [Look.num(r.damage), Look.num(r.need)])
 	return "Needs " + ", ".join(out) if not out.is_empty() else ""
@@ -525,7 +525,7 @@ func _quest(q: Dictionary, box: VBoxContainer) -> String:
 	if Quests.is_stronghold(q) or q.get("needs_tank_healer", false):
 		lines.append("Tank: %s. Healer: %s" % ["yes" if r.tank else "missing", "yes" if r.healer else "missing"])
 	if r.job != "":
-		lines.append("Someone who knows the work of a %s: %s" % [r.job, "yes" if r.job_ok else "no, that costs %d%%" % int(q.job_weight_pct)])
+		lines.append("Someone who knows the work of %s: %s" % [Look.a(r.job), "yes" if r.job_ok else "no, that costs %d%%" % int(q.job_weight_pct)])
 	box.add_child(Look.label("\n".join(lines), 15, Look.TEXT, true))
 	box.add_child(Look.button("Back to all quests", func() -> void: hud.open("quests")))
 	var bar := HFlowContainer.new()
@@ -737,7 +737,7 @@ func won_text(e: Dictionary) -> String:
 		"potions":
 			return "Alchemist Surplus: %d potions!" % p.amount
 		"masonry":
-			return "Masonry Surplus: now a %s!" % name_of(e.building)
+			return "Masonry Surplus: now %s!" % Look.a(name_of(e.building))
 		"mine":
 			return "Jackpot! A new Rock Node." if (e.at as Vector2i).x >= 0 else "Jackpot! The Rock Node appears as soon as a tile is free."
 	return "%s! %s" % [PRIZES[p.id][0], PRIZES[p.id][1]]

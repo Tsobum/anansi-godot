@@ -152,3 +152,8 @@ static func num(v: float) -> String:
 
 static func signed(v: int) -> String:
 	return ("+" if v >= 0 else "") + num(v)
+
+## The name with "a" or "an" in front: a Farmer, an Oathsworn, a University.
+static func a(name_: String) -> String:
+	var low := name_.to_lower()
+	return ("an " if low.left(1) in ["a", "e", "i", "o", "u"] and not low.begins_with("univ") else "a ") + name_
