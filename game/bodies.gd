@@ -13,9 +13,9 @@ const LOOKS := {"fighter": {"m": ["plate_hero"], "f": ["fighter_2"]}, "archer": 
 	"paladin": {"m": ["paladin_3", "paladin_4"], "f": ["paladin", "paladin_2"]}}
 const WOMEN: Array[String] = ["Caelen", "Elara", "Fiora", "Helena", "Jora", "Lyra", "Nadia", "Petra", "Sera", "Talia", "Vesper", "Wren"]
 const RAIDERS := {"r_ogre": "ogre", "r_hobgoblin": "hobgoblin", "r_goblin": "goblin", "r_zombie": "zombie", "r_skeleton": "skeleton", "r_troll": "troll", "r_fire_giant": "fire_giant", "r_stone_giant": "stone_giant", "r_half_giant": "half_giant"}      ## these dress by chance
-const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_ursula": "death_knight", "boss_wyvern_rider": "wyvern", "boss_manticore": "manticore", "boss_kosmik": "kosmik", "boss_purger": "purger", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2", "boss_shadow_feral": "shadow_feral"}
-const BEASTS := {"shadow_feral": "beast", "wyvern": "wyvern", "manticore": "manticore", "kosmik": "kosmik", "purger": "purger"}      ## no human shape: how each one moves (in the place of weapons)
-const BEAST_FILES := {"beast": "beasts/beasts.glb", "wyvern": "beasts/wyvern.glb", "manticore": "beasts/manticore.glb", "kosmik": "beasts/kosmik.glb", "purger": "beasts/purger.glb"}      ## each way to move has a skeleton of its own
+const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_ursula": "death_knight", "boss_wyvern_rider": "wyvern", "boss_manticore": "manticore", "boss_kosmik": "kosmik", "boss_purger": "purger", "boss_waffy": "waffy", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2", "boss_shadow_feral": "shadow_feral"}
+const BEASTS := {"shadow_feral": "beast", "wyvern": "wyvern", "manticore": "manticore", "kosmik": "kosmik", "purger": "purger", "waffy": "waffy"}      ## no human shape: how each one moves (in the place of weapons)
+const BEAST_FILES := {"beast": "beasts/beasts.glb", "wyvern": "beasts/wyvern.glb", "manticore": "beasts/manticore.glb", "kosmik": "beasts/kosmik.glb", "purger": "beasts/purger.glb", "waffy": "beasts/waffy.glb"}      ## each way to move has a skeleton of its own
 const DRESSES := 6      ## how many different outfits walk about for each kind of raider; the first is as the owner drew him
 const HIGH := 1.6       ## a model's height
 const STRIKES: Array[String] = ["strike_1", "strike_2", "strike_3"]
@@ -31,7 +31,7 @@ const FIRST := {"fighter": "arming_sword", "knight": "great_sword", "paladin": "
 const PAIRS: Array[String] = ["thief", "assassin"]      ## one blade in each hand
 ## How a shape is held; all others as a blade.
 const HELD := {"great_sword": "heavy", "double_axe": "heavy", "macuahuitl": "heavy", "double_hammer": "blade", "spear": "pole", "flared_spear": "pole", "pitchfork": "pole", "halberd": "pole", "wizard_staff": "staff", "bow": "bow", "crossbow": "crossbow"}
-const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"], "beast": ["beast_strike_1", "beast_strike_2"], "wyvern": ["wyvern_strike_1", "wyvern_strike_2"], "manticore": ["manticore_strike_1", "manticore_strike_2"], "kosmik": ["kosmik_strike_1", "kosmik_strike_2"], "purger": ["purger_strike_1", "purger_strike_2"]}
+const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"], "beast": ["beast_strike_1", "beast_strike_2"], "wyvern": ["wyvern_strike_1", "wyvern_strike_2"], "manticore": ["manticore_strike_1", "manticore_strike_2"], "kosmik": ["kosmik_strike_1", "kosmik_strike_2"], "purger": ["purger_strike_1", "purger_strike_2"], "waffy": ["waffy_strike_1", "waffy_strike_2"]}
 const FPS := 30.0
 const BLEND := 0.16     ## seconds from one movement into the next
 
