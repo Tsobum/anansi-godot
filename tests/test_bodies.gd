@@ -8,7 +8,7 @@ func test_every_look_has_a_mesh() -> void:
 	var looks: Array[String] = ["frost_giant", "storm_giant"]
 	for c: String in Bodies.LOOKS:
 		looks.append_array(Bodies.LOOKS[c].m + Bodies.LOOKS[c].f)
-	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton", "troll", "fire_giant", "stone_giant"]:
+	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton", "troll", "fire_giant", "stone_giant", "half_giant"]:
 		for i in Bodies.DRESSES:
 			looks.append("%s#%d" % [skin, i])
 	for look in looks:
@@ -31,7 +31,8 @@ func test_names_choose_the_look() -> void:
 		assert_eq([giant.helmet.shape, giant.collar.shape], ["helmet-flames", "collar-fire"], "the fire giant keeps his hair and beard in any armour")
 		var stone := Bodies.pieces_of("stone_giant#%d" % n)
 		assert_eq([stone.helmet.shape, stone.beard.shape], ["helmet-rock", "beard-rock"], "and so does the stone giant")
-	assert_eq(Bodies.look_of("r_half_giant", "", 0), "", "no model yet: the picture stays")
+		assert_eq(Bodies.pieces_of("half_giant#%d" % n).helmet.shape, "helmet-arena", "the half-giant never shows his face")
+	assert_eq(Bodies.look_of("r_wood_golem", "", 0), "", "no model yet: the picture stays")
 	Bodies.flat = true
 	assert_eq(Bodies.look_of("mage", "Elara the Keen", 1), "")
 

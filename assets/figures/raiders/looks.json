@@ -90,6 +90,17 @@
   "belly-buckle",
   "feet-shin"
  ],
+ "half_giant": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-plain",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-arena",
+  "collar-medal",
+  "belly-badge",
+  "feet-knee"
+ ],
  "frost_giant": [
   "body-humanoid",
   "chest-humanoid",
