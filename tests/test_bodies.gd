@@ -5,7 +5,7 @@ func after_each() -> void:
 	Bodies.flat = false
 
 func test_every_look_has_a_mesh() -> void:
-	var looks: Array[String] = ["shadow_feral", "wyvern", "manticore", "knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
+	var looks: Array[String] = ["shadow_feral", "wyvern", "manticore", "kosmik", "purger", "knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
 	for c: String in Bodies.LOOKS:
 		looks.append_array(Bodies.LOOKS[c].m + Bodies.LOOKS[c].f)
 	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton", "troll", "fire_giant", "stone_giant", "half_giant"]:
@@ -107,6 +107,19 @@ func test_every_hold_moves() -> void:
 		b.put("knight", a, Vector3.ZERO, 1.15, 0.0)
 		b.done()
 		assert_eq(b.drawn, 1, "a weapon is not a fighter")
+
+func test_the_copies_of_kosmik_look_like_him() -> void:
+	var he := Raider.new()
+	he.boss = true
+	he.boss_id = "kosmik"
+	var copy := Raider.new()
+	copy.kind = "goblin"
+	copy.tag = "copy"
+	Crowd._meta = JSON.parse_string(FileAccess.get_file_as_string(Crowd.ATLAS + "meta.json"))
+	assert_eq(Crowd.sprite_of(copy), Crowd.sprite_of(he), "the same look")
+	assert_eq(Crowd._tall(Crowd.sprite_of(copy)), Crowd._tall(Crowd.sprite_of(he)), "and the same size")
+	assert_eq(Bodies.look_of("boss_kosmik", "", 0), "kosmik")
+	assert_eq(Bodies.look_of("boss_purger", "", 0), "purger")
 
 func test_a_beast_walks_on_its_own_legs() -> void:
 	assert_eq(Bodies.look_of("boss_shadow_feral", "", 0), "shadow_feral")
