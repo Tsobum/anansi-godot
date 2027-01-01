@@ -104,9 +104,9 @@ def cloak():
 
 
 # ---------------------------------------------------------------- belt, stars, pouches
-def star(name, c, tips, r, z, disc=0):
-    """A raised star with its ring. c: its middle in the picture, tips: how far it reaches up, right, down, left, r: the ring, all in dots of the picture."""
-    at = lambda x, y, d: V((c[0] + x - 645) / flat.DOT, (flat.FEET - c[1] - y) / flat.DOT, z + d); w = lambda p: seen(name, p); k = [(0, -tips[0]), (tips[1], 0), (0, tips[2]), (-tips[3], 0)]; i_ = 11; o = []
+def star(name, c, tips, r, z, i_=11):
+    """A raised star with its ring. c: its middle in the picture, tips: how far it reaches up, right, down, left, r: the ring, i_: how far its inner corners reach, all in dots of the picture."""
+    at = lambda x, y, d: V((c[0] + x - 645) / flat.DOT, (flat.FEET - c[1] - y) / flat.DOT, z + d); w = lambda p: seen(name, p); k = [(0, -tips[0]), (tips[1], 0), (0, tips[2]), (-tips[3], 0)]; o = []
     for j, p in enumerate(k): o += [p, ((i_, -i_), (i_, i_), (-i_, i_), (-i_, -i_))[j]]
     E = [at(*p, .1 if j % 2 else .06) for j, p in enumerate(o)]; t = at(0, 0, .24); put([(E[j], E[(j + 1) % 8], t) for j in range(8)], [(w(E[j]), w(E[(j + 1) % 8]), w(t)) for j in range(8)], t - V(0, 0, 3), False)
     if r: m = 12; e = [at(r * math.cos(q), r * math.sin(q), .03) for q in np.linspace(0, 2 * math.pi, m + 1)]; put([(e[j], e[j + 1], at(0, 0, .05)) for j in range(m)], [(w(e[j]), w(e[j + 1]), w(at(0, 0, 0))) for j in range(m)], t - V(0, 0, 3), False); grid([e, [p - V(0, 0, .2) for p in e]], lambda u, v: cell('steel', tri(u * 4), v), t - V(0, 0, .2), dark=.15)

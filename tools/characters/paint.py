@@ -54,13 +54,13 @@ def bleed(im, mask, steps=24):
     return Image.fromarray(a.astype('uint8'))
 
 
-# one face for all human men, one for all human women: brows from the middle outward, their thickness, the mouth (lowest point, half its width)
+# one face for all human men, one for all human women: brows from the middle outward, their thickness; no mouths (the owner's choice)
 MAN = dict()
-WOMAN = dict(skin=((254, 234, 214), (251, 226, 204)), hair=(74, 54, 46), brow=((.66, 11.31), (.86, 11.35), (1.06, 11.34), (1.27, 11.27), (1.46, 11.15)), thick=.066, mouth=(9.62, .42))
+WOMAN = dict(skin=((254, 234, 214), (251, 226, 204)), hair=(74, 54, 46), brow=((.66, 11.31), (.86, 11.35), (1.06, 11.34), (1.27, 11.27), (1.46, 11.15)), thick=.066)
 
 
-def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), brow=((.55, 11.08), (.95, 11.27), (1.42, 11.32)), thick=.1, mouth=(9.98, .52)):
-    """The shared face: two eyes, a smile, no nose. brow: points outward from the middle; mouth: its lowest point and half its width."""
+def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), brow=((.55, 11.08), (.95, 11.27), (1.42, 11.32)), thick=.1):
+    """The shared face: two eyes, no nose and no mouth. brow: points outward from the middle."""
     Q = 3; f = Image.new('RGB', (w * Q, h * Q), skin[0])
     blot = Image.fromarray((rs.rand(9, 11) * 255).astype('uint8')).resize(f.size, Image.BICUBIC); f = Image.composite(f, Image.new('RGB', f.size, skin[1]), blot)
     P = lambda u, v: ((u + 2.1) / 4.2 * w * Q, (12.54 - v) / 3.64 * h * Q); U = w * Q / 4.2
@@ -74,7 +74,6 @@ def face(w, h, rs, skin=((250, 222, 194), (246, 212, 182)), hair=(126, 58, 30), 
         a, b = P(s * 1.0, 10.5); d.ellipse([a - .2 * U, b - .36 * U, a + .2 * U, b + .36 * U], fill=(38, 26, 24)); d.ellipse([a - .13 * U, b + .02 * U, a + .13 * U, b + .3 * U], fill=(92, 58, 44)); d.ellipse([a - .10 * U, b - .2 * U, a + .10 * U, b + .1 * U], fill=(30, 20, 20)); d.ellipse([a - .09 * U, b - .28 * U, a + .03 * U, b - .1 * U], fill=(255, 252, 246))
         d.line([P(s * a, b) for a, b in brow], fill=hair, width=int(thick * U), joint='curve')
         for k in range(5): a, b = P(s * 1.45 + (k - 2) * .13, 9.86); d.line([(a - .04 * U, b + .09 * U), (a + .05 * U, b - .09 * U)], fill=(226, 128, 108), width=int(.02 * U))
-    a, b = P(0, mouth[0]); d.arc([a - mouth[1] * U, b - mouth[1] * .55 / .52 * U, a + mouth[1] * U, b + .02 * U], 22, 158, fill=INK, width=int(.055 * U))
     return f.resize((w, h), Image.LANCZOS)
 
 
