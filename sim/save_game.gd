@@ -10,7 +10,7 @@ const BUILDING: Array[String] = ["level", "durability", "max_durability", "built
 
 static func pack(c: Campaign) -> Dictionary:
 	var out := {"version": VERSION, "size": c.town.n, "rng": c.rng.state, "steps": c._steps.state, "lanes": c.lanes, "razed": c.razed, "tavern_due": c.tavern_due, "paths": c.paths,
-		"rocks": c.rocks.map(func(r: Vector2i) -> Array: return [r.x, r.y]), "trees": c.field.trees.map(func(t: Vector2) -> Array: return [t.x, t.y]), "monolith": c.field.monolith,
+		"rocks": c.rocks.map(func(r: Vector2i) -> Array: return [r.x, r.y]), "trees": c.field.trees.map(func(t: Vector2) -> Array: return [t.x, t.y]), "monolith": c.field.monolith, "knights": c.field.knights,
 		"heroes": c.heroes.map(_hero), "tavern": c.tavern.map(_hero), "wheel": {"prizes": c.wheel.prizes, "used": c.wheel.used, "opened": c.wheel.opened},
 		"board": c.quests.board.map(func(q: Dictionary) -> String: return q.id)}
 	for key in PLAIN:
@@ -57,6 +57,7 @@ static func unpack(data: MasterData, d: Variant) -> Campaign:
 	for t: Array in d.trees:
 		c.field.trees.append(Vector2(t[0], t[1]))
 	c.field.monolith = d.monolith
+	c.field.knights = int(d.get("knights", 0))
 	c.field.rank = c.rank
 	c.field.set_cycle(c.cycle)
 	c.field.reach = c.known_tiles() * Raid.TILE

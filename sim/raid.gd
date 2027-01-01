@@ -221,6 +221,8 @@ func minion(b: Raider, kind: String, hp: float, atk: float, armor: float, speed:
 	r.summoned = true
 	return r
 
+var knights := 0 ## Death Knights so far
+
 func call_boss() -> void:
 	var row := BossBook.pick(data, rng, cycle, boss_slot)
 	var st := BossBook.stats(data, row, cycle, boss_slot, rank)
@@ -230,6 +232,12 @@ func call_boss() -> void:
 	boss.boss = true
 	boss_came = true
 	boss.boss_id = row.id
+	var called: String = data.row("Bosses", "frost_giant" if row.id == "tarasque" else row.id).name if cycle >= 4 else row.name
+	if row.id == "artur": # the two Death Knights take turns (#455); they fight alike
+		if knights % 2 == 1:
+			boss.kind = "boss_ursula"
+			called = "Ursula the Death Knight"
+		knights += 1
 	boss.kit = str(row.get("base_template", "")) if row.get("base_template") else str(row.id)
 	if row.id == "tarasque": # its own moves are still to be designed; until then it fights like a Frost Giant
 		boss.boss_id = "frost_giant"
@@ -243,7 +251,7 @@ func call_boss() -> void:
 	boss.ability_cd = float(abil.ab_boss_summon_swarm.first_cast_sec) if row.id in ["goblin_king", "ops"] else float(abil.ab_boss_boa_petrify.first_cast_sec) if row.id == "boa" else 3.5
 	boss.second_cd = BossKits.first_second_cd(self, row.id)
 	boss.touch()
-	event("boss_arrives", boss.x, boss.y, {"boss": boss, "name": ("Elder %s" % data.row("Bosses", boss.boss_id).name) if cycle >= 4 else row.name})
+	event("boss_arrives", boss.x, boss.y, {"boss": boss, "name": "Elder " + called if cycle >= 4 else called})
 
 ## Average raider of the wave as [HP, attack]: called minions and familiars are as strong as the wave.
 func wave_average() -> Array[float]:

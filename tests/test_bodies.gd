@@ -5,7 +5,7 @@ func after_each() -> void:
 	Bodies.flat = false
 
 func test_every_look_has_a_mesh() -> void:
-	var looks: Array[String] = ["shadow_feral", "knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
+	var looks: Array[String] = ["shadow_feral", "wyvern", "manticore", "knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
 	for c: String in Bodies.LOOKS:
 		looks.append_array(Bodies.LOOKS[c].m + Bodies.LOOKS[c].f)
 	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton", "troll", "fire_giant", "stone_giant", "half_giant"]:
@@ -112,8 +112,17 @@ func test_a_beast_walks_on_its_own_legs() -> void:
 	assert_eq(Bodies.look_of("boss_shadow_feral", "", 0), "shadow_feral")
 	assert_false(Bodies.is_raider("shadow_feral"), "it wears nothing of theirs")
 	var b: Bodies = add_child_autofree(Bodies.new())
+	assert_eq(Bodies.look_of("boss_wyvern_rider", "", 0), "wyvern")
 	var a := Bodies.Act.new()
-	a.arms = Bodies.PAWS
+	a.arms = Bodies.paws("manticore")
+	b.step(a, false, "strike", 1.0, Vector2(0, 1), 0.05, 1)
+	assert_true(a.clip.begins_with("manticore_strike"), "it bites or stings")
+	a = Bodies.Act.new()
+	a.arms = Bodies.paws("wyvern")
+	b.step(a, false, "walk", 1.0, Vector2(0, 1), 0.05, 1)
+	assert_eq(a.clip, "wyvern_walk", "the Wyvern flies with its rider")
+	a = Bodies.Act.new()
+	a.arms = Bodies.paws("shadow_feral")
 	for want in ["idle", "walk", "strike"]:
 		b.step(a, false, want, 1.0, Vector2(0, 1), 0.05, 1)
 		assert_true(a.clip.begins_with("beast_"), a.clip)

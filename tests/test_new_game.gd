@@ -355,6 +355,24 @@ func test_the_last_boss_keeps_coming_until_the_cycle_is_won() -> void:
 	c.field.call_boss()
 	assert_eq(c.field.boss.boss_id, "lich")
 
+func test_the_two_death_knights_take_turns() -> void:
+	var c := Campaign.new_game(data, 77)
+	c.cycle = 2
+	c.field.cycle = 2
+	c.field.boss_slot = 6
+	var who := []
+	for i in 3:
+		if i == 2: # a saved game remembers whose turn it is
+			c = SaveGame.unpack(data, JSON.parse_string(SaveGame.text(c)))
+			c.field.cycle = 2
+			c.field.boss_slot = 6
+		c.field.events.clear()
+		c.field.call_boss()
+		who.append(c.field.events[-1].name)
+		assert_eq(c.field.boss.boss_id, "artur", "both fight by the same rules")
+	assert_eq(who, ["Artur the Death Knight", "Ursula the Death Knight", "Artur the Death Knight"])
+	assert_eq(Bodies.look_of("boss_ursula", "", 0), "death_knight")
+
 func test_a_ring_of_might_makes_its_wearer_stronger() -> void:
 	var own := MasterData.new(false)
 	assert_eq([1, 2, 3].map(func(tier: int) -> int: return Item.new(own, "acc_ring_might", tier).attack), [2, 3, 5])
