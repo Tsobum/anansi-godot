@@ -8,9 +8,14 @@
   "skeleton",
   "troll",
   "fire_giant",
-  "stone_giant"
+  "stone_giant",
+  "half_giant"
  ],
  "shapes": {
+  "half_giant": [
+   "body-humanoid",
+   "head-plain"
+  ],
   "stone_giant": [
    "body-humanoid",
    "head-round"
@@ -76,6 +81,12 @@
    ],
    [
     "chest-humanoid",
+    "half_giant",
+    "arena",
+    "half_giant"
+   ],
+   [
+    "chest-humanoid",
     "frost_giant",
     "frost",
     "frost_giant"
@@ -133,6 +144,11 @@
     "cloth-humanoid",
     "stone_giant",
     "stone"
+   ],
+   [
+    "cloth-humanoid",
+    "half_giant",
+    "arena"
    ],
    [
     "cloth-humanoid",
@@ -195,6 +211,11 @@
    ],
    [
     "bracer-humanoid",
+    "half_giant",
+    "arena"
+   ],
+   [
+    "bracer-humanoid",
     "frost_giant",
     "frost",
     "frost_giant"
@@ -237,6 +258,17 @@
     "stone_giant"
    ],
    [
+    "helmet-arena",
+    "half_giant",
+    "arena"
+   ],
+   [
+    "helmet-arena",
+    "half_giant",
+    "arena",
+    "half_giant"
+   ],
+   [
     "helmet-horned",
     "frost_giant",
     "frost",
@@ -262,6 +294,11 @@
     "belly-plate",
     "fire_giant",
     "ember"
+   ],
+   [
+    "belly-badge",
+    "half_giant",
+    "arena"
    ]
   ],
   "shoulder": [
@@ -341,6 +378,11 @@
     "stone"
    ],
    [
+    "collar-medal",
+    "half_giant",
+    "arena"
+   ],
+   [
     "collar-fur",
     "frost_giant",
     "frost",
@@ -380,6 +422,11 @@
     "feet-shin",
     "stone_giant",
     "stone"
+   ],
+   [
+    "feet-knee",
+    "half_giant",
+    "arena"
    ],
    [
     "feet-shin",
