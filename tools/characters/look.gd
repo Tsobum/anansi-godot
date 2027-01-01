@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero, cleric, cleric_mail, paladin, knight, astrologer, forest_ranger, thief, assassin, pirate, mage, assassin_2, fighter_2, archer, paladin_2, archer_2, arctic_ranger, forest_ranger_3, cleric_2, cleric_3, mage_2, paladin_3 or forest_ranger_2)
+## Pictures of a hero in the game's light:  godot --path . --script res://tools/characters/look.gd -- OUT_FOLDER [what [hero]]     (hero: plate_hero, cleric, cleric_mail, paladin, knight, astrologer, forest_ranger, thief, assassin, pirate, mage, assassin_2, fighter_2, archer, paladin_2, archer_2, arctic_ranger, forest_ranger_3, cleric_2, cleric_3, mage_2, paladin_3, paladin_4 or forest_ranger_2)
 ## Without `what`: front.png and back.png (as the owner's pictures), round.png (four sides), levels.png (near, raid, far).
 ## `turn`: turn_00.png to turn_35.png.  `moves`: a strip of every movement, seen from the front and from his right.  `play:walk:-35:20`: one movement as pictures (name, side, pictures a second; then, if wanted, the level, how far the camera looks down, and `turn` to turn once around).
 
