@@ -6,7 +6,7 @@ const VERSION := 1
 const PLAIN: Array[String] = ["gold", "food", "potions", "charges", "ticks", "clock", "rank", "cycle", "cycle_bosses", "bosses_beaten", "raids_survived", "wave", "next_raid", "next_lane",
 	"scouted", "scouted_next", "famine", "won", "over", "subclass", "last_class", "streak", "weather_used", "self_wake", "played", "blessed", "rocks_owed", "real_sizes", "sheet_rules", "strolls"]
 const RENAMED_JOBS := {"Smithy": "Smith", "Showmanship": "Showman"} ## old name -> new name, for saves from before
-const HERO: Array[String] = ["name", "race", "level", "xp", "score_cap", "units", "cycle", "job", "hire_cost", "free", "gifted", "starving", "job_progress", "waits", "x", "y", "ability_cd", "revive_ticks", "stone_cure_cd", "crit_cd", "swap", "heal_swap"]
+const HERO: Array[String] = ["name", "race", "level", "xp", "score_cap", "units", "cycle", "job", "hire_cost", "free", "gifted", "starving", "famished", "job_progress", "waits", "x", "y", "ability_cd", "revive_ticks", "stone_cure_cd", "crit_cd", "swap", "heal_swap"]
 const BUILDING: Array[String] = ["level", "durability", "max_durability", "built", "upgrading", "work_left", "free", "tutorial", "revives", "revive_wait", "fire_cd", "bomb_cd"]
 
 static func pack(c: Campaign) -> Dictionary:

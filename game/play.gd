@@ -463,9 +463,9 @@ func _town_events() -> void:
 			"collapsed":
 				_lost(e.building, "The shock waves at the Monolith brought it down.")
 			"famine":
-				hud.toast("Famine! Build farms, or your people will starve.", Look.BAD)
-			"starved":
-				hud.toast("%s has starved to death." % e.hero.name, Look.BAD)
+				hud.toast("Famine! Build farms, or your units will starve and your heroes fall asleep.", Look.BAD)
+			"famished":
+				hud.toast("%s is too hungry to go on and sleeps until there is food." % e.hero.name, Look.BAD)
 			"job":
 				hud.toast("%s has learned the work of %s." % [e.hero.name, Look.a(e.hero.job)], Look.GOOD)
 			"rock":
@@ -1026,6 +1026,12 @@ func _take_shot(args: Dictionary) -> void:
 	for i in 12:
 		await get_tree().process_frame
 	paused = true
+	if args.has("form"): # Paladins as the Reliquary makes them
+		for h in campaign.heroes:
+			if h.class_id == "paladin":
+				h.start_avatar(30.0, 0.0)
+		for i in 30:
+			crowd.draw(STEP)
 	if args.has("on"): # look at a fighter: hero, raider or boss
 		var who: Array = campaign.heroes if args.on == "hero" else campaign.field.raiders.filter(func(r: Raider) -> bool: return r.boss or args.on != "boss")
 		var one := crowd.where(who[int(args.get("nth", "0")) % who.size()]) if args.on != "fallen" else crowd.grave()

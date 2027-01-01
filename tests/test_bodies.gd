@@ -167,6 +167,22 @@ func test_a_beast_walks_on_its_own_legs() -> void:
 	b.done()
 	assert_eq(b.drawn, 1)
 
+func test_the_bosses_of_cycle_3_are_recoloured() -> void:
+	var pairs := {"gus": "minotaur", "sith": "shadow_feral", "rathloz": "wyvern", "gored": "manticore", "ymir": "frost_giant"}
+	for who: String in pairs:
+		var look := Bodies.look_of("boss_" + who, "", 0)
+		assert_eq(look, pairs[who] + "~" + who)
+		assert_eq(Bodies.is_beast(look), Bodies.is_beast(pairs[who]))
+		assert_eq(Bodies.is_raider(look), Bodies.is_raider(pairs[who]))
+		var theirs := Bodies.mesh_of(look, 2)
+		var first := Bodies.mesh_of(pairs[who], 2)
+		assert_eq(theirs.get_meta("triangles"), first.get_meta("triangles"), "the same model")
+		var a: ShaderMaterial = theirs.surface_get_material(0)
+		var b: ShaderMaterial = first.surface_get_material(0)
+		assert_eq(a.get_shader_parameter("paint"), b.get_shader_parameter("paint"), "and the same sheet")
+		assert_not_null(a.get_shader_parameter("recolour"), "in other colours")
+		assert_null(b.get_shader_parameter("recolour"))
+
 func test_every_boss_is_hurt_calls_and_falls() -> void:
 	var b: Bodies = autofree(Bodies.new())
 	for look: String in Bodies.BEASTS.keys() + ["lich"]:

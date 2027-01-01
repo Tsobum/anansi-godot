@@ -241,7 +241,7 @@ func _state(h: Hero) -> String:
 	if h.status == Hero.Status.QUESTING:
 		return "On a quest"
 	if h.status == Hero.Status.SLEEPING:
-		return "Fallen, waiting to be revived"
+		return "Asleep from hunger until there is food" if h.famished else "Fallen, waiting to be revived"
 	var job := c.managed_by(h)
 	return "Runs the " + name_of(job) if job != null else "Free"
 

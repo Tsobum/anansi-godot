@@ -13,8 +13,10 @@ const LOOKS := {"fighter": {"m": ["plate_hero"], "f": ["fighter_2"]}, "archer": 
 	"paladin": {"m": ["paladin_3", "paladin_4"], "f": ["paladin", "paladin_2"]}}
 const WOMEN: Array[String] = ["Caelen", "Elara", "Fiora", "Helena", "Jora", "Lyra", "Nadia", "Petra", "Sera", "Talia", "Vesper", "Wren"]
 const RAIDERS := {"r_ogre": "ogre", "r_hobgoblin": "hobgoblin", "r_goblin": "goblin", "r_zombie": "zombie", "r_skeleton": "skeleton", "r_troll": "troll", "r_fire_giant": "fire_giant", "r_stone_giant": "stone_giant", "r_half_giant": "half_giant"}      ## these dress by chance
-const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_ursula": "death_knight", "boss_wyvern_rider": "wyvern", "boss_manticore": "manticore", "boss_kosmik": "kosmik", "boss_purger": "purger", "boss_waffy": "waffy", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2", "boss_shadow_feral": "shadow_feral"}
+const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_ursula": "death_knight", "boss_wyvern_rider": "wyvern", "boss_manticore": "manticore", "boss_kosmik": "kosmik", "boss_purger": "purger", "boss_waffy": "waffy", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2", "boss_shadow_feral": "shadow_feral", "boss_gus": "minotaur~gus", "boss_sith": "shadow_feral~sith", "boss_rathloz": "wyvern~rathloz", "boss_gored": "manticore~gored", "boss_ymir": "frost_giant~ymir"}
 const BEASTS := {"shadow_feral": "beast", "wyvern": "wyvern", "manticore": "manticore", "kosmik": "kosmik", "purger": "purger", "waffy": "waffy"}      ## no human shape: how each one moves (in the place of weapons)
+## The bosses of cycle 3 are those of cycle 1 in other colours (#466): "minotaur~gus". Hue (1 = once round), how colourful, how light; after their old pictures.
+const RECOLOURS := {"gus": [-0.08, 1.5, 0.95], "sith": [0.2, 0.8, 1.0], "rathloz": [0.41, 2.6, 0.95], "gored": [0.31, 1.0, 0.85], "ymir": [0.12, 1.1, 1.25]}
 const BEAST_FILES := {"beast": "beasts/beasts.glb", "wyvern": "beasts/wyvern.glb", "manticore": "beasts/manticore.glb", "kosmik": "beasts/kosmik.glb", "purger": "beasts/purger.glb", "waffy": "beasts/waffy.glb"}      ## each way to move has a skeleton of its own
 const DRESSES := 6      ## how many different outfits walk about for each kind of raider; the first is as the owner drew him
 const HIGH := 1.6       ## a model's height
@@ -107,7 +109,7 @@ static func arms_of(class_id: String, gear: Dictionary = {}) -> Array:
 	return [held, shape, left]
 
 static func pieces_of(look: String) -> Dictionary:
-	var all := _pieces_of(look)
+	var all := _pieces_of(plain(look))
 	for slot: String in all.keys():      # swords painted on the back: now they are held
 		if slot == "sword" or all[slot].shape in ["back-great_sword", "back-hip_sword"]:
 			all.erase(slot)
@@ -124,13 +126,17 @@ static func _pieces_of(look: String) -> Dictionary:
 
 ## A model and movements of its own.
 static func is_beast(look: String) -> bool:
-	return look in BEASTS
+	return plain(look) in BEASTS
+
+## The look without its other colours.
+static func plain(look: String) -> String:
+	return look.get_slice("~", 0)
 
 static func paws(look: String) -> Array:
-	return [BEASTS[look], "", ""]
+	return [BEASTS[plain(look)], "", ""]
 
 static func is_raider(look: String) -> bool:
-	return look.get_slice("#", 0) in wardrobe().raider_names()
+	return plain(look).get_slice("#", 0) in wardrobe().raider_names()
 
 # ---------- every frame ----------
 
@@ -287,7 +293,7 @@ static func _picture(look: String, who: String, level: int) -> Image:
 static func mesh_of(look: String, level: int) -> ArrayMesh:
 	if _clips.is_empty():
 		_bake()
-	var file: String = BEAST_FILES[BEASTS[look]] if is_beast(look) else "raiders/humanoid.glb" if is_raider(look) else "shared/shared_heroes.glb"
+	var file: String = BEAST_FILES[BEASTS[plain(look)]] if is_beast(look) else "raiders/humanoid.glb" if is_raider(look) else "shared/shared_heroes.glb"
 	var names := _names(look)
 	var spots := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -342,7 +348,11 @@ static func mesh_of(look: String, level: int) -> ArrayMesh:
 		arrays[Mesh.ARRAY_CUSTOM2] = ways
 		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 	arrays[Mesh.ARRAY_INDEX] = index
-	return _finish(arrays, flags, level, _stack(look, level), _gear(level))
+	var mesh := _finish(arrays, flags, level, _stack(look, level), _gear(level))
+	if look.contains("~"):
+		var c: Array = RECOLOURS[look.get_slice("~", 1)]
+		(mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("recolour", Vector3(c[0], c[1], c[2]))
+	return mesh
 
 ## A weapon as a mesh that follows the hand. All are made for the right hand, the bow for the left; the other hand's is its mirror image.
 static func weapon_mesh(shape: String, left: bool, level: int) -> ArrayMesh:

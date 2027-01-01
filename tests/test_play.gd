@@ -1406,6 +1406,15 @@ func _who_dies_falls_over(crowd: Crowd) -> void:
 	field.raiders.erase(boss)
 	crowd.draw(0.05)
 	assert_eq(crowd._fallen[-1].act.clip, "purger_fall", "and falls in its own way")
+	var h: Hero = crowd.campaign.heroes[0]
+	h.avatar_time = 30.0
+	for i in 30:
+		crowd.draw(0.05)
+	assert_eq(crowd._bodies[h].grown, 2.0, "twice as tall in the form of the Reliquary")
+	h.avatar_time = 0.0
+	for i in 30:
+		crowd.draw(0.05)
+	assert_eq(crowd._bodies[h].grown, 1.0, "and back")
 
 func test_a_or_an_before_a_name() -> void:
 	assert_eq(Look.a("Oathsworn"), "an Oathsworn")
