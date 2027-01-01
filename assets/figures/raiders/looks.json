@@ -101,6 +101,54 @@
   "belly-badge",
   "feet-knee"
  ],
+ "death_knight": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-hair",
+  "shoulder-skull",
+  "belly-crest",
+  "feet-cop"
+ ],
+ "death_knight_2": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-hair2",
+  "shoulder-guard",
+  "collar-skulls",
+  "cape-dread",
+  "bracer2-slab",
+  "feet-cop"
+ ],
+ "lich_2": [
+  "body-bones",
+  "chest-bones",
+  "head-skull",
+  "cloth-robe",
+  "bracer-humanoid",
+  "helmet-nemes",
+  "beard-nemes",
+  "shoulder-thorns",
+  "collar-mantle2",
+  "feet-greave",
+  "bracer2-orb"
+ ],
+ "lich": [
+  "body-bones",
+  "chest-bones",
+  "head-skull",
+  "cloth-robe",
+  "bracer-humanoid",
+  "helmet-crown",
+  "shoulder-thorns",
+  "collar-mantle",
+  "bracer2-staff"
+ ],
  "frost_giant": [
   "body-humanoid",
   "chest-humanoid",
