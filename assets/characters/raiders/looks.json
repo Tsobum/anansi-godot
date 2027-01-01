@@ -16,5 +16,16 @@
   "shoulder-spiked",
   "collar-studded",
   "feet-boots"
+ ],
+ "hobgoblin": [
+  "body-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-visor",
+  "shoulder-layered",
+  "collar-studded",
+  "feet-greaves",
+  "bracer2-sword"
  ]
 }
