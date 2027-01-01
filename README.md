@@ -52,6 +52,7 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `arctic_ranger.py`: the female Arctic Ranger, 3,398 / 800 / 199; fur rings for arms and legs (`tuft`), raised braids; carries the quiver.
 - `forest_ranger_3.py`: the female Forest Ranger, 3,146 / 708 / 199; cape of leaves; wears `leaf_hood` (372 / 116 / 32) and carries the quiver.
 - `cleric_2.py`: the second female Cleric in chain mail, 3,067 / 711 / 191; full white cloak, blue inside (`forest_ranger.cape` with its own width and hem); wears `white_hood` (344 / 108 / 32).
+- `tools/characters/cleric_3.py` is the male cleric: white plate over chain mail with ice crystals, tabard, coat tails and a full white cloak (3,276 / 764 / 195 triangles).
 - New models are made in `tools/building_kit` (its README says how). `tools/fit_building.gd` only fits models from the older kit, like tier 2 of the bath.
 - Balance: `tools/balance.gd` plays whole cycle 1 campaigns by itself and compares the classes; any number can be tried from the command line (its header shows how).
 - Sound: `game/music.gd` plays "Brand New Day" in peace and "Battle Theme" in raids; in a browser the page streams `music/*.mp3` (CI copies them), elsewhere they come from `assets/music`. `game/sfx.gd` makes every sound itself from its `BOOK`; `HEARD` in `play.gd` says which event makes which. Loudness is in the menu.
