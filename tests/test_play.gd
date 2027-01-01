@@ -1408,7 +1408,7 @@ func _who_dies_falls_over(crowd: Crowd) -> void:
 
 func test_a_or_an_before_a_name() -> void:
 	assert_eq(Look.a("Oathsworn"), "an Oathsworn")
-	assert_eq(Look.a("Smithy"), "a Smithy")
+	assert_eq(Look.a("Smith"), "a Smith")
 	assert_eq(Look.a("University"), "a University")
 	var h: Hero = play.campaign.heroes[0]
 	h.set_job("Oathsworn")

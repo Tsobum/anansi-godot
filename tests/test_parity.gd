@@ -6,8 +6,8 @@ var bosses: Dictionary
 var data: MasterData
 
 func before_all() -> void:
-	fx = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/html_combat.json"))
-	bosses = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/html_bosses.json"))
+	fx = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/html_combat.json").replace('"Smithy"', '"Smith"')) # the HTML game keeps the old job name
+	bosses = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/html_bosses.json").replace('"Smithy"', '"Smith"'))
 	data = MasterData.new()
 
 func _hero(h: Dictionary, cycle := 1) -> Hero:

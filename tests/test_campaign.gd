@@ -8,7 +8,7 @@ var data: MasterData
 var _log: Array[String] = []
 
 func before_all() -> void:
-	games = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	games = JSON.parse_string(FileAccess.get_file_as_string(FILE).replace('"Smithy"', '"Smith"')) # the HTML game keeps the old job name
 	data = MasterData.new()
 	data.row("Classes", "archer").armor_group = "Chainmail" # as in the HTML game; here archers wear plate too
 

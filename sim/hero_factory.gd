@@ -3,7 +3,7 @@ extends RefCounted
 ## New heroes: 3d6 per score with the class minimums, a job, a price, a name.
 
 const NAMES := "res://data/names.json"
-const COMMON_JOBS: Array[String] = ["Farmer", "Miner", "Smithy", "Tradesman", "Drillmaster", "Alchemist", "Priest", "Lookout", "Woodsman"]
+const COMMON_JOBS: Array[String] = ["Farmer", "Miner", "Smith", "Tradesman", "Drillmaster", "Alchemist", "Priest", "Lookout", "Woodsman"]
 const THIEF_JOBS: Array[String] = ["Fence", "Guildmaster", "Croupier"]
 
 static var _names: Dictionary

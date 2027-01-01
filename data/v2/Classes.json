@@ -127,8 +127,8 @@
   "aoe_dodge_pct": 0,
   "armor_group": "Plate",
   "weapon_group": "Heavy",
-  "signature_job": "Showmanship",
-  "notes": "High-level aura bonuses, two-handed swords, shares Fighter buff buildings, unlocks Stables (riding buffs), trains in Barracks. Cleave (+3 atk roll, 100%/30%/30% on 3 targets when 5+ surround). Showmanship job gives +25% on Arena stronghold training.",
+  "signature_job": "Showman",
+  "notes": "High-level aura bonuses, two-handed swords, shares Fighter buff buildings, unlocks Stables (riding buffs), trains in Barracks. Cleave (+3 atk roll, 100%/30%/30% on 3 targets when 5+ surround). Showman job gives +25% on Arena stronghold training.",
   "gear_class": "fighter"
  },
  {

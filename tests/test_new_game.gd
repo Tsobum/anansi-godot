@@ -403,6 +403,10 @@ func test_a_save_with_an_old_job_name_gets_the_new_one() -> void:
 	var h := Hero.new(data, "assassin", PackedInt32Array([10, 16, 12, 10, 10, 10]), "human")
 	h.set_job("Bounty Hunter")
 	var d := SaveGame._hero(h)
+	for old: String in SaveGame.RENAMED_JOBS:
+		d.job = old
+		assert_eq(SaveGame._make_hero(data, d).job, SaveGame.RENAMED_JOBS[old])
+		assert_true(data.rows("Jobs").any(func(j: Dictionary) -> bool: return j.name == SaveGame.RENAMED_JOBS[old]), "the sheet has the new name")
 	d.job = "Baba Yaga"
 	assert_eq(SaveGame._make_hero(data, d).job, "Bounty Hunter")
 	d.job = ""

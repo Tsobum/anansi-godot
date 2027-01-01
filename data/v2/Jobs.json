@@ -13,7 +13,7 @@
  },
  {
   "id": "job_showmanship",
-  "name": "Showmanship",
+  "name": "Showman",
   "job_tier": "signature_innate",
   "innate": true,
   "required_class": "knight",
@@ -301,7 +301,7 @@
  },
  {
   "id": "job_smithy",
-  "name": "Smithy",
+  "name": "Smith",
   "job_tier": "standard",
   "innate": false,
   "required_class": "fighter",
@@ -417,7 +417,7 @@
   "building_ids": "arena",
   "bonus": "base_arena_xp_boost",
   "bonus_pct": 0.25,
-  "notes": "Standard learned job (20 ticks): +25% base Arena XP boost (overridden by Knight Showmanship +50%)."
+  "notes": "Standard learned job (20 ticks): +25% base Arena XP boost (overridden by Knight Showman +50%)."
  },
  {
   "id": "job_castellan",
