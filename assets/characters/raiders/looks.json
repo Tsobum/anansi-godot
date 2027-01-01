@@ -1,6 +1,7 @@
 {
  "ogre": [
   "body-humanoid",
+  "chest-humanoid",
   "head-humanoid",
   "cloth-humanoid",
   "bracer-humanoid",
@@ -9,6 +10,7 @@
  ],
  "orc": [
   "body-humanoid",
+  "chest-humanoid",
   "head-humanoid",
   "cloth-humanoid",
   "bracer-humanoid",
@@ -19,6 +21,7 @@
  ],
  "hobgoblin": [
   "body-humanoid",
+  "chest-humanoid",
   "head-humanoid",
   "cloth-humanoid",
   "bracer-humanoid",
