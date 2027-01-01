@@ -34,6 +34,15 @@ LOCKS = {'f': [(380, 690), (350, 500), (430, 270), (520, 150), (640, 90), (720, 
 
 
 # ---------------------------------------------------------------- paint
+def pelt(rs):
+    """Fur, 210 x 72."""
+    from PIL import Image, ImageDraw
+    q = Image.new('RGB', (630, 216), (216, 210, 216)); d = ImageDraw.Draw(q)     # fur: tufts, the lower ones first, darker towards the rims
+    for y_ in range(200, -30, -9):
+        for x_ in range(-10, 640, 13): u, v = x_ + rs.randint(-6, 7), y_ + rs.randint(-5, 6); e = rs.randint(-9, 10); l = 252 - 50 * abs(v / 216 - .42) - rs.randint(0, 26); c = (int(l), int(l - 5), int(l)); d.polygon([(u - 9, v), (u + 9, v), (u + 5 + e, v + 24), (u + e, v + 40)], fill=c); d.line([(u - 9, v + 6), (u + e, v + 40), (u + 9, v + 6)], fill=tuple(int(k * .8) for k in c), width=2)
+    return q.resize((210, 72), Image.LANCZOS)
+
+
 def painted(path):
     from PIL import Image, ImageDraw, ImageFilter
     pic = flat.pictures(path); im = Image.fromarray; rs = np.random.RandomState(4); cut = flat.straight(pic, CUT); blur = lambda q, r: np.array(im(np.clip(q, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(float); y, x = np.mgrid[0:1664, 0:1248]
@@ -47,10 +56,7 @@ def painted(path):
             h = Image.new('L', (1248, 1664)); ImageDraw.Draw(h).polygon([P(*q, 180) for q in LOCKS[p]], fill=255); a = spread(pic[p][0].copy(), h.filter(ImageFilter.MinFilter(19)), b); q = a[b[1]:b[3], b[0]:b[2]].astype(float); c = blur(q, 38); w = np.clip((np.abs(np.linspace(-1, 1, q.shape[1])) - .5) / .35, 0, 1)[None, :, None]; a[b[1]:b[3], b[0]:b[2]] = np.clip((q + (np.array((228, 223, 228)) - c) * w) * .93, 0, 255)
         cut[k] = im(a).crop(b).resize(wh, Image.LANCZOS)
     a = np.array(cut['strands']).astype(float); cut['strands'] = im(np.clip(np.array((228, 222, 222)) + (a - np.median(a, (0, 1))) * 1.2, 60, 246).astype('uint8'))
-    q = Image.new('RGB', (630, 216), (216, 210, 216)); d = ImageDraw.Draw(q)     # fur: tufts, the lower ones first, darker towards the rims
-    for y_ in range(200, -30, -9):
-        for x_ in range(-10, 640, 13): u, v = x_ + rs.randint(-6, 7), y_ + rs.randint(-5, 6); e = rs.randint(-9, 10); l = 252 - 50 * abs(v / 216 - .42) - rs.randint(0, 26); c = (int(l), int(l - 5), int(l)); d.polygon([(u - 9, v), (u + 9, v), (u + 5 + e, v + 24), (u + e, v + 40)], fill=c); d.line([(u - 9, v + 6), (u + e, v + 40), (u + 9, v + 6)], fill=tuple(int(k * .8) for k in c), width=2)
-    cut['fur'] = q.resize((210, 72), Image.LANCZOS)
+    cut['fur'] = pelt(rs)
     u = np.abs(np.linspace(-1, 1, 96))[None, :, None]; q = blur(rs.rand(64, 96) * 255, 6); cut['skin'] = im(np.clip(np.array([252, 226, 204]) * (1 - u ** 2) + np.array([238, 192, 168]) * u ** 2 + (q - q.mean())[:, :, None] * .5, 0, 255).astype('uint8'))
     v = np.linspace(-1, 1, 16)[:, None, None]; bar = lambda c: im(np.clip(np.array(c) - 60 * np.abs(v + .15) + 14 * rs.rand(1, 4, 1).repeat(8, 1), 0, 255).astype('uint8')); cut['steel'] = bar([206, 204, 206]); cut['gold'] = bar([206, 174, 116])
     n = np.zeros((32, 32, 3)) + (214, 208, 208); n[:9] = (164, 48, 48); n[9:12] = (92, 52, 40); n[12:17] = (198, 164, 100); cut['neck'] = im(np.clip(n + 8 * rs.rand(32, 32, 1), 0, 255).astype('uint8')); t = np.linspace(0, 1, 32); cut['gem'] = im(np.clip(np.array((70, 134, 200)) * (1 - t)[:, None, None] + np.array((222, 242, 255)) * t[:, None, None] + np.zeros((32, 32, 1)), 0, 255).astype('uint8'))     # from deep blue to light
