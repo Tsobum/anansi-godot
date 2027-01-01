@@ -131,5 +131,5 @@ def sting(t):
 if __name__ == '__main__':
     out, kept = {}, {}
     for LV, lv in enumerate(K.SIZE): m = K.unwrap(manticore(), (0, 0, 1024, 1024), 'px'); kept[lv] = m; out['body-manticore_' + lv] = {**{k: v for k, v in m.items() if k != 'px'}, 'idx': m['idx'].ravel()}
-    rig.write(OUT + 'manticore.glb', out, {'manticore_idle': beast.clip(90, beast.stand), 'manticore_walk': beast.clip(32, beast.walk), 'manticore_strike_1': beast.clip(30, beast.bite), 'manticore_strike_2': beast.clip(34, sting)}); print('manticore', '/'.join(str(len(m['idx'])) for m in kept.values()))
+    rig.write(OUT + 'manticore.glb', out, {'manticore_idle': beast.clip(90, beast.stand), 'manticore_walk': beast.clip(50, beast.run(.42, .6, .2, .9)), 'manticore_strike_1': beast.clip(30, beast.bite), 'manticore_strike_2': beast.clip(34, sting)}); print('manticore', '/'.join(str(len(m['idx'])) for m in kept.values()))
     if len(sys.argv) > 2: paint(kept, sys.argv[1:])

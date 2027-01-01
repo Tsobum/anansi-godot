@@ -6,7 +6,7 @@ const ATLAS := "res://assets/pix/"
 const HEADINGS: Array[String] = ["S", "SE", "E", "NE", "N"]
 const TALL := {"r_ogre": 1.75, "r_troll": 1.7, "r_half_giant": 2.0, "r_stone_giant": 2.4, "r_fire_giant": 2.4, "r_wood_golem": 1.7, "r_goblin": 0.8,
 	"r_dire_wolf": 1.2, "pet_dire_wolf": 1.3, "pet_scorpion": 1.3, "r_giant_ant": 1.0, "r_giant_toad": 1.2, "r_carrion_crawler": 1.2, "r_giant_scorpion": 1.25, "druid_bear": 1.6}
-const KINDS := {"raider": "r_goblin", "ogre": "r_ogre", "hero_twin": "fighter", "copy": "mage"}
+const KINDS := {"raider": "r_goblin", "ogre": "r_ogre", "hero_twin": "fighter"}
 const BOSSES := {"minotaur_champ": "minotaur", "lich": "dark_lich"} ## whose picture has another name
 const SQUAD_SIZE := 0.58 ## who follows a hero is smaller and always the lightest model (#454)
 
@@ -196,8 +196,8 @@ func draw(delta: float) -> void:
 			_stand(b.look, b.act, b.at, b.face, 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
 		else:
 			_put(sprite, b, 2 if r.attacking else 1, tint, 1.0, i * 0.41)
-		shadows = _shade(shadows, b.at, 2.4 if r.boss else 1.0)
-		bars.add(Vector3(b.at.x, view.ground(b.at) + tall + 0.22, b.at.y), r.hp / maxf(1.0, r.max_hp), Color(0.40, 0.66, 1.0) if ours else Color(0.92, 0.26, 0.20), 2.2 if r.boss else 0.7)
+		shadows = _shade(shadows, b.at, 2.4 if sprite.begins_with("boss_") else 1.0)
+		bars.add(Vector3(b.at.x, view.ground(b.at) + tall + 0.22, b.at.y), r.hp / maxf(1.0, r.max_hp), Color(0.40, 0.66, 1.0) if ours else Color(0.92, 0.26, 0.20), 2.2 if sprite.begins_with("boss_") else 0.7)
 	for i in range(counts, _counts.size()):
 		_counts[i].visible = false
 	bars.done()
@@ -222,6 +222,8 @@ static func sprite_of(r: Raider) -> String:
 	if r.boss:
 		var name_: String = BOSSES.get(r.boss_id, r.boss_id)
 		return "boss_" + (name_ if _meta.has("boss_" + name_) else "frost_giant")
+	if r.tag == "copy":
+		return "boss_kosmik" ## as large as Kosmik himself, so that nobody sees who is real (#458)
 	if r.familiar and _meta.has("pet_" + r.kind.trim_prefix("giant_")):
 		return "pet_" + r.kind.trim_prefix("giant_")
 	if KINDS.has(r.kind):

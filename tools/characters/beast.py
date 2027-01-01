@@ -160,6 +160,33 @@ def walk(t):
             if hind: d['Thigh' + k] = (g - 8 - 14 * up, 0, 0); d['Calf' + k] = (34 * up - .25 * g, 0, 0); d['Foot' + k] = (-22 * up - .5 * g + 8, 0, 0)
             else: d['Arm' + k] = (g - 6 * up, 0, 0); d['Fore' + k] = (-34 * up, 0, 0); d['Paw' + k] = (62 * up - .55 * g, 0, 0)
     return d, (0, 0)
+# The run of a real cat's skeleton ("Lowpoly Cat Running" by DailyLowpoly, free for commercial projects): how far each part of the body turns against standing, in degrees, as waves over one leap
+# (middle, then cosine and sine of 1 to 4 times); '' is the height of the lowest paw, in hundredths of the cat's shoulder height x 17.
+RUN = {'Hips': [-13.2, 8.0, 8.2, -1.9, 3.9, 1.3, 0.6, 1.4, 1.5],
+       'Spine': [7.4, -6.6, 13.4, 3.5, -0.4, -2.7, -0.1, 0.8, 1.4],
+       'Chest': [7.6, -3.6, 7.7, -0.3, -3.0, -0.9, 0.2, -1.1, -3.0],
+       'Head': [15.8, 5.1, 7.3, 1.4, 2.8, -0.6, -1.6, 1.4, 1.0],
+       'Arm.L': [-22.2, -37.5, 32.1, 1.0, 0.6, -8.9, -1.0, 1.7, -2.2],
+       'Fore.L': [-0.6, -68.5, 36.9, 10.5, -5.0, -3.7, 2.8, 1.2, -1.1],
+       'Paw.L': [46.3, -87.8, -1.2, 5.1, -17.7, 10.4, 5.3, -6.1, 2.8],
+       'Thigh.L': [35.8, 19.0, 11.3, -1.3, -1.4, 3.4, -2.5, -0.8, 2.6],
+       'Calf.L': [39.4, 31.2, 37.1, 2.9, -2.7, -2.4, -5.5, 4.7, 5.5],
+       'Foot.L': [27.4, 66.9, 35.3, -2.6, -3.1, -4.8, 0.3, 3.9, -0.3],
+       'Arm.R': [-7.3, -57.9, -15.6, -12.5, -8.9, 2.3, 1.8, 3.4, 5.6],
+       'Fore.R': [-21.9, -71.4, -1.2, 19.4, 14.2, 6.8, -3.4, 1.8, -3.1],
+       'Paw.R': [12.7, -62.4, -39.1, 7.5, 18.8, 1.7, -6.3, 0.0, -1.4],
+       'Thigh.R': [21.2, 45.5, 7.9, -10.5, -6.7, 0.4, 2.9, 4.3, -0.2],
+       'Calf.R': [38.1, 37.7, 24.2, -18.0, -8.7, 10.8, 4.8, 0.4, -0.1],
+       'Foot.R': [42.6, 57.5, 17.4, -2.1, -10.4, -4.3, -7.5, -1.8, 6.1],
+       '': [1.8, -0.2, 0.0, 2.2, -0.4, -0.2, -0.3, 1.0, -0.2]}
+def wave(k, t): c = RUN[k]; return c[0] + sum(c[2 * h - 1] * math.cos(2 * math.pi * h * t) + c[2 * h] * math.sin(2 * math.pi * h * t) for h in range(1, 5))
+def run(legs, back, leap, much=1.8):
+    """A leap of the cat with its legs and back turned only so far (1 = all the way) and so high."""
+    def f(t):
+        g = {k: wave(k, t) * (back if k in ('Hips', 'Spine', 'Chest', 'Head') else legs * (.75 if k[:3] in ('Paw', 'Foo') else 1)) for k in RUN if k}; up = {'Spine': 'Hips', 'Chest': 'Spine', 'Head': 'Chest', 'Arm': 'Chest', 'Fore': 'Arm', 'Paw': 'Fore', 'Thigh': 'Hips', 'Calf': 'Thigh', 'Foot': 'Calf'}; d = flow(t, much)
+        for k in g: b, dot, s = k.partition('.'); p = up.get(b); p = p if p in g else (p or '') + dot + s; d[k] = (g[k] - g.get(p, 0), 0, 0)
+        d['Head'] = (4 - .75 * g['Chest'], 0, 0); d['Jaw'] = (6 + 4 * S_(t), 0, 0); return d, (max(wave('', t), 0) * leap, 0)
+    return f
 def bite(t):
     b = lambda *q: keys(t, (0, 0), *q, (1, 0)); d = flow(t, 2.6); hip = b((.28, 7), (.48, -9), (.62, -6)); fwd = b((.28, -1.3), (.48, 2.3), (.62, 1.9)); arm = b((.28, -16), (.48, 20), (.62, 15)); leg = b((.28, -12), (.48, 24), (.62, 18))
     d.update({'Hips': (hip, 0, 0), 'Chest': (b((.28, 4), (.48, -3)), 0, 0), 'Head': (4 + b((.28, -20), (.44, -12), (.54, 16), (.66, 10)), b((.54, 0), (.62, 9), (.7, -9), (.8, 5)), 0), 'Jaw': (3 + b((.3, 26), (.44, 30), (.52, -9), (.7, -7)), 0, 0)})
@@ -173,5 +200,5 @@ def blow(t):
 if __name__ == '__main__':
     name = sys.argv[1]; os.makedirs(OUT, exist_ok=True); out, kept = {}, {}
     for LV, lv in enumerate(K.SIZE): m = K.unwrap(shadow_feral(), (0, 0, 1024, 1024), 'px'); kept[lv] = m; out['body-' + name + '_' + lv] = {**{k: v for k, v in m.items() if k != 'px'}, 'idx': m['idx'].ravel()}
-    rig.write(OUT + 'beasts.glb', out, {'beast_idle': clip(90, stand), 'beast_walk': clip(30, walk), 'beast_strike_1': clip(30, bite), 'beast_strike_2': clip(32, blow, ('Paw.R',))}); print(name, '/'.join(str(len(m['idx'])) for m in kept.values()))
+    rig.write(OUT + 'beasts.glb', out, {'beast_idle': clip(90, stand), 'beast_walk': clip(52, run(.5, .75, .28)), 'beast_strike_1': clip(30, bite), 'beast_strike_2': clip(32, blow, ('Paw.R',))}); print(name, '/'.join(str(len(m['idx'])) for m in kept.values()))
     if len(sys.argv) > 2: paint_shadow_feral(kept, sys.argv[2:])
