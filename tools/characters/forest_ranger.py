@@ -97,15 +97,15 @@ def arm(s, plate=True, puff=0.0):
 
 # ---------------------------------------------------------------- shoulder plates, cowl, cape
 RIM = ((-2.42, -1.24), (7.6, 7.42, 8.02), (-2.75, 8.6))
-def shoulders(rim_=RIM, lames=1):
-    """rim_: where the drawn plate lies: its rim across (start, width), its height in front, at .3 and outside, its top. lames: how many strips hang below it."""
+def shoulders(rim_=RIM, lames=1, plate=True):
+    """rim_: where the drawn plate lies: its rim across (start, width), its height in front, at .3 and outside, its top. lames: how many strips hang below it. plate: False leaves it out, where a cloak covers it."""
     H.part('Shoulders')
     for s in (1, -1):
         M = lambda x, y, z: V(x * s, y, z); K = '.L' if s > 0 else '.R'; bind(rig.shoulder(K)); up = M(.5, 1, 0); up /= np.linalg.norm(up); x = M(1, -.5, 0); x /= np.linalg.norm(x); b = np.stack([x, up, V(0, 0, 1)], 1); c = M(2.86, 7.75, 0); n = pick(12, 6, 4)
         def uv(q):     # the picture goes round the dome: rim to rim, foot to top
             d = b.T @ (q - c); f = abs(math.atan2(d[0], abs(d[2]) + 1e-9)) / (math.pi / 2); h = min(max((d[1] + .15) / 1.4, 0), 1) ** .85; rim = V(rim_[0][0] + rim_[0][1] * f, float(np.interp(f, (0, .3, 1), rim_[1])), 0); p = rim + (V(*rim_[2], 0) - rim) * h; return seen('padF', p) if q[2] > -.01 else seen('padB', V(-p[0], p[1], 0))
         E = pick((-7, 20, 50, 90), (-7, 42, 90), (0, 90)); rows = [[c + up * 1.25 * math.sin(math.radians(e)) - up * (.2 * max(0, math.cos(q * 2)) if e < 0 else 0) + b @ V(math.sin(q) * 1.5 * math.cos(math.radians(e)), 0, math.cos(q) * 1.62 * math.cos(math.radians(e))) * (1.05 if e < 0 else 1) for q in np.linspace(0, 2 * math.pi, n + 1)] for e in E]
-        laid(rows, None, c - up * .4, H.L > 0, uv=uv)
+        if plate: laid(rows, None, c - up * .4, H.L > 0, uv=uv)
         if H.L == 2: continue
         bind(rig.shoulder(K, .75))
         for i in range(lames): q = c - up * (.22 + .5 * i) + x * (.1 + .12 * i); grid([ring(q, 1.4, 1.5, 0, 180, pick(6, 3), 2.2, b), ring(q - up * .6 + x * .16, 1.42, 1.5, 0, 180, pick(6, 3), 2.2, b)], lambda u, v: cell('lame', .97 - .94 * tri(u * 2), v), q - x)

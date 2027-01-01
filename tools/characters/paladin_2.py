@@ -67,6 +67,15 @@ def stone(shape, c, z, high, way=1, name='torsoF'):
 HEART = [(0, -26), (20, -39), (42, -35), (51, -12), (38, 12), (0, 46), (-38, 12), (-51, -12), (-42, -35), (-20, -39)]
 
 
+def wings(s, wing='steel', buckle='steel'):
+    """Wings at the knee, buckles on the shin."""
+    if H.L: return
+    K = '.L' if s > 0 else '.R'; bind(lambda q: {'Calf' + K: .55, 'Thigh' + K: .45}); M = lambda x, y, z: V((1.6 + x) * s, y, z); k = [M(.95, 2.72, .5), M(1.32, 2.86, .2), M(1.2, 2.36, .3), M(1.3, 1.92, .2), M(.95, 2.0, .5)]
+    for z in (-1, 1): put([(k[0], k[1], k[2]), (k[0], k[2], k[4]), (k[2], k[3], k[4])], [[cell(wing, .3, .2), cell(wing, .8, .4), cell(wing, .5, .5)]] * 3, M(1.1, 2.4, .3 - z), False, .1 * (z < 0))
+    bind(rig.leg(K))
+    for y in (1.78, 1.12): H.box(M(1.02, y, .3), V(.16, .2, .3), np.eye(3), buckle, buckle)
+
+
 def body():
     H.part('Body'); bind(rig.torso); mid = lambda m: V(0, m[1], 0); A = all_round(pick(16, 8, 4)); round_(lambda a, y: trunk(a, y, .05 if y > 5.7 else 0), pick((8.8, 8.2, 7.4, 6.5, 5.7, 4.95), (8.8, 7.8, 6.3, 4.95), (8.7, 4.95)), 'torsoF', 'torsoB', A, mid)
     N_ = all_round(pick(12, 6, 4)); grid([[el(a, r, r * .94, y) for a in N_] for y, r in ((9.3, 1.24), (8.5, 1.45))], lambda u, v: cell('skin', tri(u * 3), v), mid)
@@ -75,11 +84,7 @@ def body():
     bind(rig.skirt); grid([[el(a, rx, rz, y, 2.3) for a in N_] for y, rx, rz in pick(((5.1, 1.98, 1.5), (4.3, 2.3, 1.5), (3.8, 2.1, 1.0), (3.62, 1.4, .4)), ((5.1, 1.98, 1.5), (4.2, 2.3, 1.45), (3.65, 1.6, .6)), ((5.0, 1.98, 1.5), (3.7, 2.0, 1.0)))], lambda u, v: cell('under', tri(u * 6), v), lambda m: V(0, m[1] + .5, 0))
     for s in (1, -1):
         ranger.leg(s); ranger.arm(s); assassin_2.shin(s, 0)
-        if H.L == 0:     # wings at the knees, buckles on the shins
-            K = '.L' if s > 0 else '.R'; bind(lambda q: {'Calf' + K: .55, 'Thigh' + K: .45}); M = lambda x, y, z: V((1.6 + x) * s, y, z); k = [M(.95, 2.72, .5), M(1.32, 2.86, .2), M(1.2, 2.36, .3), M(1.3, 1.92, .2), M(.95, 2.0, .5)]
-            for z in (-1, 1): put([(k[0], k[1], k[2]), (k[0], k[2], k[4]), (k[2], k[3], k[4])], [[cell('steel', .3, .2), cell('steel', .8, .4), cell('steel', .5, .5)]] * 3, M(1.1, 2.4, .3 - z), False, .1 * (z < 0))
-            bind(rig.leg(K))
-            for y in (1.78, 1.12): H.box(M(1.02, y, .3), V(.16, .2, .3), np.eye(3), 'steel', 'steel')
+        wings(s)
 
 
 # ---------------------------------------------------------------- shoulder plates with a golden rim that rises to a point
@@ -90,16 +95,19 @@ def shoulders():
 
 # ---------------------------------------------------------------- hip plates, tabards
 wide = fighter_2.wide
+def hip_plate(name, a0, a1, top, low, dip, o, rise=0.0):     # its drawn half goes once to the front and once to the back
+    T = pick((0, .14, .32, .5, .68, .86, 1), (0, .3, .7, 1), (0, .5, 1)); mid = lambda m: V(0, m[1] + .3, 0)
+    for s in (1, -1):
+        g = lambda y, d, q, off: [wide(s * (a0 - q + (180 - 2 * a0 + 2 * q) * t), y - d * math.sin(math.pi * t), off) for t in T]
+        R = [g(top, -rise, 0, o), g((top + low) / 2 + .1, dip * .4 - rise * .4, a1 * .5, o + .16), g(low, dip, a1, o + .22)] if H.L == 0 else [g(top, -rise, 0, o), g(low, dip, a1, o + .22)]
+        f = lambda u, v: cell(name, abs(2 * T[min(round(u * (len(T) - 1)), len(T) - 1)] - 1), v); grid(R, f, mid, smooth=False)
+        if H.L == 0: grid([R[-1], [p * V(.94, 1, .94) for p in R[-1]]], lambda u, v: cell('gold', tri(u * 4), v), V(0, 9, 0), smooth=False, dark=.2); grid([R[0], [p * V(.9, 1, .9) for p in R[0]]], lambda u, v: cell('gold', tri(u * 4), v), V(0, 2, 0), smooth=False)
+
+
 def skirt():
-    H.part('Skirt'); mid = lambda m: V(0, m[1] + .3, 0); bind(rig.skirt); T = pick((0, .14, .32, .5, .68, .86, 1), (0, .3, .7, 1), (0, .5, 1))
-    def plate(name, a0, a1, top, low, dip, o, rise=0.0):     # its drawn half goes once to the front and once to the back
-        for s in (1, -1):
-            g = lambda y, d, q, off: [wide(s * (a0 - q + (180 - 2 * a0 + 2 * q) * t), y - d * math.sin(math.pi * t), off) for t in T]
-            R = [g(top, -rise, 0, o), g((top + low) / 2 + .1, dip * .4 - rise * .4, a1 * .5, o + .16), g(low, dip, a1, o + .22)] if H.L == 0 else [g(top, -rise, 0, o), g(low, dip, a1, o + .22)]
-            f = lambda u, v: cell(name, abs(2 * T[min(round(u * (len(T) - 1)), len(T) - 1)] - 1), v); grid(R, f, mid, smooth=False)
-            if H.L == 0: grid([R[-1], [p * V(.94, 1, .94) for p in R[-1]]], lambda u, v: cell('gold', tri(u * 4), v), V(0, 9, 0), smooth=False, dark=.2); grid([R[0], [p * V(.9, 1, .9) for p in R[0]]], lambda u, v: cell('gold', tri(u * 4), v), V(0, 2, 0), smooth=False)
-    if H.L < 2: plate('hip2', 44, 5, 4.45, 3.5, .5, .1)
-    plate('hip', 42, 2, 5.2, pick(4.3, 4.3, 3.8), .42, .24, .42)
+    H.part('Skirt'); mid = lambda m: V(0, m[1] + .3, 0); bind(rig.skirt)
+    if H.L < 2: hip_plate('hip2', 44, 5, 4.45, 3.5, .5, .1)
+    hip_plate('hip', 42, 2, 5.2, pick(4.3, 4.3, 3.8), .42, .24, .42)
     if H.L == 0:
         for a in (33, -33, 147, -147): s = 1 if abs(a) < 90 else -1; grid([[wide(a + d, y, o) for d in (-11, 11)] for y, o in ((4.6, .02), (3.62, .06))], lambda u, v, a=a: cell('flap', u if a in (-33, 147) else 1 - u, v), mid, smooth=False)
     for z, b, name in ((1, 'ClothFront', 'tabF'), (-1, 'ClothBack', 'tabB')):
