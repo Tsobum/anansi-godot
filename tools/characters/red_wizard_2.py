@@ -100,8 +100,8 @@ def mantle():
     for s in (1, -1):
         K = '.L' if s > 0 else '.R'; bind(lambda q: (lambda t: {'Chest': 1 - t, 'Shoulder' + K: .45 * t, 'Arm' + K: .55 * t})(rig.ramp(abs(q[0]), 1.5, 3.6)))
         for a in (22, 42, 66, 92, 118, 142, 164): p = el(s * a, rx + .03, rz + .03, float(np.interp(a, (0, 45, 90, 135, 180), y)) + .04, 2.0); leaf(p, V(0, -1, 0), p * V(1, 0, 1), .58, .11, 'drop', True, .05)
-def hood():
-    H.part('Hood'); bind(rig.only('Chest')); mid = lambda m: V(m[0] * .75, m[1] - .5, m[2] * .75); I_ = lambda a, *v: float(np.interp(a, (14, 60, 90, 135, 180), v))
+def hood(lines=(RIM, FOLD, RIMB, FOLDB), brooch=True):
+    RIM, FOLD, RIMB, FOLDB = lines; H.part('Hood'); bind(rig.only('Chest')); mid = lambda m: V(m[0] * .75, m[1] - .5, m[2] * .75); I_ = lambda a, *v: float(np.interp(a, (14, 60, 90, 135, 180), v))
     def at(a, r):     # its edges meet below the brooch
         b = min(a, 360 - a); c = b - (0, 2, 7, 12.5)[r] * max(0, 60 - b) / 46; return el(c if a < 180 else -c, (1.75, 2.42, 2.85, 2.8)[r], (1.75, 2.35, 2.75, 2.85)[r] - (.05 if b < 60 else 0), (I_(b, 8.3, 9.2, 9.35, 9.05, 8.85), I_(b, 8.45, 9.35, 9.6, 9.4, 9.2), I_(b, 8.15, 8.8, 9.15, 8.7, 8.4), I_(b, 7.95, 8.4, 8.75, 7.95, 7.2))[r], 2.0)
     def uv(a, r):
@@ -114,7 +114,7 @@ def hood():
                 name = 'hoodF' if lo < 90 or lo == 270 else 'hoodB'; c = ((a, r0), (b, r0), (b, r1), (a, r1)); q = [at(*k) for k in c]; w = [spot(name, *uv(min(k, 360 - k) + (.01 if name == 'hoodB' else -.01), r)[1:]) for k, r in c]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]; U += [(w[0], w[1], w[2]), (w[0], w[2], w[3])]
         if H.L < 2: L = np.linspace(lo, hi, n + 1); grid([[at(a, r) for a in L] for r in (0, 1)], lambda u, v: cell('black', tri(u * 2), v), lambda m: m * V(2.5, 1, 2.5) - V(0, 1, 0), dark=.15)
     put(T, U, mid)
-    if H.L < 2: cleric_3.star('brooch', (645, 822), (54, 62, 66, 62), 0, 2.9, 20); bind(rig.only('Chest'))
+    if H.L < 2 and brooch: cleric_3.star('brooch', (645, 822), (54, 62, 66, 62), 0, 2.9, 20); bind(rig.only('Chest'))
 
 
 # ---------------------------------------------------------------- sash, chain of beads, strap, book
