@@ -63,6 +63,8 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - `tools/characters/druid.py` is the male druid: leather, leafy green cloak, torn skirt, full grey beard (3,302 / 794 / 203 triangles).
 - `tools/characters/druid_2.py` is the female druid: torn leafy skirt, full green cloak, curls with a braid behind (3,696 / 760 / 185 triangles).
 - `tools/characters/red_wizard.py` is the female red wizard: robe with golden scrolls, frilled cape, rope belt, full red cloak; her hood is `red_hood` in `headgear.py` (3,026 / 636 / 181 triangles).
+- `tools/characters/arctic_ranger_2.py` is the male arctic ranger: leather vest, full fur cloak, bear's head on his shoulder, blond braid (3,786 / 948 / 217 triangles).
+- `tools/characters/fire_ranger_2.py` is the female fire ranger: torn cream cloth, pouches, scarf, long black hair (3,470 / 742 / 197 triangles); gear `turban` and `brown_cloth` in `headgear.py`.
 - `tools/characters/red_wizard_3.py` is the second female red wizard: corset with golden scrolls, short skirt with lace, chains, full red cloak, brown hair (2,812 / 600 / 193 triangles).
 - `tools/characters/red_wizard_2.py` is the male red wizard: bald with pale blue signs, short cape with crystals, patterned coat, book at his hip (2,440 / 552 / 136 triangles).
 - New models are made in `tools/building_kit` (its README says how). `tools/fit_building.gd` only fits models from the older kit, like tier 2 of the bath.
