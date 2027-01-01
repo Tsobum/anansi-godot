@@ -1,5 +1,5 @@
 # Headgear and the quiver: models of their own that any hero can wear, on the Head or Chest bone of rig.py, with one small sheet for all of them. Levels near, raid, far.
-#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE] [leaf_hood PICTURE] [white_hood PICTURE] [great_sword PICTURE] [hip_sword PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb, leaf_hood.glb, white_hood.glb, great_sword.glb, hip_sword.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) the archer the third forest ranger, the second cleric the third paladin or the second pirate also their patches in the sheet, headgear.png
+#   python3 tools/characters/headgear.py [veil PICTURE] [hood PICTURE] [quiver PICTURE] [witch_hat PICTURE] [black_hood PICTURE] [green_hood PICTURE] [leaf_hood PICTURE] [white_hood PICTURE] [great_sword PICTURE] [hip_sword PICTURE] [back_sword PICTURE]     writes assets/characters/tiara.glb, veil.glb, hood.glb, quiver.glb, witch_hat.glb, black_hood.glb, skull_mask.glb, green_hood.glb, leaf_hood.glb, white_hood.glb, great_sword.glb, hip_sword.glb, back_sword.glb, face_cloth.glb and hip_quiver.glb; with the picture of the astrologer, the forest ranger, the second forest ranger, the hat, the second assassin (hood and mask) the archer the third forest ranger, the second cleric the third paladin the second pirate or the fire ranger also their patches in the sheet, headgear.png
 import os, sys, math
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,6 +59,7 @@ def painted(what, path):
     if what in ('hip_sword', 'back_sword'):
         q = {'scabbard': ('f', ((372, 1190), (258, 1428), (296, 1446), (416, 1208)), (88, 28)), 'gripblue': ('f', ((488, 1002), (436, 1100), (456, 1112), (509, 1010)), (88, 28))} if what == 'hip_sword' else {'gripbrown': ('b', ((945, 562), (855, 672), (884, 694), (978, 588)), (88, 28)), 'sand': ('b', ((1000, 630), (1016, 630), (1018, 700), (1002, 700)), (40, 32))}
         for k, c in flat.straight(pic, q).items(): s.paste(c, H.CELL[k][:2])
+        if what == 'back_sword': s.paste(flat.straight(pic, {'black': ('f', ((500, 664), (790, 664), (760, 724), (540, 724)), (88, 60))})['black'], H.CELL['black'][:2])     # his face cloth
         s.save(OUT + 'headgear.png'); return
     if what == 'hood':
         for k in ('hoodF', 'hoodB'): p, b, wh = flat.FLAT[k]; c = Image.fromarray(pic[p][1]).crop(b); s.paste((c if p == 'f' else c.transpose(Image.FLIP_LEFT_RIGHT))     # so that the light of both meets at the sides
@@ -231,6 +232,22 @@ def sheathed(a, b, grip, follow, up=V(0, 0, 1)):
 
 def hip_sword(): sheathed(V(-2.1, 4.95, 1.75), V(-3.55, .95, .35), 'gripblue', rig.skirt)     # the pirate's, at his right hip
 
+def back_sword():     # the fire ranger's, across his cloak; ribbons at its pommel
+    a, b = V(-2.5, 9.2, -3.1), V(3.9, 2.2, -3.75); sheathed(a, b, 'gripbrown', rig.only('Chest'))
+    if H.L: return
+    p = a + (a - b) / np.linalg.norm(a - b) * 1.7
+    for dx, dy in ((-.75, -1.3), (-.1, -1.75)): R = [p + V(dx * t + .1 * math.sin(t * 5), dy * t, -.25 - .12 * math.sin(t * 6)) for t in (0, .35, .7, 1)]; [grid([[q - V(.13, 0, .07 * o), q + V(.13, 0, -.07 * o)] for q in R], lambda u, v: cell('sand', u, v), lambda m, o=o: m + V(0, 0, o)) for o in (1, -1)]
+
+
+def face_cloth():
+    """A black cloth over mouth and chin, tied behind."""
+    H.part('Mask'); bind(rig.only('Head')); A = flat.all_round(pick(14, 8, 5)); r = lambda y: float(np.interp(y, (8.95, 9.2, 9.65, 10.3), (.95, 1.5, 1.94, 2.13))) + pick(.03, .06, .2)
+    top = lambda a: 9.92 + .34 * max(0, math.cos(math.radians(a))) ** 3 + .14 * max(0, -math.cos(math.radians(a)))
+    grid([[flat.el(a, r(y(a)), r(y(a)) * .95, y(a), 2.35) for a in A] for y in pick((top, lambda a: 9.66, lambda a: 9.24, lambda a: 8.96), (top, lambda a: 9.3, lambda a: 8.96), (top, lambda a: 8.96))], lambda u, v: cell('black', tri(u * 2), v), lambda m: V(0, 9.9, 0))
+    if H.L: return
+    H.tube([V(-.2, 9.72, -2.2), V(0, 9.74, -2.45), V(.2, 9.72, -2.2)], [.1, .24, .1], 5, 'black', 1, True, 1, 0, V(0, 1, 0))
+    for s in (1, -1): R = [(V(.05 * s, 9.7, -2.42), .1), (V(.38 * s, 9.35, -2.72), .24), (V(.66 * s, 8.8, -2.9), .02)]; [grid([[c - V(w, 0, .07 * o), c + V(w, 0, -.07 * o)] for c, w in R], lambda u, v: cell('black', u, v), lambda m, o=o: m + V(0, 0, o)) for o in (1, -1)]
+
 
 def hip_quiver(): quiver(V(-3.0, 5.5, -.75), V(-2.15, 3.35, -1.5), .72, rig.skirt, False)     # a small one at the right hip, with the same paint
 
@@ -296,4 +313,4 @@ def cat():
 
 if __name__ == '__main__':
     for k in range(1, len(sys.argv) - 1, 2): painted(sys.argv[k], sys.argv[k + 1])
-    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver), ('leaf_hood', leaf_hood), ('white_hood', white_hood), ('great_sword', great_sword), ('hip_sword', hip_sword)): H.OUT = OUT + name; H.save(flat.build((f,)))
+    for name, f in (('tiara', tiara), ('veil', veil), ('hood', hood), ('quiver', quiver), ('witch_hat', witch_hat), ('black_hood', black_hood), ('skull_mask', skull_mask), ('green_hood', green_hood), ('hip_quiver', hip_quiver), ('leaf_hood', leaf_hood), ('white_hood', white_hood), ('great_sword', great_sword), ('hip_sword', hip_sword), ('back_sword', back_sword), ('face_cloth', face_cloth)): H.OUT = OUT + name; H.save(flat.build((f,)))
