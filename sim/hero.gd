@@ -32,6 +32,7 @@ var hire_cost := 0
 var free := false ## doesn't count against the population cap (its units do)
 var gifted := false
 var starving := false
+var famished := false ## asleep from hunger: gets up when there is food again
 var job_progress := 0 ## ticks spent learning the job of the building it runs
 var waits := 30 ## ticks until it leaves the Tavern
 var hp := 0.0

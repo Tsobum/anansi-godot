@@ -9,6 +9,7 @@ const TALL := {"r_ogre": 1.75, "r_troll": 1.7, "r_half_giant": 2.0, "r_stone_gia
 const KINDS := {"raider": "r_goblin", "ogre": "r_ogre", "hero_twin": "fighter"}
 const BOSSES := {"minotaur_champ": "minotaur", "lich": "dark_lich"} ## whose picture has another name
 const HARD_HIT := 0.06 ## a blow that takes this share of all health makes one flinch,
+const DEFENDER := 2.0 ## a Paladin in the form that the Reliquary gives is twice as tall (#129)
 const CALM := 2.5 ## but not again for so many seconds, so that fights stay readable
 const MANY_FALLEN := 60
 const LIES := 1.4 ## seconds on the ground before who has fallen sinks away
@@ -26,6 +27,7 @@ class Body:
 	var hp := -1.0 ## when last drawn
 	var hurt := 0.0 ## seconds left of a flinch
 	var calm := 0.0
+	var grown := 1.0 ## how much taller than usual
 	var calls := 0.0 ## seconds left of the gesture with which a boss uses its power
 	var down := false
 	var face := Vector2(0, 1)
@@ -142,7 +144,7 @@ func draw(delta: float) -> void:
 		seen[h] = true
 		var down := h.status == Hero.Status.SLEEPING
 		if down and not b.down and b.age > 0.0 and raid:
-			_fall(b, _tall(h.class_id), false, i)
+			_fall(b, _tall(h.class_id) * b.grown, false, i)
 		b.down = down
 		_follow(b, h.x, h.y, delta, 9.0)
 		if h.attacking and h.target != null and raid:
@@ -154,13 +156,15 @@ func draw(delta: float) -> void:
 		if b.look == "" and b.age <= delta:
 			b.look = Bodies.look_of(h.class_id, h.name, h.id)
 		var solid := b.look != "" and not h.bear
-		var size := (1.35 if h.is_avatar() else 1.0) * smoothstep(0.0, 0.45, b.age)
+		b.grown = move_toward(b.grown, DEFENDER if h.is_avatar() else 1.0, delta * 2.0)
+		var size := b.grown * smoothstep(0.0, 0.45, b.age)
 		if solid:
 			b.act.arms = Bodies.arms_of(h.class_id, h.gear)
 			_stand(b.look, b.act, b.at, b.face, 0 if down else 3 if _flinches(b, h.hp, h.max_hp, delta) else anim, tint, size * _tall(sprite), b.speed, delta, i, down)
 		else:
 			_put(sprite, b, anim, tint, size, i * 0.37)
-		shadows = _shade(shadows, b.at, 1.0)
+		shadows = _shade(shadows, b.at, b.grown)
+		var above := (b.grown - 1.0) * _tall(sprite)
 		if h == picked:
 			_ring.position = Vector3(b.at.x, view.ground(b.at) + 0.05, b.at.y)
 		if raid and not down:
@@ -168,7 +172,7 @@ func draw(delta: float) -> void:
 			b.front = b.front.slerp(b.face.normalized(), 1.0 - exp(-2.5 * delta)).normalized() if absf(b.front.angle_to(b.face)) < 3.0 else b.front.rotated(0.05)
 			for u in Squads.drawn(others):
 				var a := u * 2.4 + i
-				var spot := b.at - b.front * 0.55 + Vector2(cos(a), sin(a)) * (0.26 + 0.105 * sqrt(u))
+				var spot := b.at - b.front * 0.55 * b.grown + Vector2(cos(a), sin(a)) * (0.26 + 0.105 * sqrt(u))
 				if u >= b.squad.size():
 					b.squad.append(spot)
 					b.squad_acts.append(Bodies.Act.new())
@@ -185,10 +189,10 @@ func draw(delta: float) -> void:
 				shadows = _shade(shadows, b.squad[u], 0.7)
 			if Squads.needs_banner(others) and counts < _counts.size():
 				_counts[counts].text = "+%d" % others
-				_counts[counts].position = Vector3(b.at.x, view.ground(b.at) + 1.75, b.at.y)
+				_counts[counts].position = Vector3(b.at.x, view.ground(b.at) + 1.75 + above, b.at.y)
 				_counts[counts].visible = true
 				counts += 1
-			bars.add(Vector3(b.at.x, view.ground(b.at) + 1.42, b.at.y), h.hp / maxf(1.0, h.max_hp), Color(0.36, 0.86, 0.40), 0.8)
+			bars.add(Vector3(b.at.x, view.ground(b.at) + 1.42 + above, b.at.y), h.hp / maxf(1.0, h.max_hp), Color(0.36, 0.86, 0.40), 0.8)
 	_ring.visible = picked != null and seen.has(picked)
 	for i in campaign.field.raiders.size():
 		var r := campaign.field.raiders[i]

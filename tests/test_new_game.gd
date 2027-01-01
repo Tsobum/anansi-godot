@@ -103,6 +103,38 @@ func test_new_races_and_buffs_work_in_the_whole_game() -> void:
 	assert_eq(c.squad_cap(c.heroes[0], books) - 1 - c.heroes[0].command, 0)
 	assert_gt(c.heroes[0].command, 3)
 
+func test_hunger_puts_heroes_to_sleep_until_there_is_food() -> void:
+	var c := Campaign.new_game(data, 10)
+	c.heroes.append_array(c.tavern.slice(0, 2))
+	var all := c.heroes.size()
+	for h in c.heroes:
+		h.units = 5
+	c.heroes[0].status = Hero.Status.SLEEPING # fell in a raid before
+	c.heroes[0].hp = 0.0
+	c.heroes[1].status = Hero.Status.QUESTING
+	var famine := c.ledger()
+	famine.food = 0
+	famine.upkeep = 1000
+	for i in 12:
+		c._eat(famine)
+	assert_eq(c.heroes.size(), all, "nobody is gone for good")
+	assert_eq(c.heroes[0].status, Hero.Status.SLEEPING)
+	assert_false(c.heroes[0].famished, "who fell in a raid still waits for a Temple or Cleric")
+	assert_eq(c.heroes[1].status, Hero.Status.QUESTING)
+	assert_gt(c.heroes[1].hp, 0.0)
+	var hungry := c.heroes.slice(2)
+	assert_gt(hungry.size(), 0)
+	for h: Hero in hungry:
+		assert_eq(h.status, Hero.Status.SLEEPING)
+		assert_true(h.famished)
+		assert_eq(h.units, 1, "units do starve")
+	c.food = 5000
+	c._eat(c.ledger())
+	c._revive_and_heal(c.ledger(), [])
+	for h: Hero in hungry:
+		assert_eq(h.status, Hero.Status.ACTIVE, "food is back")
+		assert_gt(h.hp, 0.0)
+
 func test_hungry_towns_hire_nobody() -> void:
 	var c := Campaign.new_game(data, 10)
 	c.gold = 5000

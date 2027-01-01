@@ -288,16 +288,29 @@ func _eat(books: Ledger) -> void:
 	var weak := Raid.ranked(heroes, func(h: Hero) -> float: return h.hp)
 	for h in weak.slice(0, ceili(missing / each)):
 		h.starving = true
+		if sheet_rules and h.status == Hero.Status.SLEEPING:
+			continue
 		h.hp -= Hero._round(h.max_hp * float(data.tuning("STARVE_HP_PCT")))
-		if h.hp <= 0.0:
-			_starved(h)
+		if not sheet_rules: # the HTML game loses them for good
+			if h.hp <= 0.0:
+				_lost_for_good(h)
+		elif h.status == Hero.Status.QUESTING: # holds out until the quest is over
+			h.hp = maxf(h.hp, 1.0)
+		elif h.hp <= 0.0:
+			_famished(h)
 
-func _starved(h: Hero) -> void:
+func _lost_for_good(h: Hero) -> void:
 	assign(managed_by(h), null)
 	heroes.erase(h)
 	for t in quests.trips:
 		t.party.erase(h)
-	event("starved", {"hero": h})
+
+## Hunger kills no hero: they sleep at their building until there is food again (#466).
+func _famished(h: Hero) -> void:
+	field.fall(h)
+	if h.status == Hero.Status.SLEEPING:
+		h.famished = true
+		event("famished", {"hero": h})
 
 func managed_by(h: Hero) -> Town.Building:
 	return field.managed_by(h)
@@ -404,6 +417,11 @@ func _revive_and_heal(books: Ledger, temples: Array[Town.Building]) -> void:
 	for h in heroes:
 		if not famine:
 			h.starving = false
+			if h.famished:
+				h.famished = false
+				if h.status == Hero.Status.SLEEPING:
+					h.revive(float(data.tuning("REVIVE_MIN_HP")))
+					event("revived", {"hero": h})
 		h.refresh()
 		if not h.starving and h.status == Hero.Status.ACTIVE:
 			h.hp = minf(h.max_hp, h.hp + (5 if temples.is_empty() else 15 + books.tier("temple") * 10))
