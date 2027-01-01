@@ -1,6 +1,6 @@
 # The body that humanoid raiders share and its add-on pieces, painted from the owner's pictures (front and back in one picture, always in the same pose). One sheet of paint per raider, as shared.py makes for the heroes.
 # The skeleton has the same bones as that of the heroes (rig.py), set for a broader body, so that all movements fit.
-#   python3 tools/characters/raider.py ogre BARE_PICTURE ARMOUR_PICTURE     python3 tools/characters/raider.py orc PICTURE
+#   python3 tools/characters/raider.py ogre BARE_PICTURE ARMOUR_PICTURE     python3 tools/characters/raider.py orc|hobgoblin PICTURE
 # The first picture of the ogre also showed where loincloth and bracers are; that is kept in raider_masks.png for all others.
 import sys, os, json
 import numpy as np
@@ -14,7 +14,8 @@ for k, v in {'Arm': (3.05, 8.9, 0), 'Fore': (4.0, 7.2, -.1), 'Hand': (4.75, 5.1,
     for s, e in ((1, '.L'), (-1, '.R')): rig.AT[k + e] = V(v[0] * s, *v[1:])
 SLOT = {'body': (0, 0, 640, 640), 'head': (640, 0, 384, 384), 'helmet': (640, 384, 384, 320), 'cloth': (0, 640, 352, 384), 'bracer': (352, 640, 288, 384), 'shoulder': (640, 704, 224, 192), 'feet': (864, 704, 160, 192), 'bracer2': (640, 896, 192, 128), 'collar': (832, 896, 192, 128)}
 BASE = ['body-humanoid', 'head-humanoid', 'cloth-humanoid', 'bracer-humanoid']
-LOOKS = {'ogre': BASE + ['bracer2-heavy', 'shoulder-plate'], 'orc': BASE + ['helmet-spiked', 'shoulder-spiked', 'collar-studded', 'feet-boots']}
+LOOKS = {'ogre': BASE + ['bracer2-heavy', 'shoulder-plate'], 'orc': BASE + ['helmet-spiked', 'shoulder-spiked', 'collar-studded', 'feet-boots'],
+         'hobgoblin': BASE + ['helmet-visor', 'shoulder-layered', 'collar-studded', 'feet-greaves', 'bracer2-sword']}       # his collar piece is hair; the sword takes the place of a second bracer on the sheet
 LV = 0; MASKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raider_masks.png')
 def pick(*a): return a[LV]
 
@@ -96,20 +97,22 @@ def plate():
     return o.done()
 
 
-def helmet():
+def helmet(visor=False):
     o = Piece(1.35, .35); f = rig.only('Head'); R = [(15.82, .55), (15.4, 1.5), (14.6, 2.2), (13.6, 2.53), (12.6, 2.62), (11.4, 2.55), (10.6, 2.45), (9.9, 2.3)]; z = V(0, 0, 1)
     o.loft([((0, y, .05), V(r, 0, 0), z, r * .98, r * .97) for y, r in [R[i] for i in pick(range(8), (0, 1, 2, 4, 7), (1, 3, 7))]], pick(16, 10, 6), f, True, False, False, .15)
     L = [(0, pick(15.9, 15.9, 15.55), 0, .85)] + [(s * 1.75, 15.05, 0, .75) for s in (1, -1)] + [(s * 2.5, 14.0, 0, .6) for s in (1, -1)] + [(x, y, q, h) for q in (1, -1) for x, y, h in ((0, 15.0, .6), (-1.5, 14.2, .55), (1.5, 14.2, .55), (0, 13.75, .5))]
-    for x, y, q, h in L[:pick(13, 12, 3)]:
+    if visor: L = [(0, pick(15.9, 15.9, 15.55), 0, .95)] + [(s * 2.42, 13.4, 0, .65) for s in (1, -1)] + [(s * 1.8, 14.95, 0, .85) for s in (1, -1)] + [(0, 15.05, q, .6) for q in (1, -1)] + [(s * 1.05, 15.45, -1, .45) for s in (1, -1)]
+    for x, y, q, h in L[:pick(13, 12 if not visor else 7, 3)]:
         rad = np.interp(y, [a for a, _ in R[::-1]], [b for _, b in R[::-1]]); foot = V(x, y, .05 + q * max(rad * rad - x * x, 0) ** .5); d = foot - V(0, 12.9, .05); d /= np.linalg.norm(d); o.spike(foot - d * .12, foot + d * h, .26, f, ((517, 130), (503, 180), (531, 180)))
     return o.done()
 
 
-def spiked(s):
+def spiked(s, layered=False):
     """A shoulder guard of leather: a dome that leans outward, three spikes along its ridge, a disc with a spike in front (only on his left) and behind."""
     o = Piece(3.3, .6); f = rig.shoulder('.L' if s > 0 else '.R', .75); c = V(3.05 * s, 8.75, 0); ax = V(.5 * s, .866, 0); z = V(0, 0, 1); u = V(ax[1], -ax[0], 0)
     o.loft([(c + ax * 1.66 * np.cos(np.radians(g)), u * r, z * r, 1, 1) for g, r in [(g, (1.66 + (.2 if g > 92 else 0)) * np.sin(np.radians(g))) for g in pick((20, 45, 70, 92, 112), (30, 70, 110), (35, 108))]], pick(14, 9, 6), f, True, False)
     D = [(.08, 1, 0, 1.0, .27), (.72, .8, 0, .9, .27), (1, .28, 0, .75, .25), (-.28, .3, -.9, .55, .28), (-.28, .3, .9, .55, .28)][:pick(5 if s > 0 else 4, 4, 1)]
+    if layered: D = [(.08, 1, 0, .95, .3), (.72, .8, 0, .7, .24)][:pick(2, 2, 1)]
     for x, y, w, h, r in D: d = V(x * s, y, w) / np.linalg.norm((x, y, w)); o.spike(c + d * 1.55, c + d * (1.66 + h), r, f, ((280, 493), (280, 566), (312, 566)))
     return o.done()
 
@@ -119,11 +122,28 @@ def collar():
     o.loft([((0, y, 0), V(rx, 0, 0), V(0, 0, 1), f, b) for y, rx, f, b in [R[i] for i in pick(range(4), (0, 1, 3), (0, 3))]], pick(14, 10, 6), rig.only('Chest'), False, False); return o.done()
 
 
-def boots(s):
+def boots(s, greaves=False):
     o = Piece(); f = rig.leg('.L' if s > 0 else '.R'); R = [(2.9, 1.9, 1.1, 1.25, 1.08), (2.2, 1.9, 1.12, 1.28, 1.1), (1.55, 1.9, 1.05, 1.12, 1.1), (1.05, 1.95, 1.1, 1.3, 1.08), (.7, 2.0, 1.22, 1.8, 1.18), (.35, 2.06, 1.28, 2.15, 1.22), (0, 2.07, 1.3, 2.2, 1.22)]
     o.loft([((cx * s, y, 0), V(r, 0, 0), V(0, 0, 1), fr, b) for y, cx, r, fr, b in [R[i] for i in pick(range(7), (0, 2, 4, 6), (0, 4, 6))]], pick(12, 8, 5), f, False, False, True)
-    if LV == 0:
+    if greaves and LV == 0: o.spike((2.85 * s, 2.45, 0), (3.3 * s, 2.95, 0), .2, f, ((517, 130), (503, 180), (531, 180)))
+    if LV == 0 and not greaves:
         for x in (-.45, .45): o.spike((2.05 * s + x, .7, 1.5), (2.05 * s + x * 1.2, 1.25, 1.75), .15, f, ((517, 130), (503, 180), (531, 180)))
+    return o.done()
+
+
+def sword():
+    """In his right hand, held as the heroes hold theirs. Every corner takes its paint from its own place in the picture."""
+    from scipy.spatial import ConvexHull
+    o = Piece(); f = rig.only('Hand.R'); d = V(0, 0, 1); fa = rig.AT['Hand.R'] - rig.AT['Fore.R']; x = fa - d * (fa @ d); x /= np.linalg.norm(x); z = np.cross(x, d); c = V(-4.74, 4.35, .1); foot = np.array([62., 932]); al = np.array([673., 278]) / 728; ac = np.array([-al[1], al[0]])
+    def part(P):       # along the sword, across it, its thickness; where in the picture (None: the same place)
+        p = np.array([c + d * (t - 125) / PX + x * w / PX + z * h for t, w, h, _ in P]); hull = ConvexHull(p); T = [list(t) if np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]]) @ e[:3] > 0 else [t[0], t[2], t[1]] for t, e in zip(hull.simplices, hull.equations)]
+        o.add(p, T, f, [(*(foot + al * t + ac * w * .85 if q is None else q), 1) for t, w, _, q in P])
+    edge = pick(((208, 21, .12), (450, 27, .11), (620, 20, .09)), ((208, 21, .12), (600, 23, .1)), ((208, 24, .12),))
+    part([(t, w * k, 0, None) for t, w, _ in edge for k in (1, -1)] + [(t, 0, h * k, None) for t, _, h in edge for k in (1, -1)] + [(728, 0, 0, None)])
+    if LV < 2:
+        part([(t, w, h, (246 + al[0] * (t - 197) * .6 + ac[0] * w * .85, 996 + al[1] * (t - 197) * .6 + ac[1] * w * .85)) for t in (184, 210) for w in (-88, 88) for h in (-.2, .2)])
+        part([(t, w, h, (1365 - 52 * t / 190 + w * .6, 800 + 95 * t / 190)) for t in (22, 186) for w in (-11, 11) for h in (-.16, .16)])
+        part([(t, w, h, (1366 + w * .5, 785 + (t - 14) * .4)) for t, w, h in ((-4, 0, 0), (14, 19, 0), (14, -19, 0), (14, 0, .27), (14, 0, -.27), (32, 0, 0))])
     return o.done()
 
 
@@ -149,9 +169,27 @@ def orc(path):
     flat['helmet'] = fill(a, ok(steel & (off < 178))), soft(~face); flat['spike'] = flat['spike2'] = fill(a, ok(y > 0, 3)), None; return flat
 
 
+def hobgoblin(path):
+    """As orc. His sword hides parts of him in both views: those come from his other side. The mark on his chest is painted over with plain steel."""
+    im = Image.open(path).convert('RGB'); im = im.resize((2000, round(im.height * 2000 / im.width)), 3); own = np.asarray(im).astype(float); k = own.shape[:2]; y, x = np.mgrid[:k[0], :k[1]]; mid = np.where(x < 1000, FRONT, BACK)
+    blade = binary_dilation(area(k, [(50, 895), (150, 930), (165, 945), (150, 975), (55, 972)], [(268, 905), (302, 925), (225, 1088), (190, 1072)], [(235, 965), (330, 1000), (420, 1045), (590, 1110), (740, 1208), (735, 1216), (560, 1180), (400, 1112), (225, 1045)], [(1340, 765), (1395, 768), (1400, 800), (1345, 900), (1405, 870), (1408, 890), (1330, 950), (1310, 995), (1228, 1135), (1163, 1204), (1165, 1140), (1262, 935), (1258, 872), (1300, 890)]), iterations=6)
+    a = own.copy(); m = np.clip(2 * mid - x, 0, 1999); free = blade & ~blade[y, m]; a[free] = own[y, m][free]; a = np.where((blade & ~free)[..., None], fill(a, ~blade | free), a)
+    hand = binary_dilation((own.min(2) > 165) & (x > 462) & (x < 562) & (y > 668) & (y < 772), iterations=6); w = gaussian_filter(hand.astype(float), 2)[..., None]; a = a * (1 - w) + np.roll(a, -92, 1) * w
+    a, none, _ = pictures(Image.fromarray(np.uint8(a.clip(0, 255)))); m = np.asarray(Image.open(MASKS).convert('RGB').resize(k[::-1])) > 127; cuff = m[..., 1]; off = abs(x - mid)
+    face = area(k, [(424, 628), (422, 505), (432, 482), (470, 469), (500, 453), (534, 453), (566, 469), (602, 482), (612, 505), (610, 628)], [(1310, 640), (1316, 526), (1400, 504), (1482, 498), (1564, 504), (1650, 526), (1654, 640)]); ear = (y > 365) & (y < 500) & (off > 176) & (off < 230)
+    guard = area(k, *both([(166, 736), (176, 690), (188, 622), (228, 572), (290, 545), (340, 530), (372, 590), (400, 656), (345, 670), (325, 702), (255, 726), (225, 738)], FRONT), *both([(1126, 736), (1138, 690), (1156, 620), (1195, 572), (1255, 545), (1310, 530), (1345, 600), (1352, 664), (1290, 704), (1190, 736)], BACK))
+    hair = area(k, *both([(345, 540), (402, 540), (415, 590), (408, 640), (396, 688), (384, 640), (362, 600)], FRONT), [(1340, 500), (1365, 588), (1385, 572), (1397, 618), (1415, 588), (1435, 642), (1450, 602), (1475, 648), (1490, 602), (1510, 638), (1530, 592), (1550, 622), (1570, 578), (1600, 592), (1626, 500)])
+    boot = area(k, *both([(300, 1092), (330, 1100), (362, 1070), (400, 1088), (420, 1113), (464, 1128), (470, 1300), (265, 1300), (318, 1180)], FRONT), *both([(1256, 1092), (1290, 1130), (1422, 1136), (1432, 1300), (1240, 1300), (1296, 1180)], BACK))
+    skirt = area(k, [(330, 872), (420, 900), (517, 908), (614, 900), (704, 872), (712, 940), (748, 1058), (650, 1066), (606, 1070), (592, 1110), (560, 1095), (540, 1130), (517, 1180), (494, 1130), (474, 1095), (442, 1110), (428, 1070), (384, 1066), (286, 1058), (322, 940)], [(1290, 848), (1674, 848), (1680, 935), (1712, 1060), (1610, 1070), (1590, 1090), (1560, 1085), (1530, 1130), (1510, 1115), (1484, 1180), (1455, 1115), (1434, 1130), (1404, 1085), (1374, 1090), (1354, 1070), (1252, 1060), (1284, 935)])
+    ok = lambda g, n=5: binary_erosion(g & ~none, iterations=n); soft = lambda g: gaussian_filter(g.astype(float), 1.5); flesh = a[..., 0] - a[..., 2] > 40
+    flat = {'body': (fill(a, ok((y > 625) & ~((off < 48) & (y < 676)) & ~((x > 1000) & (off < 205) & (((y > 774) & (y < 1090)) | (y < 662))) & ~binary_dilation(skirt | cuff, iterations=8) & ~guard & ~hair & ~boot, 6)), None), 'head': (fill(a, ok((face & (x < 1000) & (y < 612)) | (hair & (x > 1000) & (y < 590)) | (ear & binary_opening(flesh, iterations=3)), 4)), None)}
+    for n, g in (('cloth', skirt), ('bracer', cuff), ('shoulder', guard), ('collar', hair), ('feet', boot)): flat[n] = fill(a, ok(g & ((n != 'cloth') | (y < 1085) | (flesh & (a.max(2) < 175))))), soft(g)
+    flat['helmet'] = fill(a, ok((y < 606) & ~face & ~guard & ~hair & (off < 172))), soft(~face); flat['bracer2'] = fill(own, binary_dilation(blade)), None; flat['spike'] = flat['spike2'] = fill(own, binary_erosion(own.min(2) < 238, iterations=3)), None; return flat
+
+
 def pictures(path):
     """Front and back of one picture, and where there is skin, gear or nothing."""
-    im = Image.open(path).convert('RGB'); im = im.resize((2000, round(im.height * 2000 / im.width)), 3); a = np.asarray(im).astype(float); light = a.min(2) > 238; lab, _ = label(light); edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]); none = np.isin(lab, edge[edge > 0])
+    im = (path if isinstance(path, Image.Image) else Image.open(path)).convert('RGB'); im = im.resize((2000, round(im.height * 2000 / im.width)), 3); a = np.asarray(im).astype(float); light = a.min(2) > 238; lab, _ = label(light); edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]); none = np.isin(lab, edge[edge > 0])
     for c, n in zip(*np.unique(lab, return_counts=True)):
         if c and n > 250: none |= (lab == c) & (a.min(2) > 248)
     soft = gaussian_filter(a, (2.5, 2.5, 0)); skin = (soft[..., 2] - soft[..., 0] > 9) & (soft.mean(2) > 112) & ~none; return a, none, skin
@@ -197,8 +235,8 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); name = sys.argv[1]; pieces = {}
     two = lambda make: (lambda a, b: {k: np.concatenate([a[k], b[k] + (len(a['p']) if k == 'idx' else 0)]) for k in a})(make(1), make(-1))
     for LV, lv in enumerate(K.SIZE):
-        for w, m in {'body-humanoid': body(), 'head-humanoid': head(), 'cloth-humanoid': cloth(), 'bracer-humanoid': two(bracer), 'bracer2-heavy': bracer(-1, True), 'shoulder-plate': plate(), 'shoulder-spiked': two(spiked), 'helmet-spiked': helmet(), 'collar-studded': collar(), 'feet-boots': two(boots)}.items():
+        for w, m in {'body-humanoid': body(), 'head-humanoid': head(), 'cloth-humanoid': cloth(), 'bracer-humanoid': two(bracer), 'bracer2-heavy': bracer(-1, True), 'shoulder-plate': plate(), 'shoulder-spiked': two(spiked), 'helmet-spiked': helmet(), 'collar-studded': collar(), 'feet-boots': two(boots), 'helmet-visor': helmet(True), 'shoulder-layered': two(lambda s: spiked(s, True)), 'feet-greaves': two(lambda s: boots(s, True)), 'bracer2-sword': sword()}.items():
             pieces[w, lv] = K.unwrap(m, SLOT[w.split('-')[0]], keep='px')
     rig.write(OUT + 'humanoid.glb', {w + '_' + lv: {**m, 'idx': m['idx'].ravel()} for (w, lv), m in pieces.items()}); json.dump(LOOKS, open(OUT + 'looks.json', 'w'), indent=1)
     for n, L in LOOKS.items(): print(n, '/'.join(str(sum(len(pieces[w, lv]['idx']) for w in L)) for lv in K.SIZE))
-    paint(name, pieces, orc(sys.argv[2]) if name == 'orc' else layers(*sys.argv[2:4]))
+    paint(name, pieces, {'orc': orc, 'hobgoblin': hobgoblin}.get(name, layers)(*sys.argv[2:]))
