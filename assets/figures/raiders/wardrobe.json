@@ -2,8 +2,17 @@
  "skins": [
   "ogre",
   "orc",
-  "hobgoblin"
+  "hobgoblin",
+  "goblin",
+  "zombie",
+  "skeleton"
  ],
+ "shapes": {
+  "skeleton": [
+   "body-bones",
+   "head-skull"
+  ]
+ },
  "pieces": {
   "chest": [
    [
@@ -21,6 +30,24 @@
     "chest-humanoid",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "chest-humanoid",
+    "goblin",
+    "rust",
+    "goblin"
+   ],
+   [
+    "chest-humanoid",
+    "zombie",
+    "grave",
+    "zombie"
+   ],
+   [
+    "chest-bones",
+    "skeleton",
+    "grave",
+    "skeleton"
    ],
    [
     "chest-humanoid",
@@ -53,6 +80,21 @@
    ],
    [
     "cloth-humanoid",
+    "goblin",
+    "rust"
+   ],
+   [
+    "cloth-humanoid",
+    "zombie",
+    "grave"
+   ],
+   [
+    "cloth-humanoid",
+    "skeleton",
+    "grave"
+   ],
+   [
+    "cloth-humanoid",
     "frost_giant",
     "frost",
     "frost_giant"
@@ -79,6 +121,21 @@
     "bracer-humanoid",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "bracer-humanoid",
+    "goblin",
+    "rust"
+   ],
+   [
+    "bracer-humanoid",
+    "zombie",
+    "grave"
+   ],
+   [
+    "bracer-humanoid",
+    "skeleton",
+    "grave"
    ],
    [
     "bracer-humanoid",
@@ -141,6 +198,11 @@
     "iron"
    ],
    [
+    "shoulder-scrap",
+    "goblin",
+    "rust"
+   ],
+   [
     "shoulder-guard",
     "frost_giant",
     "frost",
@@ -158,6 +220,21 @@
     "collar-studded",
     "orc",
     "leather"
+   ],
+   [
+    "collar-skulls",
+    "goblin",
+    "rust"
+   ],
+   [
+    "collar-skulls",
+    "zombie",
+    "grave"
+   ],
+   [
+    "collar-skulls",
+    "skeleton",
+    "grave"
    ],
    [
     "collar-fur",
@@ -192,6 +269,11 @@
    ],
    [
     "feet-shin",
+    "goblin",
+    "rust"
+   ],
+   [
+    "feet-shin",
     "frost_giant",
     "frost",
     "frost_giant"
@@ -208,6 +290,11 @@
     "bracer2-sword",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "bracer2-slung",
+    "goblin",
+    "rust"
    ]
   ],
   "cape": [
