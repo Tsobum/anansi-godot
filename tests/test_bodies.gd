@@ -5,7 +5,7 @@ func after_each() -> void:
 	Bodies.flat = false
 
 func test_every_look_has_a_mesh() -> void:
-	var looks: Array[String] = ["knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
+	var looks: Array[String] = ["shadow_feral", "knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
 	for c: String in Bodies.LOOKS:
 		looks.append_array(Bodies.LOOKS[c].m + Bodies.LOOKS[c].f)
 	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton", "troll", "fire_giant", "stone_giant", "half_giant"]:
@@ -107,3 +107,26 @@ func test_every_hold_moves() -> void:
 		b.put("knight", a, Vector3.ZERO, 1.15, 0.0)
 		b.done()
 		assert_eq(b.drawn, 1, "a weapon is not a fighter")
+
+func test_a_beast_walks_on_its_own_legs() -> void:
+	assert_eq(Bodies.look_of("boss_shadow_feral", "", 0), "shadow_feral")
+	assert_false(Bodies.is_raider("shadow_feral"), "it wears nothing of theirs")
+	var b: Bodies = add_child_autofree(Bodies.new())
+	var a := Bodies.Act.new()
+	a.arms = Bodies.PAWS
+	for want in ["idle", "walk", "strike"]:
+		b.step(a, false, want, 1.0, Vector2(0, 1), 0.05, 1)
+		assert_true(a.clip.begins_with("beast_"), a.clip)
+		var bones := Bodies._poses.get_image().get_region(Rect2i(0, int(a.row), 63, 1))
+		assert_almost_eq(Vector3(bones.get_pixel(0, 0).r, bones.get_pixel(1, 0).r, bones.get_pixel(2, 0).r).length(), 1.0, 0.01, "its movements are in the picture of poses")
+	b.begin()
+	b.put("shadow_feral", a, Vector3.ZERO, 3.0, 0.0)
+	b.done()
+	assert_eq(b.drawn, 1)
+
+func test_who_follows_is_always_light() -> void:
+	var b: Bodies = add_child_autofree(Bodies.new())
+	b.begin()
+	b.put("fighter_2", Bodies.Act.new(), Vector3.ZERO, 1.0, 0.0, false, true)
+	b.done()
+	assert_eq(b.triangles, int(Bodies.mesh_of("fighter_2", 2).get_meta("triangles")))

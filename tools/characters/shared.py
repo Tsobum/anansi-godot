@@ -221,3 +221,4 @@ if __name__ == '__main__':
     want = sys.argv[1:] or list(names); jobs = [(n, H[h], pieces, wears[h]) for n, h in names.items() if n in want]
     with Pool(4) as p:
         for n in p.imap_unordered(sheets, jobs): print(n, flush=True)
+    import heal; heal.heal('shared', want)

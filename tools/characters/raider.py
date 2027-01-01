@@ -87,11 +87,18 @@ def scrap(one=False):
     return o.done()
 
 
+def side_hair(o, s, px, rows, out, low=0):
+    """Hair at one side, bent round the head: from the front picture, past the ear, its loose tips lie on the hair of the back. No edge stands off, so there is no join to see. low: the head counts as no narrower than this."""
+    def place(x, y):
+        r = max(low, np.interp(-y, [-15.72, -15.25, -14.5, -13.5, -12.4, -11.4, -10.7, -8], [.75, 1.55, 2.1, 2.4, 2.42, 2.4, 2.45, 2.75])) + .14; x = min(x, .78 * r + 1.25 * r); t = np.arcsin(x / r) if x < .78 * r else np.arcsin(.78) + (x - .78 * r) / r; return V(s * r * np.sin(t), y, .05 + r * np.cos(t) * .97), x
+    Q = [(*place(x, y), y) for y in rows for x in out]; n = len(out); T = [t for i in range(len(rows) - 1) for j in range(n - 1) for a in [i * n + j] for t in ((a, a + n + 1, a + 1), (a, a + n, a + n + 1))]
+    o.add([q for q, _, _ in Q], T if s > 0 else [t[::-1] for t in T], lambda q: rig.mix({'Head': 1.0}, {'Chest': 1.0}, .8 * rig.ramp(10.6 - q[1], 0, 1.6)), [px(s * x, y) for _, x, y in Q]); return lambda x, y: place(x, y)[0]
+
+
 def flames():
     """Hair of fire: flames at both sides, a knot on top, and all that falls down the back. The hair close to the head is paint."""
     o = Piece(); f = rig.only('Head'); at = lambda x, y: (FRONT + x * PX, FLOOR - y * PX, 1)
-    card = lambda Q, X: o.add(Q, [(0, 2, 1), (1, 2, 3)], f, [at(*q) for q in X])       # corners: upper and lower on one side, upper and lower on the other
-    for s in (1, -1): h = 16.3 if s < 0 else 15.75; card([(1.2 * s, h, 1.1), (1.2 * s, 11.4, 1.1), (3.3 * s, h, -.7), (3.3 * s, 11.4, -.7)][::1 if s < 0 else -1], [(1.2 * s, h), (1.2 * s, 11.4), (3.3 * s, h), (3.3 * s, 11.4)][::1 if s < 0 else -1])
+    for s in (1, -1) if LV < 2 else (): side_hair(o, s, at, pick((16.3 if s < 0 else 15.75, 15, 13.8, 12.6, 11.4), (16 if s < 0 else 15.75, 13.8, 11.4)), pick((1.2, 1.6, 2, 2.6, 3.3), (1.2, 2, 3.3)), 1.9)
     o.loft([((0, y, -.1), V(w, 0, 0), V(0, 0, 1), w * .9, w * .9) for y, w in pick(((15.5, .5), (15.75, .62), (16.15, 1.05), (16.65, 1.0), (17.1, .55)), ((15.5, .6), (16.3, 1.05), (17.1, .5)), ((15.5, .6), (16.4, 1.05)))][::-1], pick(9, 6, 4), f, True, False, False, pick(.5, .5, .9))
     for a, b, c, x, y, z, q in [(.1, 16.7, 0, .25, 1.5, .1, .42), (.7, 16.3, .1, 1.1, .95, .1, .36), (-.7, 16.3, .15, -.95, 1.0, .1, .36), (.25, 16.3, .7, .35, .85, .85, .32), (-.3, 16.3, -.7, -.4, .9, -.95, .36), (.6, 15.95, -.5, .85, .55, -.7, .3), (-.65, 15.95, -.5, -.9, .5, -.6, .3)][:pick(7, 3, 0)]:
         u = V(1, 0, 0) if abs(z) > abs(x) else V(0, 0, 1); M = [V(a, b, c), V(a + x * .7, b + y * .3, c + z * .7), V(a + x, b + y, c + z)]; d = np.cross(u, M[2] - M[0]); d /= np.linalg.norm(d)       # a tongue of fire: out first, then up
@@ -122,9 +129,12 @@ def long_hair(pic=([212, 290, 385, 470, 530, 600], [100, 150, 160, 165, 170, 178
     def grid(X, Y, Z, skin):       # across from his right to his left, from the top down
         n = len(X); o.add([(x, y, z) for y, row in zip(Y, Z) for x, z in zip(X, row)], [t for i in range(len(Y) - 1) for j in range(n - 1) for a in [i * n + j] for t in ((a, a + n + 1, a + 1), (a, a + n, a + n + 1))], skin, [px(x, y) for y in Y for x in X])
     for s in (1, -1):
-        k = [1.45, 2.0, 2.5]; Z = [[1.95, 1.45, .4], [2.14, 1.72, .9], [2.1, 1.75, 1.0], [2.12, 1.95, 1.4], [2.1, 2.0, 1.7]]; R = pick(range(5), (0, 1, 3, 4), (0, 1, 4)); grid([s * x for x in k][::s], [(12.0, 11.2, 10.3, 9.2, 7.9)[i] for i in R], [Z[i][::s] for i in R], low)
-        if LV == 2: continue
-        grid([s * 1.2, s * 3.75][::s], [15.7, 12.5], [[1.0, -.7][::s]] * 2, f); grid([s * 2.2, s * 3.6, s * 5.3][::s], [12.4, 10.2, 8.1], [[-.7, -1.5, -2.0][::s]] * 3, low)
+        k = [1.45, 2.0, 2.5]; Z = [[1.95, 1.45, .4], [2.14, 1.72, .9], [2.1, 1.75, 1.0], [2.12, 1.95, 1.4], [2.1, 2.0, 1.7]]; R = pick(range(5), (0, 1, 3, 4), (0, 1, 4)); 
+        if LV < 2:
+            at = side_hair(o, s, px, pick((15.6, 14.8, 13.7, 12.4, 11.2), (15.5, 13.6, 11.2)), pick((1.0, 1.45, 2.0, 2.5, 3.1, 3.75), (1.0, 2.0, 2.6, 3.75))); R = R[1:]; n = len(k); top = [at(x, 11.2) for x in k]; rest = [V(s * x, (12.0, 11.2, 10.3, 9.2, 7.9)[i], Z[i][j]) for i in R if i > 1 for j, x in enumerate(k)]; Yk = [11.2] + [(12.0, 11.2, 10.3, 9.2, 7.9)[i] for i in R if i > 1]
+            T = [t for i in range(len(Yk) - 1) for j in range(n - 1) for a in [i * n + j] for t in ((a, a + n + 1, a + 1), (a, a + n, a + n + 1))]; o.add(top + rest, T if s > 0 else [t[::-1] for t in T], low, [px(s * x, y) for y in Yk for x in k])
+        else: grid([s * x for x in k][::s], [(12.0, 11.2, 10.3, 9.2, 7.9)[i] for i in R], [Z[i][::s] for i in R], low); continue
+        side_hair(o, s, px, pick((11.2, 10.2, 9.2, 8.1), (11.2, 8.1)), pick((2.5, 3.2, 4.1, 5.3), (2.5, 3.8, 5.3)))
     if LV < 2: grid([-1.0, 1.9], [16.25, 15.1], [[.2, .2], [1.2, .9]], f)
     Y = [15.3, 14.2, 12.8, 11.4, 10.2, 8.7]; W = [1.4, 2.05, 2.35, 2.5, 2.7, 2.75]
     m = sheet(Y, W, [1.55, 2.25, 2.55, 2.6, 2.5, 2.35], [.3, .2, .1, .1, .5, 1.1], pic, low, (11, 7, 4), 4, -1); p = o.done()
@@ -997,7 +1007,11 @@ def paint(name, pieces, flat):
                 at = np.clip(P, 0, N - 1); b0 = bare[at[:, 1], at[:, 0]]; lum = b0 @ (.3, .59, .11); lum /= np.median(lum); k = three(flat[s][2][..., None]); col = col * k + np.clip(flat['skin'] * lum[:, None], 0, 255) * (1 - k)
             al = np.full((len(P), 1), 255.)
             if mask is not None: al = 255 * (three(mask[..., None]) > .45)
-            if own.any() and s in flat.get('cut', ()): q = flat['cut'][s]; col[own] = spot(q[0], px[own, :2]); al[own] = 255 * (spot(q[1][..., None], px[own, :2]) > .45)
+            if own.any() and s in flat.get('cut', ()):
+                q = flat['cut'][s]
+                if w[7:11] == 'hair' or w == 'helmet-flames':       # at the head the drawn contour of the hair goes: bent round, it would be a dark line
+                    k = q[1] > .45; e = binary_erosion(k, iterations=9); e[520:] = k[520:]; q = fill(q[0], binary_erosion(e, iterations=3)), gaussian_filter(e.astype(float), 1.2)
+                col[own] = spot(q[0], px[own, :2]); al[own] = 255 * (spot(q[1][..., None], px[own, :2]) > .45)
             elif s == 'cape': col, al = spot(c, px[:, :2]), 255. * (spot(mask[..., None], px[:, :2]) > .45)
             elif own.any(): col[own] = spot(flat['spike2' if s in ('shoulder', 'helmet', 'feet') else 'spike'][0], px[own, :2]); al[own] = 255
             P = np.clip(P, 0, N - 1); pic[P[:, 1], P[:, 0]] = np.hstack([col, al]); got[P[:, 1], P[:, 0]] = True
@@ -1014,11 +1028,11 @@ if __name__ == '__main__':
           u = pieces['body-' + kind, lv]; chest = (u['px'][u['idx'], 1] < .5).all(1)       # the chest comes off the body: same corners, same place on the sheet
           for w, t in (('chest-' + kind, chest), ('body-' + kind, ~chest)): v, i = np.unique(u['idx'][t], return_inverse=True); pieces[w, lv] = {**{k: q[v] for k, q in u.items() if k != 'idx'}, 'idx': i.reshape(-1, 3)}
     for k, m in pieces.items():       # the crown, the long hair and the ribs are seen from both sides: the same paint again, facing the other way
-        if k[0] in ('helmet-storm', 'cape-mane', 'helmet-locks', 'helmet-flames', 'helmet-hair', 'helmet-hair2', 'helmet-hair3', 'helmet-crown', 'collar-mantle', 'helmet-nemes', 'collar-snakes', 'collar-mane', 'belly-tasset', 'collar-mantle2', 'collar-fire', 'beard-rock', 'chest-bones'):
+        if k[0] in ('helmet-storm', 'cape-mane', 'helmet-locks', 'helmet-crown', 'collar-mantle', 'helmet-nemes', 'collar-snakes', 'collar-mane', 'belly-tasset', 'collar-mantle2', 'collar-fire', 'beard-rock', 'chest-bones'):
             t = m['idx'][(m['px'][m['idx'], 2] > .99).all(1) | (k[0] == 'chest-bones')]; v, i = np.unique(t, return_inverse=True); back = {q: m[q][v] for q in m if q != 'idx'}; back['n'] = -back['n']; w = np.cross(back['n'], (0, 1., 0)); back['way'] = w / np.maximum(np.linalg.norm(w, axis=1), 1e-6)[:, None]; back['p'] = back['p'] + back['n'] * .02
             pieces[k] = {**{q: np.concatenate([m[q], back[q]]) for q in back}, 'idx': np.concatenate([m['idx'], i.reshape(-1, 3)[:, ::-1] + len(m['p'])])}; twice[k] = m
     half = {k: v for k, v in pieces.items() if k[0] in ('cape-torn', 'cape-dread', 'cape-white')}
     for k, m in half.items(): f = np.array([-1, 1, 1]); pieces[k] = {**{q: np.concatenate([v, v * f if q in ('p', 'n', 'way') else v]) for q, v in m.items() if q != 'idx'}, 'idx': np.concatenate([m['idx'], m['idx'][:, ::-1] + len(m['p'])])}
     rig.write(OUT + 'humanoid.glb', {w + '_' + lv: {**m, 'idx': m['idx'].ravel()} for (w, lv), m in pieces.items()}); json.dump(LOOKS, open(OUT + 'looks.json', 'w'), indent=1); json.dump(WARDROBE, open(OUT + 'wardrobe.json', 'w'), indent=1)
     for n, L in LOOKS.items(): print(n, '/'.join(str(sum(len(pieces[w, lv]['idx']) for w in L)) for lv in K.SIZE))
-    paint(name, {**pieces, **half, **twice}, {'orc': orc, 'hobgoblin': hobgoblin, 'frost_giant': frost_giant, 'storm_giant': storm_giant, 'goblin': goblin, 'zombie': zombie, 'skeleton': skeleton, 'troll': troll, 'fire_giant': fire_giant, 'stone_giant': stone_giant, 'half_giant': half_giant, 'death_knight': death_knight, 'death_knight_2': death_knight_2, 'minotaur': minotaur, 'skadi': skadi, 'medusa': medusa, 'lich': lich, 'lich_2': lambda p: lich(p, True)}.get(name, layers)(*sys.argv[2:]))
+    paint(name, {**pieces, **half, **twice}, {'orc': orc, 'hobgoblin': hobgoblin, 'frost_giant': frost_giant, 'storm_giant': storm_giant, 'goblin': goblin, 'zombie': zombie, 'skeleton': skeleton, 'troll': troll, 'fire_giant': fire_giant, 'stone_giant': stone_giant, 'half_giant': half_giant, 'death_knight': death_knight, 'death_knight_2': death_knight_2, 'minotaur': minotaur, 'skadi': skadi, 'medusa': medusa, 'lich': lich, 'lich_2': lambda p: lich(p, True)}.get(name, layers)(*sys.argv[2:])); import heal; heal.heal('raiders', [name])
