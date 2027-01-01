@@ -582,6 +582,7 @@ func test_airships_circle_the_docks_and_bomb_raiders() -> void:
 		var m := BuildingArt.version(near, d[0])
 		assert_lte(m.get_faces().size() / 3, d[1], "airship at distance %d" % d[0])
 		assert_true(AABB(Vector3(-1.5, -1.0, -1.5), Vector3(3.0, 3.0, 3.0)).encloses(m.get_aabb()), "the airship keeps its size")
+	play._begin(7) # always the same town: in a random one the share of near bombs is anything from half to all
 	play._sample_town("town")
 	var c: Campaign = play.campaign
 	var air: Airships = play.airships
