@@ -188,9 +188,9 @@ func draw(delta: float) -> void:
 		var tall := _tall(sprite)
 		if b.look == "" and b.age <= delta:
 			_came += 1
-			b.look = Bodies.look_of(sprite, "", _came)
+			b.look = Bodies.look_of(r.kind if r.kind == "boss_ursula" else sprite, "", _came)
 			if Bodies.is_beast(b.look):
-				b.act.arms = Bodies.PAWS
+				b.act.arms = Bodies.paws(b.look)
 		var tint := 1.0 if r.enraged else 2.0 if ours else 0.0
 		if b.look != "":
 			_stand(b.look, b.act, b.at, b.face, 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
