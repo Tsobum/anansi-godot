@@ -8,7 +8,7 @@ from scipy.ndimage import distance_transform_edt
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rig
-SRC, OUT = HERE + '/../../assets/characters/', HERE + '/../../assets/characters/shared/'
+SRC, OUT = HERE + '/../../assets/characters/', HERE + '/../../assets/figures/shared/'
 ARMOUR = {'cloth': 'astrologer astrologer_2 cleric mage mage_2 red_wizard red_wizard_2 red_wizard_3', 'leather': 'arctic_ranger arctic_ranger_2 assassin assassin_2 druid druid_2 fire_ranger fire_ranger_2 forest_ranger forest_ranger_2 forest_ranger_3 pirate pirate_2 thief thief_2',
           'mail': 'cleric_2 cleric_3', 'plate': 'archer archer_2 fighter_2 paladin paladin_2 paladin_3 paladin_4 plate_hero'}
 RECOLOUR = {'cleric_mail': 'cleric', 'knight': 'paladin'}

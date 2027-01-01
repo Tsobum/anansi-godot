@@ -21,6 +21,12 @@
     "chest-humanoid",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "chest-humanoid",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ],
   "cloth": [
@@ -38,6 +44,12 @@
     "cloth-humanoid",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "cloth-humanoid",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ],
   "bracer": [
@@ -55,6 +67,12 @@
     "bracer-humanoid",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "bracer-humanoid",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ],
   "heavy_bracer": [
@@ -74,6 +92,12 @@
     "helmet-visor",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "helmet-horned",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ],
   "shoulder": [
@@ -91,6 +115,12 @@
     "shoulder-layered",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "shoulder-guard",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ],
   "collar": [
@@ -98,6 +128,12 @@
     "collar-studded",
     "orc",
     "leather"
+   ],
+   [
+    "collar-fur",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ],
   "hair": [
@@ -117,6 +153,12 @@
     "feet-greaves",
     "hobgoblin",
     "iron"
+   ],
+   [
+    "feet-shin",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ],
   "hand": [
@@ -124,6 +166,14 @@
     "bracer2-sword",
     "hobgoblin",
     "iron"
+   ]
+  ],
+  "cape": [
+   [
+    "cape-torn",
+    "frost_giant",
+    "frost",
+    "frost_giant"
    ]
   ]
  }

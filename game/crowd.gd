@@ -23,6 +23,9 @@ class Body:
 	var speed := 0.0
 	var age := 0.0 ## a newcomer grows into view
 	var squad := PackedVector2Array()
+	var look := "" ## 3D look; "" while there is only a picture
+	var act := Bodies.Act.new()
+	var squad_acts: Array[Bodies.Act] = []
 
 static var _meta: Dictionary
 static var _textures := {}
@@ -32,6 +35,7 @@ var view: TownView
 var yaw := PI * 0.25
 var picked: Hero ## a ring marks this hero
 var bars := Bars.new()
+var bodies := Bodies.new()
 
 var _sheets := {}
 var _bodies := {}
@@ -42,6 +46,7 @@ var _words: Array[Label3D] = []
 var _counts: Array[Label3D] = []
 var _next_word := 0
 var _time := 0.0
+var _came := 0 ## raiders so far, so that neighbours dress differently
 var _ring := MeshInstance3D.new()
 
 func setup(c: Campaign, v: TownView) -> void:
@@ -52,6 +57,7 @@ func setup(c: Campaign, v: TownView) -> void:
 	_make_shadows()
 	_make_shots()
 	add_child(bars)
+	add_child(bodies)
 	bars.setup(160)
 	for i in 36:
 		_words.append(_label(26, Color.WHITE))
@@ -114,6 +120,7 @@ func draw(delta: float) -> void:
 	var shadows := 0
 	var counts := 0
 	bars.begin()
+	bodies.begin()
 	var raid := campaign.in_raid()
 	var seen := {}
 	for i in campaign.heroes.size():
@@ -130,7 +137,14 @@ func draw(delta: float) -> void:
 		var sprite := "druid_bear" if h.bear else h.class_id
 		var anim := 2 if h.attacking and raid and not down else 1 if b.speed > 0.2 else 0
 		var tint := -1.0 if down else 3.0 if h.is_avatar() else 0.0
-		_put(sprite, b, anim, tint, (1.35 if h.is_avatar() else 1.0) * smoothstep(0.0, 0.45, b.age), i * 0.37)
+		if b.look == "" and b.age <= delta:
+			b.look = Bodies.look_of(h.class_id, h.name, h.id)
+		var solid := b.look != "" and not h.bear
+		var size := (1.35 if h.is_avatar() else 1.0) * smoothstep(0.0, 0.45, b.age)
+		if solid:
+			_stand(b.look, b.act, b.at, b.face, 0 if down else anim, tint, size * _tall(sprite), b.speed, delta, i, down)
+		else:
+			_put(sprite, b, anim, tint, size, i * 0.37)
 		shadows = _shade(shadows, b.at, 1.0)
 		if h == picked:
 			_ring.position = Vector3(b.at.x, view.ground(b.at) + 0.05, b.at.y)
@@ -142,11 +156,16 @@ func draw(delta: float) -> void:
 				var spot := b.at - b.front * 0.55 + Vector2(cos(a), sin(a)) * (0.30 + 0.13 * sqrt(u))
 				if u >= b.squad.size():
 					b.squad.append(spot)
+					b.squad_acts.append(Bodies.Act.new())
 				var gap := spot - b.squad[u]
 				var step := (gap * (1.0 - exp(-4.0 * delta))).limit_length(2.6 * delta)
 				b.squad[u] += step
 				var moving := step.length() > 0.35 * delta
-				_put_at(sprite, b.squad[u], gap if moving else b.face, 1 if moving else anim, 0.0, SQUAD_SIZE * smoothstep(0.0, 0.45, b.age), i * 0.37 + u * 0.21)
+				var small := SQUAD_SIZE * smoothstep(0.0, 0.45, b.age)
+				if solid:
+					_stand(b.look, b.squad_acts[u], b.squad[u], gap if moving else b.face, 1 if moving else anim if anim != 1 else 0, 0.0, small * _tall(sprite), step.length() / maxf(delta, 0.001), delta, i + u * 5 + 1, false)
+				else:
+					_put_at(sprite, b.squad[u], gap if moving else b.face, 1 if moving else anim, 0.0, small, i * 0.37 + u * 0.21)
 				shadows = _shade(shadows, b.squad[u], 0.7)
 			if Squads.needs_banner(others) and counts < _counts.size():
 				_counts[counts].text = "+%d" % others
@@ -164,13 +183,21 @@ func draw(delta: float) -> void:
 		var ours := r.charmed > 0.0 or r.clone or r.familiar
 		if r.attacking and r.breaching != null:
 			b.face = r.breaching.centre() - b.at
-		_put(sprite, b, 2 if r.attacking else 1, 1.0 if r.enraged else 2.0 if ours else 0.0, 1.0, i * 0.41)
-		shadows = _shade(shadows, b.at, 2.4 if r.boss else 1.0)
 		var tall := _tall(sprite)
+		if b.look == "" and b.age <= delta:
+			_came += 1
+			b.look = Bodies.look_of(sprite, "", _came)
+		var tint := 1.0 if r.enraged else 2.0 if ours else 0.0
+		if b.look != "":
+			_stand(b.look, b.act, b.at, b.face, 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
+		else:
+			_put(sprite, b, 2 if r.attacking else 1, tint, 1.0, i * 0.41)
+		shadows = _shade(shadows, b.at, 2.4 if r.boss else 1.0)
 		bars.add(Vector3(b.at.x, view.ground(b.at) + tall + 0.22, b.at.y), r.hp / maxf(1.0, r.max_hp), Color(0.40, 0.66, 1.0) if ours else Color(0.92, 0.26, 0.20), 2.2 if r.boss else 0.7)
 	for i in range(counts, _counts.size()):
 		_counts[i].visible = false
 	bars.done()
+	bodies.done()
 	_shadow.visible_instance_count = shadows
 	for s: Sheet in _sheets.values():
 		s.multi.visible_instance_count = s.used
@@ -220,12 +247,19 @@ func _follow(b: Body, x: float, y: float, delta: float, quick: float) -> void:
 		b.age = 0.0
 		b.speed = 0.0
 		b.squad.clear()
+		b.squad_acts.clear()
 		return
 	var step := gap * (1.0 - exp(-quick * delta))
 	b.at += step
 	b.speed = lerpf(b.speed, step.length() / maxf(delta, 0.001), 0.2)
 	if gap.length() > 0.02:
 		b.face = gap
+
+## A 3D figure. anim: 0 stands, 1 walks, 2 fights. Its steps follow its speed as far as legs can go.
+func _stand(look: String, act: Bodies.Act, at: Vector2, face: Vector2, anim: int, tint: float, tall: float, speed: float, delta: float, n: int, lying: bool) -> void:
+	var pace := 1.0 if anim == 0 else clampf(speed / (0.28 * maxf(tall, 0.1)), 0.7, 2.6) if anim == 1 else 1.2
+	bodies.step(act, Bodies.is_raider(look), ["idle", "walk", "strike"][anim], pace, face, delta, n)
+	bodies.put(look, act, Vector3(at.x, view.ground(at), at.y), tall, tint, lying)
 
 # ---------- sheets ----------
 

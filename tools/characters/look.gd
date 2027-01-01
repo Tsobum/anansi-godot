@@ -95,14 +95,18 @@ func _studio() -> void:
 	vp.add_child(cam)
 
 func _sheet(file: String) -> ImageTexture:
-	var img := Image.load_from_file(DIR + file + (".webp" if file.begins_with("shared/") else ".png"))
+	var img := Image.load_from_file(_place(file) + file + (".webp" if file.begins_with("shared/") else ".png"))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+## What the game draws lies apart from the single heroes it was made of.
+func _place(file: String) -> String:
+	return "res://assets/figures/" if file.begins_with("shared/") or file.begins_with("raiders/") or file == "hero_moves.glb" else DIR
 
 func _read(file: String) -> Node:
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	doc.append_from_file(ProjectSettings.globalize_path("res://assets/characters/" + file), st)
+	doc.append_from_file(ProjectSettings.globalize_path(_place(file) + file), st)
 	return doc.generate_scene(st, FPS)
 
 const FPS := 30.0

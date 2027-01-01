@@ -4,8 +4,8 @@ extends RefCounted
 ## `shape` is a model in shared_heroes.glb or humanoid.glb, `paint` the character whose sheet colours it, `dye` another colour (alpha: how strongly; none if see-through).
 ## Every sheet of a kind has the same layout, so any piece can take its paint from any character who has that shape.
 
-const HEROES := "res://assets/characters/shared/"
-const RAIDERS := "res://assets/characters/raiders/"
+const HEROES := "res://assets/figures/shared/"
+const RAIDERS := "res://assets/figures/raiders/"
 ## Hair that stays under a hood or helmet.
 const UNDER_HOOD: Array[String] = ["archer", "cleric_2", "forest_ranger", "forest_ranger_3", "red_wizard", "assassin_2", "astrologer", "fire_ranger_2", "plate_hero"]
 ## Of these, the ones that are open or thin on top: never without a hood.
@@ -14,11 +14,13 @@ const NO_DYE := Color(0, 0, 0, 0)
 const METALS: Array[Color] = [NO_DYE, NO_DYE, Color(0.52, 0.31, 0.2, 0.6), Color(0.6, 0.47, 0.25, 0.6), Color(0.25, 0.27, 0.33, 0.7)]     # as painted (twice as often), rust, bronze, dark
 
 var _heroes: Dictionary
+var _wears: Dictionary      # hoods, hats, quivers: models of their own that share the sheet "headgear"
 var _raiders: Dictionary
 var _box: Dictionary      # the raiders' pieces
 
 func _init() -> void:
 	_heroes = _json(HEROES + "looks.json")
+	_wears = _json(HEROES + "wears.json")
 	_raiders = _json(RAIDERS + "looks.json")
 	_box = _json(RAIDERS + "wardrobe.json")
 
@@ -31,9 +33,16 @@ func hero_names() -> Array:
 func raider_names() -> Array:
 	return _raiders.keys()
 
+## The raiders who swap gear with each other; a boss keeps his own.
+func common_raiders() -> Array:
+	return _box.skins
+
 ## As the owner drew them.
 func hero(who: String) -> Dictionary:
-	return _own(_heroes[who], who)
+	var look := _own(_heroes[who], who)
+	for shape: String in _wears.get(who, []):
+		look[shape.get_slice("-", 0)] = _piece(shape, "headgear")
+	return look
 
 func raider(who: String) -> Dictionary:
 	return _own(_raiders[who], who)

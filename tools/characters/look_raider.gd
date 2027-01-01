@@ -11,7 +11,7 @@ func _initialize() -> void:
 	out = args[0]
 	_studio()
 	var who := args[1]
-	full = JSON.parse_string(FileAccess.get_file_as_string(DIR + "raiders/looks.json"))[who]
+	full = JSON.parse_string(FileAccess.get_file_as_string("res://assets/figures/raiders/looks.json"))[who]
 	bare = full.filter(func(w: String) -> bool: return w.ends_with("-humanoid"))
 	var all := _read("raiders/humanoid.glb")
 	moves = (_read("hero_moves.glb").find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
@@ -20,7 +20,7 @@ func _initialize() -> void:
 		var row := []
 		for i in 4:
 			row.append([all, set_[1], who, ["near", [30.0, 180.0, -45.0, -90.0][i], (i - 1.5) * 1.5], 1.0])
-		await _row(set_[0], row, Vector2i(2000, 700), 2.1, 8.0)
+		await _row(set_[0], row, Vector2i(2000, 760), 2.35, 8.0)
 	var row := []
 	for i in 6:
 		row.append([all, full, who, [LEVELS[i / 2], [30.0, 200.0][i % 2], (i - 2.5) * 1.5, "idle", 0.1], 1.0])

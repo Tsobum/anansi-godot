@@ -30,5 +30,17 @@
   "collar-studded",
   "feet-greaves",
   "bracer2-sword"
+ ],
+ "frost_giant": [
+  "body-humanoid",
+  "chest-humanoid",
+  "head-humanoid",
+  "cloth-humanoid",
+  "bracer-humanoid",
+  "helmet-horned",
+  "shoulder-guard",
+  "collar-fur",
+  "feet-shin",
+  "cape-torn"
  ]
 }

@@ -1,0 +1,54 @@
+{
+"knight": [
+"hat-tiara"
+],
+"astrologer": [
+"hat-veil"
+],
+"forest_ranger": [
+"hat-hood"
+],
+"forest_ranger_2": [
+"back-quiver"
+],
+"mage": [
+"hat-witch_hat"
+],
+"assassin_2": [
+"hat-black_hood",
+"mask-skull_mask"
+],
+"archer": [
+"hat-green_hood"
+],
+"archer_2": [
+"back-hip_quiver"
+],
+"arctic_ranger": [
+"back-quiver"
+],
+"forest_ranger_3": [
+"hat-leaf_hood",
+"back-quiver"
+],
+"cleric_2": [
+"hat-white_hood"
+],
+"paladin_3": [
+"back-great_sword"
+],
+"pirate_2": [
+"back-hip_sword"
+],
+"fire_ranger": [
+"mask-face_cloth",
+"back-back_sword"
+],
+"red_wizard": [
+"hat-red_hood"
+],
+"fire_ranger_2": [
+"hat-turban",
+"mask-brown_cloth"
+]
+}
