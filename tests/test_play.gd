@@ -1450,3 +1450,34 @@ func test_a_or_an_before_a_name() -> void:
 	h.set_job("Oathsworn")
 	play.hud.open("hero", h)
 	assert_string_contains(_texts(), "Knows the work of an Oathsworn")
+
+func test_sending_all_shows_the_chances_the_parties_really_have() -> void:
+	var c: Campaign = play.campaign
+	c.food = 9999
+	for i in 6:
+		c._join(HeroFactory.roll(play.data, c.rng, ["fighter", "cleric", "mage", "thief"][i % 4], "human", true))
+	for h in c.heroes:
+		h.level = 14
+	var shown := c.quests.share_out()
+	assert_gt(shown.size(), 1)
+	var away := {}
+	for one in shown:
+		for h: Hero in one[1]:
+			assert_false(away.has(h), "a hero goes only once")
+			away[h] = true
+	play.order("send_all")
+	assert_eq(c.quests.trips.map(func(t: Quests.Trip) -> int: return t.chance), shown.map(func(one: Array) -> int: return one[2]))
+
+func test_a_quest_succeeds_as_often_as_it_says() -> void:
+	var c: Campaign = play.campaign
+	var books := c.ledger()
+	var won := 0
+	for i in 4000:
+		var t := Quests.Trip.new()
+		t.quest = c.quests.board[0]
+		t.chance = 98
+		c.events.clear()
+		c.quests._home(t, books)
+		won += int(c.events[-1].won)
+	assert_between(won / 40.0, 97.0, 99.0, "98% means 98 of 100")
+	c.events.clear()

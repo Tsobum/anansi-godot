@@ -92,8 +92,8 @@ func report(q: Dictionary, party: Array[Hero], potion := false) -> Dictionary:
 	return out
 
 ## Tank and healer if needed, someone for the job, then the strongest until the chance is good enough.
-func best_party(q: Dictionary, target := 90) -> Array[Hero]:
-	var free := Raid.ranked(c.heroes.filter(func(h: Hero) -> bool: return h.status == Hero.Status.ACTIVE), func(h: Hero) -> float: return -h.dps_score())
+func best_party(q: Dictionary, target := 90, without := {}) -> Array[Hero]:
+	var free := Raid.ranked(c.heroes.filter(func(h: Hero) -> bool: return h.status == Hero.Status.ACTIVE and not without.has(h)), func(h: Hero) -> float: return -h.dps_score())
 	var party: Array[Hero] = []
 	var top := int(q.max_heroes)
 	var take := func(fits: Callable) -> void:
@@ -116,6 +116,23 @@ func best_party(q: Dictionary, target := 90) -> Array[Hero]:
 		if not h in party:
 			party.append(h)
 	return party
+
+## Who would leave if every contract with at least this chance went at once: [contract, party, chance] each.
+## A hero goes only once, so later parties are weaker than their cards say (#473).
+func share_out(least := 60) -> Array[Array]:
+	var out: Array[Array] = []
+	var taken := {}
+	var stock := c.food
+	for q in board:
+		var party := best_party(q, 90, taken)
+		var odds: int = report(q, party).chance
+		if stock < int(q.food_cost) or odds < least or party.size() < int(q.min_heroes):
+			continue
+		stock -= int(q.food_cost)
+		for h in party:
+			taken[h] = true
+		out.append([q, party, odds])
+	return out
 
 func send(q: Dictionary, party: Array[Hero], potion := false) -> bool:
 	if party.size() < int(q.min_heroes) or party.size() > int(q.max_heroes) or c.food < int(q.food_cost) or (potion and c.potions <= 0):
@@ -187,7 +204,7 @@ func _home(t: Trip, books: Ledger) -> void:
 			h.refresh()
 			h.hp = maxf(15.0, Hero._round(h.hp * 0.35))
 			h.gain_xp(Hero._round(float(q.reward_xp) * 0.25 * luck))
-	c.event("quest", {"quest": q, "won": won, "party": t.party, "loot": loot})
+	c.event("quest", {"quest": q, "won": won, "party": t.party, "loot": loot, "chance": t.chance})
 
 ## The item a contract promises: worn by whoever in the party it helps most, else sold.
 func _bring(id: String, party: Array[Hero]) -> Array:

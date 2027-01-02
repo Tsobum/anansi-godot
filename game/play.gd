@@ -427,12 +427,11 @@ func order(what: String, with: Variant = null) -> void:
 			hud.close()
 			hud.toast("The tree is down.")
 		"send_all":
-			var sent := 0
-			for q: Dictionary in campaign.quests.board.duplicate():
-				var party := campaign.quests.best_party(q)
-				if campaign.food >= int(q.food_cost) and campaign.quests.report(q, party).chance >= 60 and campaign.quests.send(q, party):
-					sent += 1
-			hud.toast("%d %s sent out." % [sent, "party" if sent == 1 else "parties"] if sent > 0 else "No free party is strong enough for these quests.")
+			var sent: Array[String] = []
+			for one in campaign.quests.share_out():
+				if campaign.quests.send(one[0], one[1]):
+					sent.append("%d%%" % one[2])
+			hud.toast("%d %s sent out. Success: %s." % [sent.size(), "party" if sent.size() == 1 else "parties", ", ".join(sent)] if not sent.is_empty() else "No free party is strong enough for these quests.")
 	after_order()
 
 func after_order() -> void:
@@ -499,7 +498,7 @@ func _town_events() -> void:
 					hud.toast("Quest done: %s. +%s gold.%s" % [e.quest.name, Look.num(e.quest.reward_gold), _loot(e.loot)], Look.GOOD)
 					sfx.play("coin")
 				else:
-					hud.toast("Quest failed: %s. The party is back, wounded." % e.quest.name, Look.BAD)
+					hud.toast("Quest failed: %s (success was %d%%). The party is back, wounded." % [e.quest.name, e.chance], Look.BAD)
 			"weatherman":
 				hud.banner("The Weatherman steps in", "As your tower falls, a storm sweeps the raiders away and mends your town to half its strength. This happens only once.")
 				view.mark_danger("")
