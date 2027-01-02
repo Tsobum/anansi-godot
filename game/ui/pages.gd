@@ -379,8 +379,10 @@ func _quests(box: VBoxContainer) -> String:
 	var can: Array = board.filter(func(q: Dictionary) -> bool: return plans[q.id][1].chance > 0)
 	var cannot: Array = board.filter(func(q: Dictionary) -> bool: return plans[q.id][1].chance == 0)
 	box.add_child(Look.title("Available Quests", 19))
-	if ready_quests() > 1:
+	var together := c.quests.share_out()
+	if together.size() > 1:
 		box.add_child(Look.button("Send all with 60% or more", func() -> void: hud.play.order("send_all")))
+		box.add_child(Look.label("Sent together, %d parties share your heroes. Success: %s." % [together.size(), ", ".join(together.map(func(one: Array) -> String: return "%d%%" % one[2]))], 15, Look.TEXT, true))
 	for q: Dictionary in can:
 		box.add_child(_quest_card(q))
 	if can.is_empty():
