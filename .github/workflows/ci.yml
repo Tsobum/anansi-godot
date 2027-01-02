@@ -44,6 +44,9 @@ jobs:
           mkdir -p build/web build/windows && touch build/.gdignore
           godot --headless --export-release Web
           mkdir -p build/web/music && cp assets/music/*.mp3 build/web/music/
+          cp tools/web/newest.js build/web/ && echo "$GITHUB_SHA" > build/web/version.txt
+          sed -i "s#<head>#<head><script>const BUILD='$GITHUB_SHA'</script><script src='newest.js?$GITHUB_SHA'></script>#" build/web/index.html
+          grep -q "newest.js?$GITHUB_SHA" build/web/index.html
           godot --headless --export-release Windows
           test -s build/web/index.wasm && test -s build/windows/Anansi.exe
       - uses: actions/upload-artifact@v4

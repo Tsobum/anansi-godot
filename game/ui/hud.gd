@@ -28,6 +28,8 @@ var _from_scroll := 0
 var _scroll := ScrollContainer.new()
 var _content := VBoxContainer.new()
 var _toasts := VBoxContainer.new()
+var _speech := PanelContainer.new()
+var _speech_text := Look.label("", 19, Look.NIGHT)
 var _place := PanelContainer.new()
 var _place_text := Look.label("", 15, Look.TEXT, true)
 var _place_ok: Button
@@ -67,6 +69,12 @@ func setup(p: Node) -> void:
 	_make_panel()
 	_make_placing()
 	_make_raid_bar()
+	_speech.add_theme_stylebox_override("panel", Look.box(Color("faf3e0", 0.96), Color("7d6236"), 9, 12, 6))
+	_speech.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_speech.visible = false
+	_speech.add_child(_speech_text)
+	_root.add_child(_speech)
+	_root.move_child(_speech, 0) # under everything that can be touched
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.add_theme_constant_override("separation", 4)
 	_root.add_child(_toasts)
@@ -482,6 +490,23 @@ func _show_strip(c: Campaign) -> void:
 		_lay_out.call_deferred()
 
 # ---------- messages ----------
+
+## What a boss shouts, in a bubble over its head; "" ends it.
+func speech(text: String) -> void:
+	_speech_text.text = text
+	_speech.visible = false
+
+func speech_at(cam: Camera3D, spot: Vector3) -> void:
+	_speech.visible = _speech_text.text != "" and not cam.is_position_behind(spot)
+	if not _speech.visible:
+		return
+	_speech.size = _speech.get_combined_minimum_size()
+	var p := _root.get_global_transform().affine_inverse() * (get_viewport().get_canvas_transform().affine_inverse() * cam.unproject_position(spot))
+	var room := _root.size - _speech.size
+	var top := _toasts.position.y # clear of the messages and of the buttons on the right
+	if _toasts.get_child_count() > 0:
+		top += _toasts.get_combined_minimum_size().y + 6.0
+	_speech.position = Vector2(clampf(p.x - _speech.size.x * 0.5, 6.0, maxf(6.0, room.x - 96.0)), clampf(p.y - _speech.size.y, top, maxf(top, room.y - 200.0)))
 
 func toast(text: String, col := Look.TEXT) -> void:
 	while _toasts.get_child_count() >= 4:

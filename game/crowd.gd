@@ -294,6 +294,11 @@ func _flinches(b: Body, hp: float, max_hp: float, delta: float) -> bool:
 	b.hp = hp
 	return b.hurt > 0.0
 
+## Where a raider's words stand: over the health bar.
+func above(r: Raider) -> Vector3:
+	var at := where(r)
+	return Vector3(at.x, view.ground(at) + _tall(sprite_of(r)) + 0.5, at.y)
+
 ## A boss uses its power: it roars or raises its arms.
 func call_out(who: Object) -> void:
 	if _bodies.has(who) and _bodies[who].look != "":
