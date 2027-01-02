@@ -13,11 +13,12 @@ const LOOKS := {"fighter": {"m": ["plate_hero"], "f": ["fighter_2"]}, "archer": 
 	"paladin": {"m": ["paladin_3", "paladin_4"], "f": ["paladin", "paladin_2"]}}
 const WOMEN: Array[String] = ["Caelen", "Elara", "Fiora", "Helena", "Jora", "Lyra", "Nadia", "Petra", "Sera", "Talia", "Vesper", "Wren"]
 const RAIDERS := {"r_ogre": "ogre", "r_hobgoblin": "hobgoblin", "r_goblin": "goblin", "r_zombie": "zombie", "r_skeleton": "skeleton", "r_troll": "troll", "r_fire_giant": "fire_giant", "r_stone_giant": "stone_giant", "r_half_giant": "half_giant"}      ## these dress by chance
-const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_ursula": "death_knight", "boss_wyvern_rider": "wyvern", "boss_manticore": "manticore", "boss_kosmik": "kosmik", "boss_purger": "purger", "boss_waffy": "waffy", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2", "boss_shadow_feral": "shadow_feral", "boss_gus": "minotaur~gus", "boss_sith": "shadow_feral~sith", "boss_rathloz": "wyvern~rathloz", "boss_gored": "manticore~gored", "boss_ymir": "frost_giant~ymir"}
-const BEASTS := {"shadow_feral": "beast", "wyvern": "wyvern", "manticore": "manticore", "kosmik": "kosmik", "purger": "purger", "waffy": "waffy"}      ## no human shape: how each one moves (in the place of weapons)
+const BOSSES := {"boss_frost_giant": "frost_giant", "boss_chana": "storm_giant", "boss_artur": "death_knight_2", "boss_ursula": "death_knight", "boss_wyvern_rider": "wyvern", "boss_manticore": "manticore", "boss_kosmik": "kosmik", "boss_purger": "purger", "boss_waffy": "waffy", "boss_minotaur": "minotaur", "boss_skadi": "skadi", "boss_boa": "medusa", "boss_dark_lich": "lich", "boss_dark_lich_r": "lich_2", "r_dire_wolf": "dire_wolf", "pet_dire_wolf": "dire_wolf", "r_giant_scorpion": "scorpion", "pet_scorpion": "scorpion~fire", "boss_shadow_feral": "shadow_feral", "boss_gus": "minotaur~gus", "boss_sith": "shadow_feral~sith", "boss_rathloz": "wyvern~rathloz", "boss_gored": "manticore~gored", "boss_ymir": "frost_giant~ymir"}
+const BEASTS := {"shadow_feral": "beast", "wyvern": "wyvern", "manticore": "manticore", "kosmik": "kosmik", "purger": "purger", "waffy": "waffy", "scorpion": "scorpion", "dire_wolf": "dire_wolf"}      ## no human shape: how each one moves (in the place of weapons)
 ## The bosses of cycle 3 are those of cycle 1 in other colours (#466): "minotaur~gus". Hue (1 = once round), how colourful, how light; after their old pictures.
 const RECOLOURS := {"gus": [-0.08, 1.5, 0.95], "sith": [0.2, 0.8, 1.0], "rathloz": [0.41, 2.6, 0.95], "gored": [0.31, 1.0, 0.85], "ymir": [0.12, 1.1, 1.25]}
-const BEAST_FILES := {"beast": "beasts/beasts.glb", "wyvern": "beasts/wyvern.glb", "manticore": "beasts/manticore.glb", "kosmik": "beasts/kosmik.glb", "purger": "beasts/purger.glb", "waffy": "beasts/waffy.glb"}      ## each way to move has a skeleton of its own
+const DYED := {"fire": Color(0.66, 0.10, 0.05, 0.82)}      ## others are dyed: the Fire Ranger's scorpion is red (#471)
+const BEAST_FILES := {"beast": "beasts/beasts.glb", "wyvern": "beasts/wyvern.glb", "manticore": "beasts/manticore.glb", "kosmik": "beasts/kosmik.glb", "purger": "beasts/purger.glb", "waffy": "beasts/waffy.glb", "scorpion": "beasts/scorpion.glb", "dire_wolf": "beasts/dire_wolf.glb"}      ## each way to move has a skeleton of its own
 const DRESSES := 6      ## how many different outfits walk about for each kind of raider; the first is as the owner drew him
 const HIGH := 1.6       ## a model's height
 const STRIKES: Array[String] = ["strike_1", "strike_2", "strike_3"]
@@ -33,9 +34,10 @@ const FIRST := {"fighter": "arming_sword", "knight": "great_sword", "paladin": "
 const PAIRS: Array[String] = ["thief", "assassin"]      ## one blade in each hand
 ## How a shape is held; all others as a blade.
 const HELD := {"great_sword": "heavy", "double_axe": "heavy", "macuahuitl": "heavy", "double_hammer": "blade", "spear": "pole", "flared_spear": "pole", "pitchfork": "pole", "halberd": "pole", "wizard_staff": "staff", "bow": "bow", "crossbow": "crossbow"}
-const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"], "beast": ["beast_strike_1", "beast_strike_2"], "wyvern": ["wyvern_strike_1", "wyvern_strike_2"], "manticore": ["manticore_strike_1", "manticore_strike_2"], "kosmik": ["kosmik_strike_1", "kosmik_strike_2"], "purger": ["purger_strike_1", "purger_strike_2"], "waffy": ["waffy_strike_1", "waffy_strike_2"]}
+const HITS := {"": STRIKES, "blade": STRIKES, "heavy": STRIKES, "pair": ["strike_1", "strike_4", "strike_2", "strike_4", "strike_3"], "pole": ["thrust"], "staff": ["cast"], "bow": ["shoot"], "crossbow": ["bolt"], "beast": ["beast_strike_1", "beast_strike_2"], "wyvern": ["wyvern_strike_1", "wyvern_strike_2"], "manticore": ["manticore_strike_1", "manticore_strike_2"], "kosmik": ["kosmik_strike_1", "kosmik_strike_2"], "purger": ["purger_strike_1", "purger_strike_2"], "waffy": ["waffy_strike_1", "waffy_strike_2"], "scorpion": ["scorpion_strike_1", "scorpion_strike_2"], "dire_wolf": ["dire_wolf_strike_1", "dire_wolf_strike_2"]}
 const ONCE := {"hurt": ["hurt_1", "hurt_2"], "fall": ["fall_1", "fall_2"], "call": ["call"], "slump": ["fall_coil"]}      ## played once, whatever they hold; who has fallen stays down. Beasts have one of their own for each. "call": a boss uses its power; "slump": how Medusa falls, whose coil stays on the ground
 const FPS := 30.0
+const COLUMN := 2048     ## rows of movements below each other in the picture of all poses; further ones stand in the next column
 const BLEND := 0.16     ## seconds from one movement into the next
 
 static var flat := false      ## draw the old pictures instead, to compare
@@ -63,6 +65,7 @@ static var _files := {}       ## model file -> {bytes, json, mesh by name}
 static var _clips := {}       ## movement -> [first row, rows]
 static var _rows := 0
 static var _poses: ImageTexture
+static var _wide := 0      ## width of one column of that picture
 static var _sheets := {}      ## names and level -> Texture2DArray
 static var _light := {}       ## piece and sheet -> how light it is painted
 
@@ -109,7 +112,7 @@ static func arms_of(class_id: String, gear: Dictionary = {}) -> Array:
 	return [held, shape, left]
 
 static func pieces_of(look: String) -> Dictionary:
-	var all := _pieces_of(plain(look))
+	var all := _pieces_of(look if look.get_slice("~", 1) in DYED else plain(look))
 	for slot: String in all.keys():      # swords painted on the back: now they are held
 		if slot == "sword" or all[slot].shape in ["back-great_sword", "back-hip_sword"]:
 			all.erase(slot)
@@ -117,7 +120,7 @@ static func pieces_of(look: String) -> Dictionary:
 
 static func _pieces_of(look: String) -> Dictionary:
 	if is_beast(look):
-		return {"body": {"shape": "body-" + look, "paint": look, "dye": Color(0, 0, 0, 0)}}
+		return {"body": {"shape": "body-" + plain(look), "paint": plain(look), "dye": DYED.get(look.get_slice("~", 1) if look.contains("~") else "", Color(0, 0, 0, 0))}}
 	if look.contains("#"):
 		var skin := look.get_slice("#", 0)
 		var n := int(look.get_slice("#", 1))
@@ -349,7 +352,7 @@ static func mesh_of(look: String, level: int) -> ArrayMesh:
 		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 	arrays[Mesh.ARRAY_INDEX] = index
 	var mesh := _finish(arrays, flags, level, _stack(look, level), _gear(level))
-	if look.contains("~"):
+	if look.contains("~") and not look.get_slice("~", 1) in DYED:
 		var c: Array = RECOLOURS[look.get_slice("~", 1)]
 		(mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("recolour", Vector3(c[0], c[1], c[2]))
 	return mesh
@@ -406,12 +409,14 @@ static func _finish(arrays: Array, flags: int, level: int, paint: Texture2DArray
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://game/shaders/body.gdshader")
 	mat.set_shader_parameter("poses", _poses)
+	mat.set_shader_parameter("poses_wide", _wide)
 	mat.set_shader_parameter("paint", paint)
 	mat.set_shader_parameter("gear", gear)
 	if level == 0:
 		var ink := ShaderMaterial.new()
 		ink.shader = preload("res://game/shaders/body_ink.gdshader")
 		ink.set_shader_parameter("poses", _poses)
+		ink.set_shader_parameter("poses_wide", _wide)
 		ink.set_shader_parameter("paint", paint)
 		mat.next_pass = ink
 	mesh.surface_set_material(0, mat)
@@ -563,7 +568,19 @@ static func _bake() -> void:
 	var row := beast
 	for file: String in BEAST_FILES.values():
 		row = _bake_beasts(file, out, row, (bones + 2) * 12)
-	_poses = ImageTexture.create_from_image(Image.create_from_data((bones + 2) * 3, beast + more_rows, false, Image.FORMAT_RGBAF, out.to_byte_array()))
+	_wide = (bones + 2) * 3
+	var all := beast + more_rows
+	var long := Image.create_from_data(_wide, all, false, Image.FORMAT_RGBAF, out.to_byte_array())
+	var columns := ceili(all / float(COLUMN))
+	var picture := Image.create_empty(_wide * columns, COLUMN, false, Image.FORMAT_RGBAF)
+	for i in columns:
+		picture.blit_rect(long, Rect2i(0, i * COLUMN, _wide, mini(COLUMN, all - i * COLUMN)), Vector2i(i * _wide, 0))
+	_poses = ImageTexture.create_from_image(picture)
+
+## Where a row of movements begins in the picture of all poses.
+static func place_of(row: int) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Vector2i(row / COLUMN * _wide, row % COLUMN)
 
 ## The movements of one kind of beast on its own skeleton (up to 24 bones), in the rows after all others. Returns the next free row.
 static func _bake_beasts(file: String, out: PackedFloat32Array, row: int, wide: int) -> int:

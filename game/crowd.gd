@@ -210,7 +210,7 @@ func draw(delta: float) -> void:
 			if Bodies.is_beast(b.look):
 				b.act.arms = Bodies.paws(b.look)
 		b.calls -= delta
-		var tint := 1.0 if r.enraged else 2.0 if ours else 0.0
+		var tint := 1.0 if r.enraged else 2.0 if ours and not b.look.contains("~") else 0.0 ## the red scorpion stays red
 		if b.look != "":
 			_stand(b.look, b.act, b.at, b.face, 3 if _flinches(b, r.hp, r.max_hp, delta) else 4 if b.calls > 0.0 else 2 if r.attacking else 1 if b.speed > 0.1 else 0, tint, tall, b.speed, delta, r.get_instance_id() % 97, false)
 		else:

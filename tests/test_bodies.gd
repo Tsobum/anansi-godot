@@ -5,7 +5,7 @@ func after_each() -> void:
 	Bodies.flat = false
 
 func test_every_look_has_a_mesh() -> void:
-	var looks: Array[String] = ["shadow_feral", "wyvern", "manticore", "kosmik", "purger", "waffy", "knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
+	var looks: Array[String] = ["shadow_feral", "wyvern", "manticore", "kosmik", "purger", "waffy", "scorpion", "scorpion~fire", "dire_wolf", "knight_2", "frost_giant", "storm_giant", "death_knight", "death_knight_2", "lich", "lich_2", "minotaur", "skadi", "medusa"]
 	for c: String in Bodies.LOOKS:
 		looks.append_array(Bodies.LOOKS[c].m + Bodies.LOOKS[c].f)
 	for skin in ["ogre", "hobgoblin", "goblin", "zombie", "skeleton", "troll", "fire_giant", "stone_giant", "half_giant"]:
@@ -77,7 +77,7 @@ func test_hurt_and_fall_play_once() -> void:
 					last = a.row
 				kinds[a.clip] = true
 				assert_eq(int(a.row), int(Bodies._clips[a.clip][0]) + int(Bodies._clips[a.clip][1]) - 1 + (Bodies._rows if raider else 0), "stays at its end")
-				var hips := Bodies._poses.get_image().get_region(Rect2i(0, int(a.row), 3, 1))
+				var hips := Bodies._poses.get_image().get_region(Rect2i(Bodies.place_of(int(a.row)), Vector2i(3, 1)))
 				var upright := hips.get_pixel(1, 0).g
 				assert_true(upright < 0.5 if want == "fall" else upright > 0.8, "%s: %f" % [a.clip, upright])
 			assert_eq(kinds.size(), 2, "not all the same way")
@@ -142,6 +142,15 @@ func test_the_copies_of_kosmik_look_like_him() -> void:
 	assert_eq(Bodies.look_of("boss_purger", "", 0), "purger")
 	assert_eq(Bodies.look_of("boss_waffy", "", 0), "waffy")
 
+func test_the_rangers_familiars() -> void:
+	assert_eq(Bodies.look_of("r_dire_wolf", "", 0), "dire_wolf")
+	assert_eq(Bodies.look_of("pet_dire_wolf", "", 0), "dire_wolf")
+	assert_eq(Bodies.look_of("r_giant_scorpion", "", 0), "scorpion")
+	assert_eq(Bodies.look_of("pet_scorpion", "", 0), "scorpion~fire")
+	assert_eq(Bodies.pieces_of("scorpion~fire").body.shape, Bodies.pieces_of("scorpion").body.shape, "one model")
+	assert_eq(Bodies.pieces_of("scorpion").body.dye.a, 0.0, "as drawn")
+	assert_gt(Bodies.pieces_of("scorpion~fire").body.dye.r, 0.5, "the Fire Ranger's is red")
+
 func test_a_beast_walks_on_its_own_legs() -> void:
 	assert_eq(Bodies.look_of("boss_shadow_feral", "", 0), "shadow_feral")
 	assert_false(Bodies.is_raider("shadow_feral"), "it wears nothing of theirs")
@@ -160,7 +169,7 @@ func test_a_beast_walks_on_its_own_legs() -> void:
 	for want in ["idle", "walk", "strike"]:
 		b.step(a, false, want, 1.0, Vector2(0, 1), 0.05, 1)
 		assert_true(a.clip.begins_with("beast_"), a.clip)
-		var bones := Bodies._poses.get_image().get_region(Rect2i(0, int(a.row), 63, 1))
+		var bones := Bodies._poses.get_image().get_region(Rect2i(Bodies.place_of(int(a.row)), Vector2i(63, 1)))
 		assert_almost_eq(Vector3(bones.get_pixel(0, 0).r, bones.get_pixel(1, 0).r, bones.get_pixel(2, 0).r).length(), 1.0, 0.01, "its movements are in the picture of poses")
 	b.begin()
 	b.put("shadow_feral", a, Vector3.ZERO, 3.0, 0.0)
@@ -196,12 +205,13 @@ func test_every_boss_is_hurt_calls_and_falls() -> void:
 			if Bodies.is_beast(look):
 				assert_eq(a.clip, Bodies.BEASTS[look] + "_" + want)
 			assert_eq(int(a.row), int(Bodies._clips[a.clip][0]) + int(Bodies._clips[a.clip][1]) - 1 + (Bodies._rows if Bodies.is_raider(look) else 0), "stays at its end")
-			assert_lt(int(a.row), Bodies._poses.get_height())
+			assert_lt(Bodies.place_of(int(a.row)).x, Bodies._poses.get_width())
 	var coil := Bodies.Act.new()
 	for i in 80:
 		b.step(coil, true, "slump", 1.0, Vector2(0, 1), 0.05, 1)
-	assert_gt(Bodies._poses.get_image().get_pixel(1, int(coil.row)).g, 0.9, "Medusa's coil stays flat on the ground")
+	assert_gt(Bodies._poses.get_image().get_pixelv(Bodies.place_of(int(coil.row)) + Vector2i(1, 0)).g, 0.9, "Medusa's coil stays flat on the ground")
 	assert_lte(Bodies._poses.get_height(), 4096, "no phone reads a taller picture for sure")
+	assert_lte(Bodies._poses.get_width(), 4096, "nor a wider one")
 
 func test_who_follows_is_always_light() -> void:
 	var b: Bodies = add_child_autofree(Bodies.new())

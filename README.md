@@ -83,6 +83,8 @@ Play it in a browser, phone included: https://tsobum.github.io/anansi-godot/
 - **Kosmik (boss):** `kosmik.py TURNAROUND`. Eight arms (four stand, two curl, two are raised) from the edges of the arms in the front view, the head from all three views. His copies use the same model at the same size.
 - **Purger (boss):** `purger.py TURNAROUND`. Body from rings measured in the front and side views, painted from front and back; the crest of fire is made of cut-out flames that cross each other and flicker.
 - **Waffy the Owlbear (boss):** `waffy.py TURNAROUND`. Uses the walk, stand and bite of `beast.py`; rears up to maul.
+- **Giant Scorpion (raider; dyed red: the Fire Ranger's familiar):** `scorpion.py TURNAROUND`. Eight legs, claws that snap, a tail that stings over its head.
+- **Dire Wolf (raider and familiar):** `dire_wolf.py TURNAROUND`. Runs, bites, leaps and howls; uses `beast.py`.
 - **Running cats:** Shadow Feral and the Manticore run with the movement of "Lowpoly Cat Running" by DailyLowpoly (https://dailylowpoly.itch.io/lowpoly-cat-running, free for commercial projects), turned into waves in `beast.py` (`RUN`) and calmed for their size. Its model is not in the game.
 - **Ursula the Death Knight:** takes turns with Artur (`knights` in `sim/raid.gd`, kept in saved games). Same fight, her own name and model.
 - **No join lines:** `heal.py raiders|shared` is the last step of both makers: where front and back picture meet, a narrow band is painted anew from both sides and the tones are brought together. Long hair is bent round the head (`side_hair()`), so that no edge stands off. Check every character from the sides with `look_seams.gd -- OUT_FOLDER [NAME ...]`. Run `heal.py` once per fresh sheet, not again on a healed one.

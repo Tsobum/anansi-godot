@@ -1,11 +1,15 @@
 // A character drawn many times: every copy reads its own moment of a movement from one picture of bone places.
 // INSTANCE_CUSTOM: x = row of the pose, y = row it comes from, z = how much of that is left, w = tint
 uniform highp sampler2D poses : filter_nearest, repeat_disable;
+uniform int poses_wide = 72;      // the picture has columns this wide, so that it is never taller than a phone can read (Bodies.place_of)
 
 void bones(int row, ivec4 at, vec4 share, inout vec4 a, inout vec4 b, inout vec4 c, float part) {
+	int tall = textureSize(poses, 0).y;
+	int column = (row / tall) * poses_wide;
+	row = row % tall;
 	for (int i = 0; i < 4; i++) {
 		if (share[i] < 0.01) { continue; }
-		int x = at[i] * 3;
+		int x = column + at[i] * 3;
 		float k = share[i] * part;
 		a += texelFetch(poses, ivec2(x, row), 0) * k;
 		b += texelFetch(poses, ivec2(x + 1, row), 0) * k;
