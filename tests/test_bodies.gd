@@ -219,3 +219,11 @@ func test_who_follows_is_always_light() -> void:
 	b.put("fighter_2", Bodies.Act.new(), Vector3.ZERO, 1.0, 0.0, false, true)
 	b.done()
 	assert_eq(b.triangles, int(Bodies.mesh_of("fighter_2", 2).get_meta("triangles")))
+
+func test_the_files_of_figures_go_into_the_export_as_they_are() -> void:
+	for folder in ["beasts/", "raiders/", "shared/"]:
+		for file in DirAccess.get_files_at(Bodies.FIGURES + folder):
+			if file.ends_with(".import"):
+				assert_string_contains(FileAccess.get_file_as_string(Bodies.FIGURES + folder + file), 'importer="keep"', folder + file + ": Godot would leave the file itself out")
+			elif file.get_extension() in ["glb", "webp"]:
+				assert_true(FileAccess.file_exists(Bodies.FIGURES + folder + file + ".import"), folder + file + " needs an .import file with keep")
