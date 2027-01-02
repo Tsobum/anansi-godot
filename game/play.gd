@@ -48,6 +48,8 @@ var _clash := 0.0
 var _losses := {} ## name -> how many buildings fell in this raid
 var save_path := "user://town.json"
 var _saved_tick := -1
+var shouting: Raider ## the boss whose line is shown
+var _shout_time := 0.0
 var farm_hill := Vector2.ZERO ## where the test town has its terraced farms
 var testing := false ## the test town: nothing is saved
 
@@ -313,6 +315,7 @@ func _process(delta: float) -> void:
 	hud._compass.show_state(rig.yaw, campaign.lanes, campaign.next_lane if campaign.in_raid() or campaign.scouted else "")
 	crowd.yaw = rig.yaw
 	crowd.draw(delta if not paused and not hud.busy() else 0.0)
+	_speak(delta if not paused and not hud.busy() else 0.0)
 	airships.fly(delta * speed if not paused and not hud.busy() else 0.0)
 	if _follow != null:
 		if _follow in campaign.heroes and _follow.status != Hero.Status.QUESTING:
@@ -598,6 +601,7 @@ func _field_events() -> void:
 				sfx.play("roar")
 			"boss_cast":
 				crowd.call_out(e.boss)
+				_shout(e.boss)
 			"razed":
 				_lost(e.building, "There was no open road, so the raiders broke through it.")
 				sfx.play("breach")
@@ -611,12 +615,28 @@ func _field_events() -> void:
 					crowd.say(WORDS[e.what][0], at, WORDS[e.what][1])
 	campaign.field.events.clear()
 
+## A boss says its line from the sheet whenever it uses its power (#159).
+func _shout(boss: Raider) -> void:
+	shouting = boss
+	_shout_time = float(data.tuning("BOSS_SHOUT_SEC"))
+	hud.speech(str(data.row("Bosses", boss.boss_id).get("shout", "")))
+
+func _speak(delta: float) -> void:
+	if shouting == null:
+		return
+	_shout_time -= delta
+	if _shout_time <= 0.0 or shouting.hp <= 0.0 or not campaign.in_raid():
+		shouting = null
+		hud.speech("")
+		return
+	hud.speech_at(get_viewport().get_camera_3d(), crowd.above(shouting))
+
 const HEARD := {"arrow": "arrow", "bolt": "bolt", "tower": "tower", "bomb": "boom", "boulder": "boom", "bombardment": "boom", "shockwave": "boom", "lava": "boom", "killed": "kill", "heal": "heal", "revived": "heal", "cure": "heal",
 	"level_up": "level", "hero_down": "fall", "boss_cast": "cast", "summon": "cast", "cyclone": "cast", "djinn": "cast", "avatar": "shield", "rebirth": "shield", "deathward": "shield", "divine_blessings": "shield", "crit": "hit", "backstab": "hit"}
 const WORDS := {"level_up": ["Level up!", Color("ffe08a")], "heal": ["Healed", Color("9fe08a")], "revived": ["Back up!", Color("9fe08a")], "crit": ["Critical!", Color("ffcf5a")], "dodged": ["Dodged", Color("cfe6ff")],
 	"immune": ["Immune", Color("cfe6ff")], "stunned": ["Stunned", Color("ffb08a")], "paralyzed": ["Paralysed", Color("ffb08a")], "frozen": ["Frozen", Color("a8e4ff")], "charm": ["Charmed", Color("ffa8e0")], "taunt": ["Taunt!", Color("ffcf5a")],
-	"backstab": ["Backstab!", Color("ffcf5a")], "assassinated": ["Assassinated!", Color("ff9a8a")], "breach": ["Breaking through!", Color("ff8f78")], "cure": ["Cured", Color("9fe08a")], "summon": ["More of them!", Color("ff8f78")],
-	"avatar": ["Avatar!", Color("ffe08a")], "rebirth": ["Reborn!", Color("ffe08a")], "deathward": ["Saved from death", Color("9fe08a")], "slain": ["Slain", Color("ff8f78")], "bear_form": ["Bear form!", Color("c8a070")]}
+	"backstab": ["Backstab!", Color("ffcf5a")], "assassinated": ["Assassinated!", Color("ff9a8a")], "breach": ["Breaking through!", Color("ff8f78")], "cure": ["Cured", Color("9fe08a")],
+	"avatar": ["Aveshan Defender!", Color("ffe08a")], "rebirth": ["Reborn!", Color("ffe08a")], "deathward": ["Saved from death", Color("9fe08a")], "slain": ["Slain", Color("ff8f78")], "bear_form": ["Bear form!", Color("c8a070")]}
 
 # ---------- looking around ----------
 
@@ -1036,7 +1056,7 @@ func _take_shot(args: Dictionary) -> void:
 		var who: Array = campaign.heroes if args.on == "hero" else campaign.field.raiders.filter(func(r: Raider) -> bool: return r.boss or args.on != "boss")
 		var one := crowd.where(who[int(args.get("nth", "0")) % who.size()]) if args.on != "fallen" else crowd.grave()
 		rig.focus = Vector3(one.x, view.ground(one), one.y)
-		hud.visible = false
+		hud.visible = args.has("hud")
 	for i in 4:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(args.shot)
@@ -1122,6 +1142,7 @@ func _sample_town(scene: String, beaten := 3, kind := "") -> void:
 				crowd._bodies[boss].hurt = 0.0
 				if scene == "bosscall":
 					crowd.call_out(boss)
+					_shout(boss)
 				else:
 					boss.hp = 0.0
 					c.field.raiders.erase(boss)

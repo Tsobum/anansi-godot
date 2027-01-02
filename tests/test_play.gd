@@ -690,6 +690,32 @@ func test_more_air_docks_make_the_one_airship_stronger() -> void:
 	assert_almost_eq(blows[2] / blows[0], 2.4, 0.001)
 	assert_almost_eq(harm[1] / rates[1] / (harm[0] / rates[0]), 1.3, 0.001)
 
+func test_bosses_shout_their_line_from_the_sheet() -> void:
+	var c: Campaign = play.campaign
+	c.start_raid()
+	var lines := {}
+	for row: Dictionary in play.data.rows("Bosses"):
+		var boss := c.field.new_raider("goblin", 1000.0, 1.0, 0.0, 30.0)
+		boss.boss = true
+		boss.boss_id = row.id
+		c.field.raiders = [boss] as Array[Raider]
+		play.crowd.draw(0.05)
+		c.field.events.clear()
+		c.field.event("boss_cast", boss.x, boss.y, {"boss": boss})
+		play._field_events()
+		assert_eq(play.hud._speech_text.text, row.shout, row.id)
+		lines[row.shout] = true
+		if row.id == "goblin_king":
+			play._speak(0.1)
+			assert_eq(play.shouting, boss)
+			play.hud.toast("A message")
+			play._speak(0.1)
+			assert_gt(play.hud._speech.position.y, play.hud._toasts.position.y + 20.0, "below the messages")
+			play._speak(3.0)
+			assert_eq(play.hud._speech_text.text, "", "and is quiet again")
+	assert_eq(lines.size(), play.data.rows("Bosses").size(), "each has a line of its own")
+	assert_false(lines.has(""))
+
 func test_every_boss_and_raider_has_its_own_picture() -> void:
 	for row: Dictionary in play.data.rows("Bosses"):
 		if row.id in ["frost_giant", "tarasque"]: # the elder boss borrows the Frost Giant's until its own is drawn
