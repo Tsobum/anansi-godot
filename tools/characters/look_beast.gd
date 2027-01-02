@@ -8,11 +8,11 @@ func _initialize() -> void:
 	from = "beasts"
 	_studio()
 	var who := args[1]
-	var all := _read("raiders/../beasts/%s.glb" % (who if who in ["wyvern", "manticore", "kosmik", "purger", "waffy"] else "beasts"))
+	var all := _read("raiders/../beasts/%s.glb" % (who if who in ["wyvern", "manticore", "kosmik", "purger", "waffy", "scorpion", "dire_wolf"] else "beasts"))
 	moves = (all.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
 	await process_frame
 	var row := []
-	var move := who if who in ["wyvern", "manticore", "kosmik", "purger", "waffy"] else "beast"
+	var move := who if who in ["wyvern", "manticore", "kosmik", "purger", "waffy", "scorpion", "dire_wolf"] else "beast"
 	for i in 4:
 		row.append([all, ["body-" + who], who, ["near", [50.0, 0.0, 180.0, -90.0][i], [-3.3, -1.35, 0.35, 2.7][i], move + "_idle", 0.1], 1.0])
 	await _row("beast", row, Vector2i(2200, 700), 2.6, 12.0)
